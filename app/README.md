@@ -32,7 +32,7 @@ Vale o primeiro endereço que existir:
 
 | Onde | Para quê | Arquivo da conta |
 | --- | --- | --- |
-| `override.cfg`, em `app/godot` ou ao lado do executável | Teste: outra máquina ou o túnel do celular | `conta_de_teste.token` |
+| `override.cfg`, em `app/godot` ou ao lado do executável | Teste no PC com outra máquina | `conta_de_teste.token` |
 | `ARMADA_ENDERECO_DO_SERVIDOR`, ao compilar | O jogo de verdade. Só `https://` | `conta.token` |
 | `http://127.0.0.1:50051` | Servidor mínimo | `conta_de_teste.token` |
 
@@ -41,6 +41,7 @@ Vale o primeiro endereço que existir:
 servidor/endereco="http://127.0.0.1:8480"
 ```
 
+- **No celular,** não há `override.cfg` ao lado do app: o APK de teste preenche `servidor/endereco` em `project.godot` antes de exportar (D6). Não testado.
 - **Certificado:** em `https://`, o app só confia na autoridade de `ARMADA_CERTIFICADO_DA_AUTORIDADE`, o PEM embutido ao compilar. Sem ela, não conecta. Nenhuma autoridade pública vale.
 - **De onde vêm:** dos secrets `ENDERECO_DO_SERVIDOR` e `CERTIFICADO_DA_AUTORIDADE`. **Os artefatos dos PRs não os levam:** quem os usa é a exportação do jogo (D5). Compilar sem eles não dá erro, e o jogo procura a própria máquina: a D5 precisa conferir.
 - **Conta:** o token fica em `user://` (no Windows, `%APPDATA%/Armada Atena`). Apagar o arquivo perde a conta. Se trocar de servidor de teste, apague `conta_de_teste.token` ou crie outra conta quando o jogo pedir.
