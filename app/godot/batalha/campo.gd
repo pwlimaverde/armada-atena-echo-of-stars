@@ -61,6 +61,11 @@ func assistir(leitor: LeitorDaLuta) -> void:
 	set_process(true)
 
 
+## A luta para onde está. Só `assistir` recomeça.
+func parar() -> void:
+	set_process(false)
+
+
 func segundos() -> float:
 	return _leitor.segundos() if _leitor != null else 0.0
 

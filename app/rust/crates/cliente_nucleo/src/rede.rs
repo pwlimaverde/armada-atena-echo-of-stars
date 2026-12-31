@@ -16,8 +16,9 @@ const PRAZO_DA_CONEXAO: Duration = Duration::from_secs(5);
 const PRAZO_DO_PEDIDO: Duration = Duration::from_secs(12);
 const TENTATIVAS: u32 = 3;
 const ESPERA_ENTRE_TENTATIVAS: Duration = Duration::from_millis(500);
-/// Descobre a conexão que morreu com o app em segundo plano.
-const CONFERIR_CONEXAO: Duration = Duration::from_secs(20);
+/// Vale duas vezes, no intervalo e na espera: a conexão que morreu com o app em
+/// segundo plano cai antes do prazo do pedido, e a repetição já abre outra.
+const CONFERIR_CONEXAO: Duration = Duration::from_secs(4);
 
 /// O canal do app com o servidor: um só, reaproveitado, que reconecta sozinho.
 #[derive(Debug, Clone)]
@@ -35,7 +36,7 @@ impl Conexao {
             .map_err(|erro| invalida(erro.to_string()))?
             .connect_timeout(PRAZO_DA_CONEXAO)
             .http2_keep_alive_interval(CONFERIR_CONEXAO)
-            .keep_alive_timeout(PRAZO_DA_CONEXAO);
+            .keep_alive_timeout(CONFERIR_CONEXAO);
         match ponto.uri().scheme_str() {
             Some("http") => {}
             Some("https") => {

@@ -1,13 +1,16 @@
 //! O cliente de verdade contra o servidor mínimo da P1, pela rede.
 
 use std::net::SocketAddr;
+use std::sync::Arc;
 use std::time::Duration;
 
 use cliente_nucleo::{
     Acao, Conexao, Erro, Escolha, Evento, ForcaDoTreino, Leitor, Luta, PedidoDeLuta, Resultado,
 };
 use serde::Deserialize;
-use tokio::net::TcpListener;
+use tokio::io::copy_bidirectional;
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::Notify;
 use tokio::task::JoinHandle;
 use uuid::Uuid;
 
@@ -160,6 +163,37 @@ async fn servidor_mudo_esgota_o_prazo() {
     let conexao = conectar(mudo.local_addr().unwrap()).com_prazo(Duration::from_millis(100));
 
     assert_eq!(conexao.lutar(caso(7)).await.unwrap_err(), Erro::Prazo);
+}
+
+/// Como ao voltar do segundo plano: a conexão antiga não responde nem avisa que caiu.
+#[tokio::test]
+async fn conexao_que_morreu_calada_e_trocada_sem_novo_toque() {
+    let (servidor, _servidor) = subir("127.0.0.1:0").await;
+    let porta = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let endereco = porta.local_addr().unwrap();
+    let calar = Arc::new(Notify::new());
+    let avisado = Arc::clone(&calar);
+    tokio::spawn(async move {
+        loop {
+            let (mut app, _) = porta.accept().await.unwrap();
+            let mut destino = TcpStream::connect(servidor).await.unwrap();
+            let calar = Arc::clone(&avisado);
+            tokio::spawn(async move {
+                tokio::select! {
+                    _ = copy_bidirectional(&mut app, &mut destino) => {}
+                    // Continua aberta, sem passar mais nada.
+                    () = calar.notified() => std::future::pending().await,
+                }
+            });
+        }
+    });
+    let conexao = conectar(endereco);
+    conexao.lutar(caso(7)).await.unwrap();
+
+    calar.notify_waiters();
+    let luta = conexao.lutar(caso(42)).await.unwrap();
+
+    assert_eq!(luta.chave, caso(42).chave.to_string());
 }
 
 #[tokio::test]

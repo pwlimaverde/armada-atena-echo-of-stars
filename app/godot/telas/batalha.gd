@@ -51,6 +51,7 @@ func leitor() -> LeitorDaLuta:
 
 func _esperar() -> void:
 	set_process(false)
+	_campo.parar()
 	_painel.hide()
 	_botao.hide()
 	_aviso.text = tr("BATALHA_PROCURANDO")

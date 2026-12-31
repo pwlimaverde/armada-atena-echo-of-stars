@@ -176,6 +176,14 @@ fn pecas(
             vidas.len()
         )));
     }
+    for lado in [Lado::Jogador, Lado::Rival] {
+        let naves_mae = em_campo
+            .iter()
+            .filter(|(de, peca)| *de == lado && peca.peca == NAVE_MAE);
+        if naves_mae.count() != 1 {
+            return Err(invalida("cada lado precisa de uma nave-mãe"));
+        }
+    }
     em_campo
         .into_iter()
         .zip(vidas)
@@ -347,7 +355,7 @@ pub(crate) mod testes {
             (5, v1::TipoDeEvento::Dano, 1, 9.0),
             (6, v1::TipoDeEvento::Dano, 1, 8.0),
         ];
-        let casos: [(&str, Estrago); 8] = [
+        let casos: [(&str, Estrago); 9] = [
             ("sem resultado", |l| l.resultado = 0),
             ("sem rival", |l| l.rival = None),
             ("sem eventos", |l| l.eventos = None),
@@ -355,6 +363,9 @@ pub(crate) mod testes {
                 l.vidas.pop();
             }),
             ("vida zerada", |l| l.vidas[0] = 0.0),
+            ("sem nave-mãe rival", |l| {
+                l.time_b[0].peca = "fc".to_owned()
+            }),
             ("lugar fora do cubo", |l| l.time_a[1].espaco = 9),
             ("peça que não existe", |l| {
                 l.eventos.as_mut().unwrap().pecas[0] = 4;

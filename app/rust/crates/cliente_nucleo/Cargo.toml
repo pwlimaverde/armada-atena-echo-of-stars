@@ -17,3 +17,4 @@ uuid.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 servidor_minimo.workspace = true
+tokio = { workspace = true, features = ["io-util", "sync"] }

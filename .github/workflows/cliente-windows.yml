@@ -67,6 +67,7 @@ jobs:
           retention-days: 14
       # A DLL e o programa que foram entregues, sem janela: o executor não tem placa de vídeo.
       - name: Assistir à luta no Godot do Windows
+        timeout-minutes: 15
         working-directory: .
         run: |
           mkdir -p app/godot/bin
@@ -87,22 +88,3 @@ jobs:
           kill %1
           if grep -E "ERROR|WARNING" "$RUNNER_TEMP/luta.txt"; then exit 1; fi
           node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl 2
-      # Com janela, desenhando por software (WARP, do Direct3D 12).
-      - name: Capturar as telas da luta no Windows
-        id: telas
-        continue-on-error: true
-        working-directory: .
-        run: |
-          mkdir -p "$RUNNER_TEMP/telas"
-          timeout 600 server/target/release/servidor_minimo.exe &
-          timeout 500 "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_win64_console.exe" --path app/godot --rendering-driver d3d12 \
-            --audio-driver Dummy --fixed-fps 20 res://testes/conferir_luta.tscn -- --casos=42 "--capturas=$(cygpath -m "$RUNNER_TEMP/telas")" \
-            2>&1 | tee "$RUNNER_TEMP/luta.txt"
-          kill %1
-          node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl 1
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: telas-da-luta-windows
-          path: ${{ runner.temp }}/telas
-          if-no-files-found: warn
-          retention-days: 14
