@@ -96,7 +96,7 @@ Só há uma versão anterior registrada. Para ir mais longe, publique o digest a
 - **Endereço:** um subdomínio de um domínio que o Paulo já tem, até ele criar o definitivo. O nome não vai para o repositório.
 - **Porta:** 8443, atendida só pela entrada do jogo. O Paulo autorizou abri-la só para o jogo. O proxy e o DNS que já existem na máquina não são alterados.
 - **Certificado:** de uma autoridade própria do jogo. A chave dela fica só na máquina que publica, e o app fixa o certificado da autoridade, sem depender das raízes públicas.
-- **Compilação:** o endereço e o certificado da autoridade entram no app por variável do GitHub Actions. A chave não vai para o GitHub.
+- **Compilação:** o endereço e o certificado da autoridade entram no app por secret do GitHub Actions. A chave não vai para o GitHub.
 
 A segurança do plano está em avaliação. **Até a R1, deixe `DOMINIO` vazio:** os arquivos de `publicacao/` e a imagem da entrada ainda são os da proposta anterior, com certificado por DNS no DuckDNS, que foi descartada.
 
