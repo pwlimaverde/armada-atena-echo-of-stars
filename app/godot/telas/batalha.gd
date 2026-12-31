@@ -6,7 +6,7 @@ signal luta_terminou
 
 var _leitor: LeitorDaLuta
 var _esperando: bool = false
-## Vazia quando serve qualquer luta.
+## A do pedido desta tela. Resposta de outro pedido não serve.
 var _chave_esperada: String = ""
 
 @onready var _servidor: ClienteDoJogo = Servidor
@@ -36,8 +36,7 @@ func _process(_delta: float) -> void:
 
 
 func pedir_luta() -> void:
-	_esperar("")
-	_servidor.treinar()
+	_esperar(_servidor.treinar())
 
 
 ## Assiste de novo à luta que tem esta chave.
@@ -65,8 +64,8 @@ func _esperar(chave: String) -> void:
 
 
 func _ao_receber_luta(leitor_novo: LeitorDaLuta) -> void:
-	# Resposta atrasada, de um pedido feito antes de sair da tela, não interrompe a luta.
-	if not _esperando or (not _chave_esperada.is_empty() and leitor_novo.chave() != _chave_esperada):
+	# Resposta atrasada, de um pedido feito antes de sair da tela, não toma o lugar da luta nova.
+	if not _esperando or leitor_novo.chave() != _chave_esperada:
 		return
 	_esperando = false
 	_leitor = leitor_novo
@@ -81,8 +80,9 @@ func _ao_receber_luta(leitor_novo: LeitorDaLuta) -> void:
 	set_process(true)
 
 
-func _ao_falhar(codigo: String, mensagem: String) -> void:
-	if not _esperando:
+func _ao_falhar(chave: String, codigo: String, mensagem: String) -> void:
+	# Sem chave, o pedido nem saiu do app.
+	if not _esperando or (not chave.is_empty() and chave != _chave_esperada):
 		return
 	_aviso.text = mensagem if not mensagem.is_empty() else tr("ERRO_" + codigo.to_upper())
 	_mostrar_botao("BATALHA_TENTAR_DE_NOVO")

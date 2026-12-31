@@ -117,14 +117,19 @@ jobs:
           $servidor = Start-Process -PassThru -WindowStyle Hidden server/target/release/servidor_minimo.exe
           $jogo = Start-Process -PassThru "$temp/godot/Godot_v4.7.2-stable_win64_console.exe" `
             -RedirectStandardOutput "$temp/janela.txt" -RedirectStandardError "$temp/janela_erros.txt" `
-            -ArgumentList '--path app/godot --audio-driver Dummy --fixed-fps 20 --resolution 960x540',
+            -ArgumentList '--path app/godot --audio-driver Dummy --fixed-fps 20 --resolution 960x540 --always-on-top',
               'res://testes/conferir_luta.tscn --', '--casos=42', "--capturas=$($temp.Replace('\', '/'))/telas"
-          # A área de trabalho inteira, com a moldura da janela.
-          Start-Sleep -Seconds 20
+          # A área de trabalho inteira, com a moldura da janela, quando a luta chega aos 8 segundos.
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $prazo = (Get-Date).AddSeconds(120)
+          while (-not (Test-Path "$temp/telas/42_08.0s.png") -and -not $jogo.HasExited -and (Get-Date) -lt $prazo) {
+            Start-Sleep -Milliseconds 100
+          }
           $foto = [System.Drawing.Bitmap]::new($area.Width, $area.Height)
           [System.Drawing.Graphics]::FromImage($foto).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          # Conferido depois da foto: se o jogo ainda está aberto, a janela estava lá.
+          $no_meio_da_luta = (Test-Path "$temp/telas/42_08.0s.png") -and -not (Test-Path "$temp/telas/42_fim.png") -and -not $jogo.HasExited
           $foto.Save("$temp/telas/area_de_trabalho.png")
 
           $terminou = $jogo.WaitForExit(240000)
@@ -133,6 +138,7 @@ jobs:
           Stop-Process -Force $servidor
           Get-Content "$temp/janela.txt", "$temp/janela_erros.txt"
           if (-not $terminou) { throw 'o jogo não terminou a tempo' }
+          if (-not $no_meio_da_luta) { throw 'a foto da área de trabalho não é do meio da luta' }
           if (-not (Select-String -Quiet 'Vulkan .* Forward Mobile' "$temp/janela.txt")) { throw 'não desenhou com o renderizador do projeto' }
           if (Select-String -Quiet 'SCRIPT ERROR|conferência falhou' "$temp/janela.txt", "$temp/janela_erros.txt") { throw 'erro na luta' }
           node app/godot/testes/conferir_vidas.js "$temp/janela.txt" server/crates/servidor_minimo/testes/vidas.jsonl 1

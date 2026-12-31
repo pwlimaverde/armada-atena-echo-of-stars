@@ -42,6 +42,8 @@ func _conferir(casos: PackedStringArray) -> void:
 	# A tela pede uma luta ao abrir: a primeira resposta é dela.
 	if not await _esperar(func() -> bool: return _tela.leitor() != null, "a primeira luta"):
 		return
+	if not await _ignorar_atrasada():
+		return
 	for caso: String in casos:
 		var chave: String = PREFIXO_DA_CHAVE + caso.lpad(12, "0")
 		_acabou = false
@@ -58,6 +60,16 @@ func _conferir(casos: PackedStringArray) -> void:
 		return
 	print("FIM DA CONFERENCIA")
 	get_tree().quit()
+
+
+## Repete a resposta e a falha da luta anterior enquanto a tela espera a nova.
+func _ignorar_atrasada() -> bool:
+	var antiga: LeitorDaLuta = _tela.leitor()
+	_tela.pedir_luta()
+	Servidor.luta_recebida.emit(antiga)
+	Servidor.luta_falhou.emit(antiga.chave(), "sem_conexao", "")
+	var chegou: Callable = func() -> bool: return _tela.leitor().chave() != antiga.chave()
+	return await _esperar(chegou, "a luta nova, depois da resposta atrasada")
 
 
 func _entrar_na_luta() -> bool:
