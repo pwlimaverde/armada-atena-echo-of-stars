@@ -1,0 +1,12 @@
+# Entra só o que a compilação usa. O resto, inclusive um .env esquecido, fica fora.
+*
+!Cargo.toml
+!Cargo.lock
+!.sqlx
+!crates
+crates/*/tests
+crates/*/testes
+crates/motor/referencia
+**/target
+**/.env
+**/.env.*

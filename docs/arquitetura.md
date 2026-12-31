@@ -125,7 +125,8 @@ O código curto (`encaixes_demais`) vai no metadado `erro`, e a frase para o jog
 - **Método fino:** o código gRPC só converte e chama a regra. Regra e SQL não conhecem Protobuf. É isso que permite trocar o transporte sem refazer o resto.
 - **Um serviço gRPC só,** `armada.v1.Jogo`. Cada rota da parte 16 vira um método dele.
 - **Migrações:** embutidas no programa e aplicadas ao iniciar. O sqlx exige o nome `<versão>_<descrição>.sql` e recusa iniciar se uma migração aplicada mudar, até na quebra de linha: por isso o `.gitattributes` fixa LF nelas.
-- **SQL conferido na compilação:** o `query!` lê as tabelas no PostgreSQL temporário do CI, criado pelas migrações. A pasta `.sqlx` não é versionada. Compilar sem banco, como em um Dockerfile, exige gerá-la antes no CI: com `SQLX_OFFLINE_DIR` definida e o banco no ar, a própria compilação a grava (não testado).
+- **SQL conferido na compilação:** o `query!` lê as tabelas no PostgreSQL temporário do CI, criado pelas migrações. A pasta `.sqlx` não é versionada. O Dockerfile compila sem banco: antes dele, o workflow `Imagem do servidor` roda `cargo check` com `SQLX_OFFLINE_DIR` definida e o banco no ar, e a própria compilação grava a pasta.
+- **Imagem:** `ghcr.io/pwlimaverde/armada-atena-servidor`, `linux/amd64`, com as etiquetas `develop`, `sha-<commit>` e, nas versões, o número. Usuário 65532, sem shell: verificação de saúde é um `GET /saude` feito de fora do contêiner. Só é publicada a imagem que subiu com um banco vazio no mesmo job.
 - **Token:** opaco, de 32 bytes, com só o SHA-256 no banco. Sem JWT: revogar é apagar a linha.
 - **Replay:** o banco guarda os dois times, a versão do motor e a condição do mês, não os eventos.
 
@@ -136,7 +137,7 @@ Só por variável de ambiente.
 | Variável | Uso |
 | --- | --- |
 | `DATABASE_URL` | Obrigatória. `postgres://usuario:senha@endereco:porta/banco` |
-| `ENDERECO` | Onde escutar. Padrão: `127.0.0.1:8080`, só a própria máquina. No Docker, `0.0.0.0:8080` |
+| `ENDERECO` | Onde escutar. Padrão: `127.0.0.1:8080`, só a própria máquina. A imagem já define `0.0.0.0:8080` |
 | `VERSAO_MINIMA` | App mais antigo recebe `versao_antiga`. Três números, como `1.2.3`. Padrão: `0.1.0` |
 | `ATRAS_DE_PROXY` | `sim` atrás do Caddy: o endereço do jogador vem do último `x-forwarded-for`. Padrão: `nao`. Sem proxy, `sim` deixa o jogador inventar o endereço |
 | `RUST_LOG` | Nível dos registros. Padrão: `info` |
@@ -244,3 +245,4 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Na S6, por delegação do Paulo: até a R4 criar a classificação, a pontuação do nível 9 fica em `jogador.pontos`, já com a conta do nível 9. Jogador real como rival, com a faixa de 0,25 e o prazo de 7 dias, fica para a R2, como na parte 19 |
 | 31/12/2026 | Na S7, por delegação do Paulo: a lição 1 abre a Arena e o treino também no servidor (`arena_fechada`); lição e missão ficam em `batalha`, com o número em `etapa`; a chegada à missão 18 é a primeira `VerCampanha` com ela aberta e a formação do Ouro completa, ou a primeira luta, se vier antes; e luta recusada deixa de ocupar o segundo da conta |
 | 31/12/2026 | Na S7, por delegação do Paulo: `Luta` ganha `estrelas`; nome e tema do rival das lições e missões vêm do protótipo 12, e o nível dele é o mínimo da missão, ou 1 na lição; e a campanha é embutida no programa, com a resposta certa sempre em primeiro lugar, para o app embaralhar |
+| 31/12/2026 | Na D2, por delegação do Paulo: a imagem final é a distroless `cc-debian12`, sem root e sem shell; `.sqlx` é gerada no CI a cada imagem e continua fora do Git; e a imagem é construída em todo PR que mexe em `server/` |

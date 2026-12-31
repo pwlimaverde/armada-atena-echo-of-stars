@@ -4,8 +4,8 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 ## Estado
 
-- Na `develop`: M1 a M6 (motor), S1 a S6 (servidor) e DEC5. A S1 (#10) segue aberta: o "sobe com um comando" depende da D2 e da D3.
-- Em andamento: **S7 (#16)**, na branch `feature/16-s7-academia-e-campanha`. Falta a revisão independente antes do merge.
+- Na `develop`: M1 a M6 (motor), S1 a S7 (servidor) e DEC5. A S1 (#10) segue aberta: o "sobe com um comando" depende da D2 e da D3.
+- Em andamento: **D2 (#46)**, na branch `feature/46-d2-imagem-do-servidor`. Falta a revisão independente antes do merge.
 
 ## Pedido do Paulo em vigor
 
@@ -16,7 +16,7 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 ## Ordem que falta
 
-S7 → D2, D3, D4, D7, R1 → P1, G1 a G12, D5 → W1.
+D2 → D3, D4, D7, R1 → P1, G1 a G12, D5 → W1.
 
 O teste de diversão (F1, F2) foi adiado por essa ordem. Para testar a W1, o PC precisa da Steam instalada, com uma conta (PRO1).
 
@@ -24,6 +24,6 @@ O teste de diversão (F1, F2) foi adiado por essa ordem. Para testar a W1, o PC 
 
 ```sh
 git fetch origin
-git switch feature/16-s7-academia-e-campanha
+git switch feature/46-d2-imagem-do-servidor
 gh pr checks
 ```

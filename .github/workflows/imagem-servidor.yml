@@ -1,5 +1,5 @@
-# Constrói a imagem do servidor e a publica no GHCR. A VPS só baixa.
-# Fica parado até existir server/Dockerfile (tarefa D2). Não publica nada na VPS.
+# Constrói a imagem do servidor, prova que ela sobe com um banco vazio e só então
+# a publica no GHCR. A VPS só baixa: nada é publicado nela aqui.
 name: Imagem do servidor
 
 on:
@@ -8,7 +8,7 @@ on:
     tags: ["v*"]
     paths: ["server/**", "rust-toolchain.toml", ".github/workflows/imagem-servidor.yml"]
   pull_request:
-    paths: ["server/Dockerfile", ".github/workflows/imagem-servidor.yml"]
+    paths: ["server/**", "rust-toolchain.toml", ".github/workflows/imagem-servidor.yml"]
   workflow_dispatch:
 
 permissions:
@@ -16,58 +16,103 @@ permissions:
 
 concurrency:
   group: imagem-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  detectar:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      dockerfile: ${{ steps.arquivo.outputs.existe }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - id: arquivo
-        run: |
-          if [ -f server/Dockerfile ]; then echo "existe=true"; else echo "existe=false"; fi | tee -a "$GITHUB_OUTPUT"
-
   imagem:
-    needs: detectar
-    if: needs.detectar.outputs.dockerfile == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: read
       packages: write
+    services:
+      # Banco vazio, que some com o job. Sem senha: só existe dentro dele.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      # Em PR e em outra branch, só constrói.
+      IMAGEM: ghcr.io/${{ github.repository_owner }}/armada-atena-servidor
+      # Em PR e em outra branch, só constrói e prova.
       PUBLICAR: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/develop' || github.ref_type == 'tag') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Mesma versão do Rust no Dockerfile e no rust-toolchain.toml
+        run: |
+          versao=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
+          test -n "$versao"
+          grep -qF "FROM rust:$versao-" server/Dockerfile
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: server
+      # Com o banco no ar e SQLX_OFFLINE_DIR definida, compilar grava o que cada query! precisa saber dele.
+      - name: Gerar a pasta .sqlx
+        working-directory: server
+        env:
+          DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+          SQLX_OFFLINE_DIR: ${{ github.workspace }}/server/.sqlx
+        run: |
+          for migracao in crates/api/migracoes/*.sql; do
+            psql "$DATABASE_URL" --quiet --single-transaction -v ON_ERROR_STOP=1 -f "$migracao"
+          done
+          mkdir .sqlx
+          cargo check --locked -p api
+          echo "Consultas gravadas: $(find .sqlx -name 'query-*.json' | wc -l)"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/${{ github.repository_owner }}/armada-atena-servidor
+          images: ${{ env.IMAGEM }}
           flavor: latest=false
           tags: |
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=sha,format=long
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: server
+          platforms: linux/amd64
+          # Fica no Docker do executor, para ser provada antes de publicar.
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+      # Com as restrições que a VPS pode usar: disco só de leitura e nenhum privilégio.
+      - name: A imagem sobe com PostgreSQL 16 e /saude responde
+        env:
+          ETIQUETA: ${{ env.IMAGEM }}:sha-${{ github.sha }}
+        run: |
+          docker network create prova
+          docker run --detach --name banco --network prova -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
+          docker run --detach --name servidor --network prova --publish 127.0.0.1:8080:8080 \
+            --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -e DATABASE_URL=postgres://postgres@banco:5432/postgres "$ETIQUETA"
+          trap 'docker logs servidor' EXIT
+          curl --silent --show-error --fail --max-time 5 --retry 30 --retry-delay 1 --retry-all-errors \
+            --retry-max-time 60 http://127.0.0.1:8080/saude | tee "$RUNNER_TEMP/saude.json"
+          jq -e '.servidor == "ok" and .banco == "ok"' "$RUNNER_TEMP/saude.json"
+          docker exec banco psql -U postgres -c 'SELECT version, description, success FROM _sqlx_migrations ORDER BY version'
+          # O processo de verdade não roda como root.
+          test "$(docker top servidor -eo pid,uid | awk 'NR == 2 { print $2 }')" = 65532
+          # O SIGTERM do Docker encerra o programa sem erro.
+          docker stop --time 20 servidor
+          test "$(docker inspect --format '{{.State.ExitCode}}' servidor)" -eq 0
+          docker image ls "$IMAGEM"
       - if: env.PUBLICAR == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: server
-          platforms: linux/amd64
-          push: ${{ env.PUBLICAR }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      # A mesma imagem que passou na prova, sem construir de novo.
+      - if: env.PUBLICAR == 'true'
+        name: Publicar no GHCR
+        run: docker push --all-tags "$IMAGEM"
