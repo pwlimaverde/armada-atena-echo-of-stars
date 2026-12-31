@@ -5,40 +5,40 @@
   "em": "2026-12-31T02:08:46+00:00",
   "source": "compact"
  },
- "atualizado_em": "2026-12-31T02:37:21+00:00",
+ "atualizado_em": "2026-12-31T02:45:29+00:00",
  "ultima": {
-  "horario": "2026-12-31T02:37:20+00:00",
+  "horario": "2026-12-31T02:45:14+00:00",
   "modo": "on",
-  "mensagem": "Continue",
+  "mensagem": "Faça melhor, se conect via ssh no servidor e deixe tudo configurado e sincronizado. As credenciais esta no projeto do roteador",
   "nivel_final": "dificil",
   "modelo": "opus",
   "especialista": "general-purpose",
-  "skill_chance": 0.4,
-  "entregavel_texto": true,
+  "skill_chance": 0.52,
+  "entregavel_texto": false,
   "retomar": false,
-  "jev_ms": 647,
-  "nivel_confianca": 0.28,
-  "tarefa_id": "T-20261231-0010"
+  "jev_ms": 584,
+  "nivel_confianca": 1.0,
+  "tarefa_id": "T-20261231-0011"
  },
  "ultima_roteada": {
-  "horario": "2026-12-31T02:37:20+00:00",
+  "horario": "2026-12-31T02:45:14+00:00",
   "modo": "on",
-  "mensagem": "Continue",
+  "mensagem": "Faça melhor, se conect via ssh no servidor e deixe tudo configurado e sincronizado. As credenciais esta no projeto do roteador",
   "nivel_final": "dificil",
   "modelo": "opus",
   "especialista": "general-purpose",
-  "skill_chance": 0.4,
-  "entregavel_texto": true,
+  "skill_chance": 0.52,
+  "entregavel_texto": false,
   "retomar": false,
-  "jev_ms": 647,
-  "nivel_confianca": 0.28,
-  "tarefa_id": "T-20261231-0010"
+  "jev_ms": 584,
+  "nivel_confianca": 1.0,
+  "tarefa_id": "T-20261231-0011"
  },
- "status": "roteador: difícil 0.28 → general-purpose (Opus) · skill: — · 647ms",
- "tarefa_corrente": "T-20261231-0010",
+ "status": "roteador: difícil 1.00 → general-purpose (Opus) · skill: — · 584ms",
+ "tarefa_corrente": "T-20261231-0011",
  "skills_indicadas": [
   "anthropic-skills:deep-research"
  ],
  "sessao_nova_avisada_em": "2026-12-31T01:28:45+00:00",
- "subagentes": 7
+ "subagentes": 8
 }
