@@ -1,5 +1,10 @@
 {
   "lutas_com_premio_por_dia": 10,
+  "custos": {
+    "liberar": 30,
+    "subir_ao_nivel_2": 100,
+    "subir_ao_nivel_3": 250
+  },
   "conta_nova": {
     "modelos": [
       { "peca": "fc", "atributos": "L" },

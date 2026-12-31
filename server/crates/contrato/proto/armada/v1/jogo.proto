@@ -15,6 +15,12 @@ service Jogo {
   rpc VerEu(VerEuPedido) returns (Eu);
   // Troca o apelido, o tema ou os dois. Campo ausente fica como está.
   rpc AlterarEu(AlterarEuPedido) returns (Eu);
+  // Gasta moedas. A nave vem com laser. Repetir não cobra de novo.
+  rpc LiberarModelo(LiberarModeloPedido) returns (Eu);
+  // Gasta moedas para subir um nível. Repetir não cobra de novo.
+  rpc SubirModelo(SubirModeloPedido) returns (Eu);
+  // Grátis. Só naves.
+  rpc TrocarAtributos(TrocarAtributosPedido) returns (Eu);
 }
 
 enum Plataforma {
@@ -40,6 +46,26 @@ message VerEuPedido {}
 message AlterarEuPedido {
   optional string apelido = 1;
   optional string tema = 2;
+}
+
+message LiberarModeloPedido {
+  // Código da peça, como em Modelo.
+  string peca = 1;
+}
+
+message SubirModeloPedido {
+  string peca = 1;
+  // Nível desejado: 2 ou 3, sempre o seguinte ao atual.
+  int32 nivel = 2;
+  // A letra do atributo novo, como em Modelo. Obrigatória em nave e vazia nas
+  // outras peças.
+  string atributo = 3;
+}
+
+message TrocarAtributosPedido {
+  string peca = 1;
+  // Todos os atributos da nave, um por nível, como em Modelo.
+  string atributos = 2;
 }
 
 // O próprio jogador. Nunca sai em resposta a outro.

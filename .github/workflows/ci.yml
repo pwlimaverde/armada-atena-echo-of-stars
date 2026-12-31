@@ -138,6 +138,7 @@ jobs:
           token=$(pedir CriarConta -d '{"apelido": "Bia Cometa", "plataforma": "PLATAFORMA_DEV"}' | jq -er .token)
           pedir VerEu -H "authorization: Bearer $token" | tee "$RUNNER_TEMP/eu.json"
           jq -e '.apelido == "Bia Cometa" and .nivel == 1 and .moedas == 40' "$RUNNER_TEMP/eu.json"
+          pedir LiberarModelo -H "authorization: Bearer $token" -d '{"peca": "fi"}' | jq -e '.moedas == 10'
           pkill -TERM -x api
           wait "$servidor"
 

@@ -16,6 +16,7 @@ use crate::conta::{Apelido, Plataforma};
 use crate::erro::{Erro, Motivo};
 use crate::eu::{Eu, Troca};
 use crate::limites::{ContasPorDia, FalhasDeToken, PorMinuto};
+use crate::pecas::{self, Peca};
 use crate::regras::Regras;
 use crate::servidor::Opcoes;
 use crate::versao::Versao;
@@ -181,6 +182,46 @@ impl Jogo for ServicoJogo {
             tema: mensagem.tema,
         };
         eu::alterar(&self.banco, jogador, &troca).await?;
+        self.eu(jogador).await
+    }
+
+    async fn liberar_modelo(
+        &self,
+        pedido: Request<v1::LiberarModeloPedido>,
+    ) -> Result<Response<v1::Eu>, Status> {
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
+        let peca = Peca::ler(&pedido.into_inner().peca)?;
+        pecas::liberar(&self.banco, &self.regras.custos, jogador, &peca).await?;
+        self.eu(jogador).await
+    }
+
+    async fn subir_modelo(
+        &self,
+        pedido: Request<v1::SubirModeloPedido>,
+    ) -> Result<Response<v1::Eu>, Status> {
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
+        let mensagem = pedido.into_inner();
+        let peca = Peca::ler(&mensagem.peca)?;
+        let custos = &self.regras.custos;
+        let (nivel, atributo) = (mensagem.nivel, &mensagem.atributo);
+        pecas::subir(&self.banco, custos, jogador, &peca, nivel, atributo).await?;
+        self.eu(jogador).await
+    }
+
+    async fn trocar_atributos(
+        &self,
+        pedido: Request<v1::TrocarAtributosPedido>,
+    ) -> Result<Response<v1::Eu>, Status> {
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
+        let mensagem = pedido.into_inner();
+        let peca = Peca::ler(&mensagem.peca)?;
+        pecas::trocar_atributos(&self.banco, jogador, &peca, &mensagem.atributos).await?;
         self.eu(jogador).await
     }
 }

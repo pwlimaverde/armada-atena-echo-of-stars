@@ -9,6 +9,8 @@ pub mod erro;
 pub mod eu;
 mod grpc;
 mod limites;
+mod moedas;
+pub mod pecas;
 mod registro;
 pub mod regras;
 pub mod servidor;

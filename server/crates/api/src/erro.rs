@@ -2,6 +2,7 @@
 //!
 //! A tabela de códigos está em "Comunicação", em `docs/arquitetura.md`.
 
+use motor::ErroMontagem;
 use tonic::metadata::{MetadataMap, MetadataValue};
 use tonic::{Code, Status};
 
@@ -33,6 +34,13 @@ impl Erro {
             codigo,
             mensagem: mensagem.into(),
         }
+    }
+}
+
+/// O motor já traz o código curto e a frase para o jogador.
+impl From<ErroMontagem> for Erro {
+    fn from(erro: ErroMontagem) -> Self {
+        Self::recusa(Motivo::CondicaoNaoAtendida, erro.codigo(), erro.to_string())
     }
 }
 
