@@ -252,6 +252,8 @@ jobs:
             for _ in $(seq 80); do (sleep 4 | nc -w 4 "$ip" 8443 > /dev/null 2>&1) & done
             sleep 2
             netstat -tn | grep -c ESTABLISHED' | tee conexoes.txt
+          uname -r; docker version --format '{{.Server.Version}}'
+          iptables -vnL FORWARD; iptables -vnL DOCKER-USER; iptables -t nat -S DOCKER; cat /proc/sys/net/bridge/bridge-nf-call-iptables || true
           test "$(cat conexoes.txt)" = 64
           ./publicar.sh conferir
       - name: As regras voltam depois de reiniciar o Docker
