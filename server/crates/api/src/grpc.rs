@@ -31,7 +31,7 @@ use crate::regras::{Premio, Regras};
 use crate::resumo::{CriterioDoTempo, Defletor, Momento};
 use crate::servidor::Opcoes;
 use crate::versao::Versao;
-use crate::vinculo::{self, Codigo};
+use crate::vinculo::{self, CodigoDeVinculo};
 use crate::{banco, conta, eu, time};
 
 pub struct ServicoJogo {
@@ -313,7 +313,7 @@ impl Jogo for ServicoJogo {
         }
         let mensagem = pedido.into_inner();
         let plataforma = plataforma(mensagem.plataforma())?;
-        let codigo = Codigo::ler(&mensagem.codigo)?;
+        let codigo = CodigoDeVinculo::ler(&mensagem.codigo)?;
 
         if !self.tentativas_de_codigo.ocupar(endereco, agora) {
             return Err(Erro::recusa(

@@ -17,9 +17,9 @@ const TAMANHO: usize = 8;
 const LETRAS: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /// Sem `Debug`, de propósito: não pode ir para o registro.
-pub struct Codigo(String);
+pub struct CodigoDeVinculo(String);
 
-impl Codigo {
+impl CodigoDeVinculo {
     fn sortear() -> Result<Self, Erro> {
         let mut bytes = [0; TAMANHO];
         getrandom::fill(&mut bytes).map_err(|erro| Erro::Interno(erro.to_string()))?;
@@ -54,8 +54,8 @@ impl Codigo {
 }
 
 /// O código novo toma o lugar do anterior, que deixa de valer.
-pub async fn criar(banco: &PgPool, jogador: Uuid) -> Result<Codigo, Erro> {
-    let codigo = Codigo::sortear()?;
+pub async fn criar(banco: &PgPool, jogador: Uuid) -> Result<CodigoDeVinculo, Erro> {
+    let codigo = CodigoDeVinculo::sortear()?;
     sqlx::query!(
         "INSERT INTO codigo_vinculo (codigo_hash, jogador_id, expira_em)
          VALUES ($1, $2, now() + make_interval(secs => $3))
@@ -73,7 +73,7 @@ pub async fn criar(banco: &PgPool, jogador: Uuid) -> Result<Codigo, Erro> {
 /// Gasta o código e cria a sessão deste aparelho. As outras seguem valendo.
 pub async fn entrar(
     banco: &PgPool,
-    codigo: &Codigo,
+    codigo: &CodigoDeVinculo,
     plataforma: Plataforma,
 ) -> Result<Token, Erro> {
     let mut transacao = banco.begin().await?;
@@ -118,17 +118,20 @@ mod testes {
     #[test]
     fn codigo_sorteado_tem_8_caracteres_que_nao_se_confundem() {
         for _ in 0..100 {
-            let codigo = Codigo::sortear().unwrap();
+            let codigo = CodigoDeVinculo::sortear().unwrap();
             assert_eq!(codigo.texto().len(), 8);
             assert!(!codigo.texto().contains(['I', 'O', '0', '1']));
-            assert!(Codigo::ler(codigo.texto()).is_ok());
+            assert!(CodigoDeVinculo::ler(codigo.texto()).is_ok());
         }
     }
 
     #[test]
     fn codigo_digitado_aceita_minuscula_espaco_e_hifen() {
         for texto in ["ABCD2345", "abcd2345", " abcd 2345 ", "ABCD-2345"] {
-            assert_eq!(Codigo::ler(texto).ok().unwrap().texto(), "ABCD2345");
+            assert_eq!(
+                CodigoDeVinculo::ler(texto).ok().unwrap().texto(),
+                "ABCD2345"
+            );
         }
     }
 
@@ -143,7 +146,7 @@ mod testes {
             "ABCD234é",
             "ééAA",
         ] {
-            assert!(Codigo::ler(texto).is_err(), "{texto}");
+            assert!(CodigoDeVinculo::ler(texto).is_err(), "{texto}");
         }
     }
 }
