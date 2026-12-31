@@ -70,8 +70,10 @@ jobs:
           node server/crates/motor/referencia/gerar_casos_de_teste.js 5000 > "$RUNNER_TEMP/viva.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/viva.jsonl")" -eq 5000
           cmp "$RUNNER_TEMP/original.jsonl" "$RUNNER_TEMP/viva.jsonl"
-      - name: Mapa do teste do motor igual ao gerado
-        run: node server/crates/motor/testes/gerar_mapa.js | cmp - server/crates/motor/testes/mapa.json
+      - name: Mapa e caminhos do teste do motor iguais aos gerados
+        run: |
+          node server/crates/motor/testes/gerar_mapa.js | cmp - server/crates/motor/testes/mapa.json
+          node server/crates/motor/testes/gerar_caminhos.js | cmp - server/crates/motor/testes/caminhos.json
 
   servidor:
     name: servidor (fmt, clippy, testes)
