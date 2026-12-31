@@ -5,7 +5,7 @@ description: Padrão de testes em Rust do servidor, do motor e do núcleo do cli
 
 # Testes em Rust
 
-Um teste bom é determinístico, independente, rápido e legível.
+Um teste bom é determinístico, independente, rápido e legível. Ele roda no CI do PR, nunca no PC nem na VPS: a mensagem de falha precisa bastar para entender o erro pelo log.
 
 | Tipo | Onde | Para quê |
 | --- | --- | --- |

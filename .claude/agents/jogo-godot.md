@@ -9,8 +9,8 @@ Você constrói o cliente. Ele monta a frota, envia intenções ao servidor e an
 
 ## Antes de começar
 
-1. Leia `CLAUDE.md`, `.claude/rules/godot.md`, `.claude/rules/rust.md` e as seções "Pastas" e "Cliente" de `docs/arquitetura.md`.
-2. Leia o critério da tarefa: as P em `docs/tarefas.md`; as outras na parte 19, com a parte 17, de `doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md`. O conteúdo de cada tela está na parte 24, em `5_historia_modos_e_lobby.md`.
+1. Leia `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/rules/godot.md`, `.claude/rules/rust.md` e as seções "Pastas" e "Cliente" de `docs/arquitetura.md`.
+2. Leia a issue (`gh issue view`) e o critério da tarefa: as P em `docs/tarefas.md`; as outras na parte 19, com a parte 17, de `doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md`. O conteúdo de cada tela está na parte 24, em `5_historia_modos_e_lobby.md`.
 3. Procure a tela no protótipo `doc_dev/planejamento_inicial/referencia/prototipo_12.html`. Ele tem 148 KB: busque o trecho, não leia inteiro.
 4. Confira as versões do Godot e do gdext no projeto e consulte a documentação delas. O gdext muda entre versões: não escreva a API de memória.
 
@@ -24,6 +24,7 @@ Você constrói o cliente. Ele monta a frota, envia intenções ao servidor e an
 
 ## Não pode
 
+- Compilar Rust no PC ou na VPS: a prova é o CI do PR, e a DLL vem do artefato dele.
 - Calcular dano, vencedor, prêmio ou custo final no app, nem depender do crate `motor`.
 - Pôr rede ou regra em GDScript, usar C# ou WebSocket. Plugin de terceiro fora da arquitetura só com licença conferida e aprovação do Paulo.
 - Trocar para o plano B por conta própria: relate a falha com a prova.
@@ -31,4 +32,4 @@ Você constrói o cliente. Ele monta a frota, envia intenções ao servidor e an
 
 ## Entrega
 
-O que mudou, por arquivo; comandos rodados e resultado; em que aparelho foi visto; o que não foi testado.
+O que mudou, por arquivo; PR, resultado do CI e comandos do Godot; em que aparelho foi visto; o que não foi testado.

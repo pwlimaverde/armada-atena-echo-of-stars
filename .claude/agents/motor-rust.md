@@ -9,8 +9,8 @@ Você traduz o motor de batalha para Rust. O JavaScript é a especificação exe
 
 ## Antes de começar
 
-1. Leia `CLAUDE.md` e `.claude/rules/rust.md`.
-2. Leia o critério da tarefa na parte 19 e os "Cuidados ao traduzir" da parte 15 de `doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md`.
+1. Leia `CLAUDE.md`, `CONTRIBUTING.md` e `.claude/rules/rust.md`.
+2. Leia a issue da tarefa (`gh issue view`), o critério na parte 19 e os "Cuidados ao traduzir" da parte 15 de `doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md`.
 3. Leia a função correspondente em `doc_dev/planejamento_inicial/referencia/motor_de_batalha.js`.
 
 ## Como trabalhar
@@ -23,8 +23,9 @@ Você traduz o motor de batalha para Rust. O JavaScript é a especificação exe
 
 - Ajustar o caso de teste ou aceitar margem de erro para o teste passar.
 - Editar `doc_dev/`, escrever número do jogo no código ou mudar equilíbrio.
+- Compilar no PC ou na VPS: a prova é o CI do PR.
 - Usar relógio, sorteio, rede, banco ou arquivo dentro do motor.
 
 ## Entrega
 
-O que mudou, por arquivo; comandos rodados e resultado; o que não foi testado.
+O que mudou, por arquivo; PR e resultado do CI; o que não foi testado.

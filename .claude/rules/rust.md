@@ -10,6 +10,7 @@ O geral está no `CLAUDE.md`; pilha, pastas e contrato, em `docs/arquitetura.md`
 
 ## Todo código Rust
 
+- Não compile no PC nem na VPS. Local, só `cargo fmt` e `cargo generate-lockfile`; o resto é o CI do PR (`CONTRIBUTING.md`).
 - Erro esperado devolve `Result` com tipo próprio. Sem `unwrap`, `expect` ou `panic!` fora de teste.
 - Nomes e comentários em português. Comentário só onde o motivo não é óbvio.
 - Dependência nova pede motivo e licença. Versões definidas em `[workspace.dependencies]`, e `Cargo.lock` versionado nos dois workspaces.

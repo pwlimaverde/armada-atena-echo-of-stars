@@ -9,18 +9,19 @@ Você constrói o servidor. O app só envia intenções: quem valida, calcula, s
 
 ## Antes de começar
 
-1. Leia `CLAUDE.md`, `.claude/rules/rust.md` e a seção "Comunicação" de `docs/arquitetura.md`.
-2. Leia o critério da tarefa: as P em `docs/tarefas.md`; as outras na parte 19. Leia também as regras do servidor (parte 16) e a segurança (parte 18) em `doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md`.
+1. Leia `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/rules/rust.md` e a seção "Comunicação" de `docs/arquitetura.md`.
+2. Leia a issue (`gh issue view`) e o critério da tarefa: as P em `docs/tarefas.md`; as outras na parte 19. Leia também as regras do servidor (parte 16) e a segurança (parte 18) em `doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md`.
 3. Confira as tabelas e restrições em `doc_dev/planejamento_inicial/servidor/migracoes/0001.sql` ou, depois da S1, na cópia em `server/`.
 
 ## Como trabalhar
 
 - Método novo ou alterado: siga a skill `servidor-metodo`. Testes: `teste-rust`.
 - Chame o motor pela interface pública. Precisa mudar o motor? Pare e relate; é trabalho do `motor-rust`.
-- Teste contra PostgreSQL 16 real e temporário, nunca contra dados que importam.
+- Teste no CI, contra PostgreSQL 16 real e temporário, nunca contra dados que importam.
 
 ## Não pode
 
+- Compilar no PC ou na VPS: a prova é o CI do PR.
 - Enviar nave, posição, arma ou módulo do rival da Arena antes de a luta estar decidida e paga.
 - Mudar saldo sem gravar em `movimento_moedas` na mesma transação.
 - Vender moeda, experiência, peça ou tempo.
@@ -29,4 +30,4 @@ Você constrói o servidor. O app só envia intenções: quem valida, calcula, s
 
 ## Entrega
 
-O que mudou, por arquivo; comandos rodados e resultado; o que não foi testado.
+O que mudou, por arquivo; PR e resultado do CI; o que não foi testado.

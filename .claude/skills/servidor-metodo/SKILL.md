@@ -6,7 +6,7 @@ description: Roteiro para criar ou alterar método gRPC do servidor em tonic e s
 # Método do servidor
 
 1. **Contrato.** Parta da rota equivalente na parte 16 de `doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md` e converta pelas regras de "Comunicação" em `docs/arquitetura.md`. Escreva em `server/crates/contrato/proto/armada/v1/`. Campo ou método que não está na parte 16 é proposta para o Paulo.
-2. **Compatibilidade.** Só acrescente campos. Número de campo não muda nem é reaproveitado; campo retirado vira `reserved`. Compile `server/` e `app/rust/`.
+2. **Compatibilidade.** Só acrescente campos. Número de campo não muda nem é reaproveitado; campo retirado vira `reserved`. O CI do PR compila `server/` e `app/rust/`.
 3. **Entrada.** Confira os metadados `authorization` e `x-versao`. Campo ausente chega com valor padrão em Protobuf (0 ou vazio): valide, não suponha que veio. Os status de erro estão na tabela da arquitetura, com o código curto no metadado `erro`.
 4. **Método fino.** Converta a mensagem para tipos do domínio, chame a regra e converta de volta. Regra e SQL não usam tipo gerado do Protobuf.
 5. **Transação.** Se paga ou gasta, uma só:
