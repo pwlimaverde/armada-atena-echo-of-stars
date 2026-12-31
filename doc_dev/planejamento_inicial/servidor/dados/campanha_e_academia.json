@@ -1,0 +1,634 @@
+{
+ "sobre": "Textos e frotas da campanha e da Academia. As frotas estão no formato de entrada do motor_de_batalha.js. Em cada lição, a primeira opção é a certa. A missão 18 não tem frota: copia a do jogador.",
+ "farois": [
+  "Partida",
+  "Cinzas",
+  "Estaleiro",
+  "Bruma",
+  "Forja",
+  "Aurora",
+  "Enxame",
+  "Muralha",
+  "Origem"
+ ],
+ "prologo": [
+  "Nove Faróis mantinham abertas as rotas do espaço. Numa só noite, todos se apagaram.",
+  "Quem tentou reacendê-los encontrou o Eco: uma frota sem tripulação, que aprende com cada batalha que vence.",
+  "Sua nave-mãe é tão antiga que o Eco não a conhece. Por isso, você é a melhor chance das rotas."
+ ],
+ "capitulos": [
+  {
+   "nome": "O Cinturão",
+   "rank": 0,
+   "tema": "cin",
+   "xp": 10,
+   "moedas": 20
+  },
+  {
+   "nome": "As Ruínas",
+   "rank": 1,
+   "tema": "rui",
+   "xp": 20,
+   "moedas": 30
+  },
+  {
+   "nome": "A Nebulosa",
+   "rank": 2,
+   "tema": "neb",
+   "xp": 30,
+   "moedas": 50
+  }
+ ],
+ "licoes": [
+  {
+   "n": 1,
+   "titulo": "Como vencer",
+   "situacao": "Destrua as naves rivais. Quando a última cair, a nave-mãe delas perde a proteção e sofre o dobro do dano. Quem destrói a nave-mãe vence.",
+   "explicacao": "As naves decidem sozinhas quem atacar. O seu trabalho é preparar a frota.",
+   "xp": 10,
+   "moedas": 10,
+   "opcoes": [
+    {
+     "texto": "Entrar na batalha",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":1,"s":6,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":1},
+      {"z":2,"s":8,"p":"sa","lv":1,"w":"B","a":{"B":5},"d":0},
+      {"z":-1,"s":0,"p":"al","lv":1},
+      {"z":-1,"s":0,"p":"br","lv":1}
+     ]
+    }
+   ],
+   "rival": [
+    {"z":1,"s":7,"p":"t","lv":1},
+    {"z":0,"s":0,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":2,"s":2,"p":"sa","lv":1,"w":"L","a":{"L":5},"d":0}
+   ]
+  },
+  {
+   "n": 2,
+   "titulo": "A arma certa",
+   "situacao": "O rival tem dois Artilheiros. Qual arma você põe nas suas duas naves?",
+   "explicacao": "A bomba causa 20% a mais em Artilheiros. O laser é forte contra Interceptadores, e o míssil, contra Cruzadores.",
+   "xp": 10,
+   "moedas": 10,
+   "opcoes": [
+    {
+     "texto": "Bomba",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":1,"s":2,"p":"fc","lv":1,"w":"B","a":{"B":5},"d":0},
+      {"z":2,"s":5,"p":"ni","lv":1,"w":"B","a":{"B":5},"d":0}
+     ]
+    },
+    {
+     "texto": "Laser",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":1,"s":2,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},
+      {"z":2,"s":5,"p":"ni","lv":1,"w":"L","a":{"L":5},"d":0}
+     ]
+    },
+    {
+     "texto": "Míssil",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":1,"s":2,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":0},
+      {"z":2,"s":5,"p":"ni","lv":1,"w":"M","a":{"M":5},"d":0}
+     ]
+    }
+   ],
+   "rival": [
+    {"z":1,"s":7,"p":"t","lv":1},
+    {"z":1,"s":0,"p":"fa","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":2,"s":0,"p":"sa","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":-1,"s":0,"p":"bo","lv":1}
+   ]
+  },
+  {
+   "n": 3,
+   "titulo": "O escudo certo",
+   "situacao": "O rival só usa bombas. Como você protege a frota?",
+   "explicacao": "O Antibomba corta 30% do dano de bomba. O defletor só segura laser e míssil.",
+   "xp": 10,
+   "moedas": 10,
+   "opcoes": [
+    {
+     "texto": "Antibomba nas duas naves",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":2,"s":6,"p":"fc","lv":2,"w":"M","a":{"M":5,"b":5},"d":0},
+      {"z":1,"s":4,"p":"sa","lv":2,"w":"M","a":{"M":5,"b":5},"d":0},
+      {"z":-1,"s":0,"p":"br","lv":1}
+     ]
+    },
+    {
+     "texto": "Antilaser nas duas naves",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":2,"s":6,"p":"fc","lv":2,"w":"M","a":{"M":5,"l":5},"d":0},
+      {"z":1,"s":4,"p":"sa","lv":2,"w":"M","a":{"M":5,"l":5},"d":0},
+      {"z":-1,"s":0,"p":"br","lv":1}
+     ]
+    },
+    {
+     "texto": "Um defletor no Cruzador",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":2,"s":6,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":1},
+      {"z":1,"s":4,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},
+      {"z":-1,"s":0,"p":"br","lv":1}
+     ]
+    }
+   ],
+   "rival": [
+    {"z":1,"s":7,"p":"t","lv":1},
+    {"z":0,"s":5,"p":"sc","lv":1,"w":"B","a":{"B":5},"d":0},
+    {"z":1,"s":3,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":0},
+    {"z":-1,"s":0,"p":"ab","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1}
+   ]
+  },
+  {
+   "n": 4,
+   "titulo": "A posição",
+   "situacao": "Sua nave-mãe tem Oficina e Reator, que ajudam quem está a até 2 quadrantes dela. Onde ficam as naves?",
+   "explicacao": "Perto da nave-mãe, as duas naves recebem conserto e mais dano. O Cruzador aguenta na frente, e o Artilheiro atira por trás.",
+   "xp": 10,
+   "moedas": 10,
+   "opcoes": [
+    {
+     "texto": "Juntas, com o Cruzador na frente",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":1,"s":4,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},
+      {"z":1,"s":8,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},
+      {"z":-1,"s":0,"p":"bo","lv":1},
+      {"z":-1,"s":0,"p":"br","lv":1}
+     ]
+    },
+    {
+     "texto": "Espalhadas, longe da nave-mãe",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":0,"s":0,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},
+      {"z":2,"s":2,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},
+      {"z":-1,"s":0,"p":"bo","lv":1},
+      {"z":-1,"s":0,"p":"br","lv":1}
+     ]
+    },
+    {
+     "texto": "O Artilheiro na frente do Cruzador",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":1,"s":6,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},
+      {"z":1,"s":1,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},
+      {"z":-1,"s":0,"p":"bo","lv":1},
+      {"z":-1,"s":0,"p":"br","lv":1}
+     ]
+    }
+   ],
+   "rival": [
+    {"z":1,"s":7,"p":"t","lv":1},
+    {"z":2,"s":8,"p":"fi","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":1,"s":3,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1}
+   ]
+  },
+  {
+   "n": 5,
+   "titulo": "O módulo certo",
+   "situacao": "O rival ataca só com laser. Sobrou 1 encaixe na sua nave-mãe. O que você acopla?",
+   "explicacao": "O Superdefletor segura laser e míssil da nave-mãe e das naves perto dela. Contra bomba, ele não faria nada.",
+   "xp": 10,
+   "moedas": 10,
+   "opcoes": [
+    {
+     "texto": "Superdefletor",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":1,"s":4,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},
+      {"z":0,"s":7,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":0},
+      {"z":-1,"s":0,"p":"be","lv":1}
+     ]
+    },
+    {
+     "texto": "Lança-mísseis",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":1,"s":4,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},
+      {"z":0,"s":7,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":0},
+      {"z":-1,"s":0,"p":"am","lv":1}
+     ]
+    },
+    {
+     "texto": "Hangar",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":1,"s":4,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},
+      {"z":0,"s":7,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":0},
+      {"z":-1,"s":0,"p":"ha","lv":1}
+     ]
+    }
+   ],
+   "rival": [
+    {"z":1,"s":7,"p":"t","lv":1},
+    {"z":1,"s":2,"p":"si","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":1,"s":1,"p":"sa","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":-1,"s":0,"p":"al","lv":1}
+   ]
+  },
+  {
+   "n": 6,
+   "titulo": "O defletor",
+   "situacao": "O rival ataca com míssil e laser, e você tem 1 encaixe. Onde ele rende mais?",
+   "explicacao": "O Artilheiro Névoa tem o maior alcance e pouca vida. Protegido, ele atira por mais tempo.",
+   "xp": 10,
+   "moedas": 10,
+   "opcoes": [
+    {
+     "texto": "Defletor no Artilheiro Névoa",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":2,"s":1,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":0},
+      {"z":0,"s":1,"p":"na","lv":1,"w":"L","a":{"L":5},"d":1}
+     ]
+    },
+    {
+     "texto": "Defletor no Cruzador Ferro",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":2,"s":1,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":1},
+      {"z":0,"s":1,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0}
+     ]
+    },
+    {
+     "texto": "Canhão laser na nave-mãe",
+     "frota": [
+      {"z":1,"s":7,"p":"t","lv":1},
+      {"z":2,"s":1,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":0},
+      {"z":0,"s":1,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0},
+      {"z":-1,"s":0,"p":"al","lv":1}
+     ]
+    }
+   ],
+   "rival": [
+    {"z":1,"s":7,"p":"t","lv":1},
+    {"z":2,"s":8,"p":"ni","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"z":0,"s":8,"p":"sa","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":-1,"s":0,"p":"br","lv":1}
+   ]
+  }
+ ],
+ "missoes": [
+  {
+   "n": 1,
+   "farol": 1,
+   "nivel_minimo": 1,
+   "titulo": "Sinal perdido",
+   "historia": "O Farol da Partida ainda pisca. Duas naves do Eco rondam a entrada.",
+   "dica": "São dois Interceptadores. O laser causa 20% a mais neles, e a bomba, 20% a menos.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":1},
+    {"s":2,"z":1,"p":"fi","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"s":2,"z":2,"p":"si","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"bg","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1}
+   ]
+  },
+  {
+   "n": 2,
+   "farol": 1,
+   "nivel_minimo": 1,
+   "titulo": "O primeiro guardião",
+   "historia": "Um Cruzador protege o Farol, com um Artilheiro escondido atrás.",
+   "dica": "O defletor do Cruzador segura laser e míssil. A bomba passa direto.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":1},
+    {"s":5,"z":1,"p":"fc","lv":1,"w":"B","a":{"B":5},"d":1},
+    {"s":8,"z":0,"p":"sa","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1}
+   ]
+  },
+  {
+   "n": 3,
+   "farol": 2,
+   "nivel_minimo": 2,
+   "titulo": "Chuva de cinzas",
+   "historia": "No Farol das Cinzas, tudo o que o Eco dispara explode.",
+   "dica": "Aqui só há bombas, então o defletor não ajuda. A sua bomba causa 20% a mais em Artilheiros.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":1},
+    {"s":8,"z":2,"p":"sa","lv":1,"w":"B","a":{"B":5},"d":0},
+    {"s":3,"z":0,"p":"na","lv":1,"w":"B","a":{"B":5},"d":0},
+    {"z":-1,"s":0,"p":"ab","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"bg","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1}
+   ]
+  },
+  {
+   "n": 4,
+   "farol": 2,
+   "nivel_minimo": 2,
+   "titulo": "Casco duplo",
+   "historia": "O Eco aprendeu a se proteger. As duas naves dele têm defletor.",
+   "dica": "Escolha entre gastar os defletores com míssil, que consome o dobro da carga, ou passar por eles com bomba.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":1},
+    {"s":0,"z":0,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":1},
+    {"s":1,"z":2,"p":"si","lv":1,"w":"L","a":{"L":5},"d":1},
+    {"z":-1,"s":0,"p":"bg","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1}
+   ]
+  },
+  {
+   "n": 5,
+   "farol": 3,
+   "nivel_minimo": 3,
+   "titulo": "O estaleiro acordou",
+   "historia": "As máquinas do Estaleiro voltaram a lançar naves. Nenhuma tem piloto.",
+   "dica": "O inimigo tem Hangar. A primeira nave que cair volta em 3 segundos.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":1},
+    {"s":3,"z":0,"p":"ni","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"s":5,"z":2,"p":"fa","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":-1,"s":0,"p":"ha","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"am","lv":1},
+    {"z":-1,"s":0,"p":"bg","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1}
+   ]
+  },
+  {
+   "n": 6,
+   "farol": 3,
+   "nivel_minimo": 3,
+   "titulo": "O fim do Cinturão",
+   "historia": "O último Farol do Cinturão tem um guardião que não sai de perto da nave-mãe.",
+   "dica": "O Superdefletor cobre quem está a até 2 quadrantes da nave-mãe. A bomba ignora essa proteção.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":1},
+    {"s":6,"z":1,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":1},
+    {"s":4,"z":0,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":-1,"s":0,"p":"be","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"ha","lv":1}
+   ]
+  },
+  {
+   "n": 7,
+   "farol": 4,
+   "nivel_minimo": 4,
+   "titulo": "Dentro da bruma",
+   "historia": "Três naves da facção Névoa, capturadas pelo Eco, atacam pelos lados.",
+   "dica": "Três naves da mesma facção ligam o bônus máximo. A Névoa atira mais vezes.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":2},
+    {"s":0,"z":1,"p":"ni","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"s":4,"z":0,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"s":5,"z":1,"p":"na","lv":1,"w":"B","a":{"B":5},"d":0},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1}
+   ]
+  },
+  {
+   "n": 8,
+   "farol": 4,
+   "nivel_minimo": 4,
+   "titulo": "Fogo distante",
+   "historia": "Os Artilheiros do Farol da Bruma acertam antes de você enxergar.",
+   "dica": "Quem atira de longe tem pouca vida. Chegue rápido ou use bomba, que é forte contra Artilheiros.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":2},
+    {"s":8,"z":0,"p":"fa","lv":1,"w":"M","a":{"M":5},"d":1},
+    {"s":2,"z":0,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"s":6,"z":0,"p":"na","lv":1,"w":"B","a":{"B":5},"d":0},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"be","lv":1},
+    {"z":-1,"s":0,"p":"bg","lv":1},
+    {"z":-1,"s":0,"p":"ab","lv":1},
+    {"z":-1,"s":0,"p":"ha","lv":1}
+   ]
+  },
+  {
+   "n": 9,
+   "farol": 5,
+   "nivel_minimo": 5,
+   "titulo": "Ferro contra ferro",
+   "historia": "Na Forja, o Eco vestiu as naves da facção Ferro.",
+   "dica": "Três naves Ferro recebem menos dano. Compense com Reator ou com a arma forte contra cada classe.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":2},
+    {"s":3,"z":0,"p":"fi","lv":1,"w":"L","a":{"L":5},"d":1},
+    {"s":8,"z":1,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"s":0,"z":2,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":0},
+    {"z":-1,"s":0,"p":"bg","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"ab","lv":1},
+    {"z":-1,"s":0,"p":"ab","lv":1},
+    {"z":-1,"s":0,"p":"ha","lv":1}
+   ]
+  },
+  {
+   "n": 10,
+   "farol": 5,
+   "nivel_minimo": 5,
+   "titulo": "A nave-mãe armada",
+   "historia": "O guardião da Forja não se esconde. A própria nave-mãe dele ataca.",
+   "dica": "As armas dela só alcançam 2 quadrantes. Lute longe dela enquanto derruba a frota.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":2},
+    {"s":4,"z":2,"p":"sc","lv":2,"w":"M","a":{"M":5,"b":5},"d":0},
+    {"s":5,"z":1,"p":"ni","lv":2,"w":"L","a":{"L":5,"b":5},"d":0},
+    {"s":0,"z":1,"p":"sa","lv":2,"w":"L","a":{"L":5,"B":5},"d":0},
+    {"z":-1,"s":0,"p":"al","lv":2},
+    {"z":-1,"s":0,"p":"am","lv":2},
+    {"z":-1,"s":0,"p":"ab","lv":2},
+    {"z":-1,"s":0,"p":"br","lv":2},
+    {"z":-1,"s":0,"p":"bg","lv":2},
+    {"z":-1,"s":0,"p":"al","lv":2},
+    {"z":-1,"s":0,"p":"ab","lv":2}
+   ]
+  },
+  {
+   "n": 11,
+   "farol": 6,
+   "nivel_minimo": 6,
+   "titulo": "Luz que queima",
+   "historia": "A facção Solar inteira caiu nas mãos do Eco. O ataque dela é o mais forte.",
+   "dica": "Três naves Solar causam mais dano. Um Gerador ou os escudos certos seguram o começo.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":2},
+    {"s":6,"z":0,"p":"si","lv":1,"w":"L","a":{"L":5},"d":1},
+    {"s":4,"z":1,"p":"sc","lv":1,"w":"B","a":{"B":5},"d":1},
+    {"s":2,"z":1,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"ha","lv":1},
+    {"z":-1,"s":0,"p":"bg","lv":1},
+    {"z":-1,"s":0,"p":"ab","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1}
+   ]
+  },
+  {
+   "n": 12,
+   "farol": 6,
+   "nivel_minimo": 6,
+   "titulo": "O guardião da Aurora",
+   "historia": "Atrás desta fortaleza está o caminho para a Nebulosa.",
+   "dica": "Dois Superdefletores e um Gerador cobrem a frota junta. Esta é a hora da bomba.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":2},
+    {"s":3,"z":1,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"s":4,"z":2,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"s":8,"z":1,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"z":-1,"s":0,"p":"be","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"bg","lv":1},
+    {"z":-1,"s":0,"p":"be","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"ha","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1}
+   ]
+  },
+  {
+   "n": 13,
+   "farol": 7,
+   "nivel_minimo": 7,
+   "titulo": "O enxame",
+   "historia": "Agora são cinco naves de cada lado. As do Eco vêm depressa.",
+   "dica": "Três delas são Interceptadores. O laser causa 20% a mais neles.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":3},
+    {"s":7,"z":2,"p":"fi","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"s":7,"z":0,"p":"si","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"s":1,"z":2,"p":"ni","lv":1,"w":"B","a":{"B":5},"d":0},
+    {"s":6,"z":2,"p":"fc","lv":1,"w":"B","a":{"B":5},"d":0},
+    {"s":3,"z":2,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"ha","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"am","lv":1},
+    {"z":-1,"s":0,"p":"am","lv":1},
+    {"z":-1,"s":0,"p":"be","lv":1},
+    {"z":-1,"s":0,"p":"bg","lv":1}
+   ]
+  },
+  {
+   "n": 14,
+   "farol": 7,
+   "nivel_minimo": 7,
+   "titulo": "Cinco escudos de luz",
+   "historia": "Cada nave deste guardião tem o próprio defletor.",
+   "dica": "Laser e míssil vão gastar cinco defletores. A bomba não precisa.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":3},
+    {"s":3,"z":0,"p":"fc","lv":2,"w":"M","a":{"M":5,"l":5},"d":2},
+    {"s":4,"z":0,"p":"sc","lv":2,"w":"M","a":{"M":5,"L":5},"d":2},
+    {"s":1,"z":2,"p":"si","lv":2,"w":"L","a":{"L":5,"l":5},"d":2},
+    {"s":4,"z":1,"p":"fa","lv":2,"w":"M","a":{"M":5,"m":5},"d":2},
+    {"s":0,"z":0,"p":"sa","lv":2,"w":"M","a":{"M":5,"l":5},"d":2},
+    {"z":-1,"s":0,"p":"bo","lv":2},
+    {"z":-1,"s":0,"p":"bg","lv":2},
+    {"z":-1,"s":0,"p":"ab","lv":2},
+    {"z":-1,"s":0,"p":"al","lv":2}
+   ]
+  },
+  {
+   "n": 15,
+   "farol": 8,
+   "nivel_minimo": 8,
+   "titulo": "A muralha",
+   "historia": "Três Cruzadores fecham a passagem.",
+   "dica": "O míssil causa 20% a mais em Cruzadores. Procure também quem está atrás deles.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":3},
+    {"s":2,"z":1,"p":"fc","lv":1,"w":"B","a":{"B":5},"d":1},
+    {"s":7,"z":2,"p":"sc","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"s":3,"z":0,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"s":8,"z":2,"p":"ni","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"s":7,"z":0,"p":"fa","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"z":-1,"s":0,"p":"bg","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1},
+    {"z":-1,"s":0,"p":"be","lv":1},
+    {"z":-1,"s":0,"p":"be","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1}
+   ]
+  },
+  {
+   "n": 16,
+   "farol": 8,
+   "nivel_minimo": 8,
+   "titulo": "Artilharia da Muralha",
+   "historia": "Os três Artilheiros do Eco atiram de dentro de uma fortaleza.",
+   "dica": "Eles contam com a proteção da nave-mãe. Obrigue a frota inimiga a sair de perto.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":3},
+    {"s":7,"z":0,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":1},
+    {"s":8,"z":2,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"s":6,"z":1,"p":"na","lv":1,"w":"B","a":{"B":5},"d":0},
+    {"s":4,"z":0,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"s":4,"z":2,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"z":-1,"s":0,"p":"be","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"bg","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"be","lv":1},
+    {"z":-1,"s":0,"p":"ha","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"bg","lv":1}
+   ]
+  },
+  {
+   "n": 17,
+   "farol": 9,
+   "nivel_minimo": 9,
+   "titulo": "O Farol da Origem",
+   "historia": "Foi aqui que a primeira luz se apagou. O Eco usa tudo o que aprendeu.",
+   "dica": "A frota mistura classes, Hangar e Superdefletor. Leia a formação antes de montar a sua.",
+   "frota": [
+    {"s":7,"z":1,"p":"t","lv":3},
+    {"s":4,"z":0,"p":"fi","lv":1,"w":"L","a":{"L":5},"d":1},
+    {"s":2,"z":0,"p":"nc","lv":1,"w":"L","a":{"L":5},"d":1},
+    {"s":4,"z":1,"p":"ni","lv":1,"w":"B","a":{"B":5},"d":1},
+    {"s":5,"z":0,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},
+    {"s":6,"z":1,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0},
+    {"z":-1,"s":0,"p":"ha","lv":1},
+    {"z":-1,"s":0,"p":"br","lv":1},
+    {"z":-1,"s":0,"p":"bo","lv":1},
+    {"z":-1,"s":0,"p":"bg","lv":1},
+    {"z":-1,"s":0,"p":"be","lv":1},
+    {"z":-1,"s":0,"p":"be","lv":1},
+    {"z":-1,"s":0,"p":"al","lv":1},
+    {"z":-1,"s":0,"p":"bg","lv":1}
+   ]
+  },
+  {
+   "n": 18,
+   "farol": 9,
+   "nivel_minimo": 9,
+   "titulo": "O Eco",
+   "historia": "O Eco copiou a sua frota, peça por peça. Só você sabe onde ela falha.",
+   "dica": "O Eco guarda a frota que você tinha ao chegar. Mude a sua para vencer a cópia.",
+   "frota": null
+  }
+ ]
+}
