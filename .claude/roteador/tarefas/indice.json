@@ -86,13 +86,13 @@
   },
   "T-20261231-0009": {
    "titulo": "O .claude precisa ir para o git, pois o desenvolvimento é feito no PC e na vps,…",
-   "estado": "em_andamento",
+   "estado": "concluida",
    "sessao": "e2111cb6-b66f-4b10-9cbf-03c726332a0d",
    "sessoes": [
     "e2111cb6-b66f-4b10-9cbf-03c726332a0d"
    ],
    "especialista": "general-purpose",
-   "atualizada_em": "2026-12-31T02:36:23+00:00"
+   "atualizada_em": "2026-12-31T02:39:48+00:00"
   },
   "T-20261231-0010": {
    "titulo": "Continue",
