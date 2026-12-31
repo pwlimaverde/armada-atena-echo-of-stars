@@ -5,6 +5,7 @@
 mod conta;
 mod destino;
 mod erro;
+mod evolucao;
 mod frota;
 mod leitor;
 mod luta;
@@ -15,6 +16,7 @@ mod rede;
 pub use conta::{Cofre, Token};
 pub use destino::Destino;
 pub use erro::Erro;
+pub use evolucao::{ErroDeEvolucao, Evolucao, Modelo, Mudanca, PecaDoJogo};
 pub use frota::{
     ErroDeMontagem, Formacao, FormacaoSalva, Jogador, LimitesDoRank, ModuloLiberado, NaveMontada,
     Oficina, Recusa, Vaga,

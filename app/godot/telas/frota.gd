@@ -8,8 +8,6 @@ const SETORES: Array[String] = ["S", "C", "I"]
 ## Da frente para trás.
 const LINHAS: Array[String] = ["F", "M", "T"]
 const COLUNAS: Array[String] = ["1", "2", "3"]
-## 48 dp.
-const LADO_MINIMO: float = 96.0
 
 var _oficina: OficinaDaFrota
 var _celulas: Dictionary[String, Button] = {}
@@ -32,6 +30,7 @@ var _aviso_ao_guardar: String = ""
 @onready var _voltar: Button = $Margem/Coluna/Barra/Voltar
 @onready var _salvar: Button = $Margem/Coluna/Barra/Salvar
 @onready var _usar: Button = $Margem/Coluna/Barra/Usar
+@onready var _evoluir: Button = $Margem/Coluna/Rolagem/Conteudo/Naves/Evoluir
 @onready var _rolagem: Control = $Margem/Coluna/Rolagem
 @onready var _conteudo: Control = $Margem/Coluna/Rolagem/Conteudo
 @onready var _cubo: GridContainer = $Margem/Coluna/Rolagem/Conteudo/Cubo
@@ -49,6 +48,7 @@ func _ready() -> void:
 	_tentar.pressed.connect(_buscar)
 	_salvar.pressed.connect(_ao_salvar)
 	_usar.pressed.connect(_ao_usar)
+	_evoluir.pressed.connect(pediu_tela.emit.bind(Nome.EVOLUCAO))
 	resized.connect(_ajustar_a_tela)
 	_ajustar_a_tela()
 	if _servidor.oficina() == null:
@@ -106,6 +106,7 @@ func _montar() -> void:
 	for peca: String in _oficina.naves_liberadas():
 		_naves[peca] = _novo_botao($Margem/Coluna/Rolagem/Conteudo/Naves, Vector2(216, LADO_MINIMO), _ao_escolher.bind(peca))
 		_defletores[peca] = _novo_botao($Margem/Coluna/Rolagem/Conteudo/Defletores, Vector2(216, LADO_MINIMO), _ao_trocar_defletor.bind(peca))
+	_evoluir.move_to_front()
 	for modulo: String in _oficina.modulos_liberados():
 		_criar_modulo(modulo)
 	for numero: int in range(1, _oficina.quantidade_de_vagas() + 1):
@@ -164,24 +165,6 @@ func _criar_modulo(modulo: String) -> void:
 	acoplar.tooltip_text = tr("FROTA_ACOPLAR") % _nome(modulo)
 
 
-func _novo_botao(pai: Node, minimo: Vector2, ao_apertar: Callable) -> Button:
-	var botao: Button = Button.new()
-	botao.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	botao.custom_minimum_size = minimo
-	botao.pressed.connect(ao_apertar)
-	pai.add_child(botao)
-	return botao
-
-
-## Sem isto, arrastar o dedo por cima de um botão não rola a tela.
-func _deixar_rolar(no: Control) -> void:
-	for filho: Node in no.get_children():
-		if filho is Control:
-			var controle: Control = filho
-			controle.mouse_filter = Control.MOUSE_FILTER_PASS
-			_deixar_rolar(controle)
-
-
 func _desenhar() -> void:
 	_naves_em_uso.text = tr("FROTA_NAVES") % [_oficina.naves_em_uso(), _oficina.limite_de_naves()]
 	_encaixes_em_uso.text = tr("FROTA_ENCAIXES") % [_oficina.encaixes_em_uso(), _oficina.limite_de_encaixes()]
@@ -237,10 +220,6 @@ func _desenhar_barra() -> void:
 	_usar.disabled = _ocupada or ativa
 	var escolhida: String = _oficina.escolhida()
 	_tirar.disabled = escolhida.is_empty() or _oficina.quadrante_da(escolhida).is_empty()
-
-
-func _nome(peca: String) -> String:
-	return tr("PECA_" + peca.to_upper())
 
 
 ## A frase da recusa ou, sem ela, o próximo passo.

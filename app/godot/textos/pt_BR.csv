@@ -82,6 +82,7 @@ FROTA_DICA,Escolha uma nave e toque em um quadrante. F é a frente do cubo e T �
 FROTA_COLOCAR,%s: toque no quadrante onde ela vai entrar.
 FROTA_MOVER,"%s: toque no novo quadrante, ou em Tirar."
 FROTA_TIRAR,Tirar
+FROTA_EVOLUIR,Evoluir peças
 FROTA_FORA,Fora do cubo
 FROTA_SETOR_S,Setor Superior
 FROTA_SETOR_C,Setor Central
@@ -102,3 +103,53 @@ MONTAGEM_QUADRANTE_REPETIDO,Este quadrante já tem uma nave. Escolha outro.
 MONTAGEM_MODULOS_DEMAIS,"O limite deste módulo é {limite}, e a frota usaria {usadas}."
 MONTAGEM_ENCAIXES_DEMAIS,"Sua nave-mãe tem {limite} encaixes, e a frota usaria {usadas}. Tire um módulo ou defletor antes."
 MONTAGEM_PECA_NAO_LIBERADA,Você ainda não liberou esta peça.
+PECA_M,Defletor
+SOBRE_FI,"Maior ataque do jogo, mas só de perto."
+SOBRE_SI,Pula obstáculos e chega cedo às naves de trás.
+SOBRE_NI,O mais ágil. Corre pelas laterais.
+SOBRE_FC,Contorna qualquer obstáculo e segura a linha de frente.
+SOBRE_SC,Avança reto e aguenta muito dano.
+SOBRE_NC,Maior vida do jogo. Pressiona pelo lado.
+SOBRE_FA,Atira de longe e contorna obstáculos.
+SOBRE_SA,"Maior ataque à distância, mas com a menor vida."
+SOBRE_NA,Maior alcance entre as naves. Precisa de proteção.
+SOBRE_AL,Dá laser à nave-mãe. Cada nível aumenta a força.
+SOBRE_AM,Dá míssil à nave-mãe. Cada nível aumenta a força.
+SOBRE_AB,Dá bomba à nave-mãe. Cada nível aumenta a força.
+SOBRE_BE,Absorve laser e míssil perto da nave-mãe. Cada nível aumenta a carga.
+SOBRE_BR,Aumenta o dano perto da nave-mãe. Cada nível aumenta o efeito.
+SOBRE_BO,Conserta naves perto da nave-mãe. Cada nível aumenta o conserto.
+SOBRE_BG,Diminui o dano sofrido perto da nave-mãe. Cada nível aumenta o efeito.
+SOBRE_HA,Traz de volta a primeira nave perdida. Cada nível devolve mais vida.
+SOBRE_M,Absorve laser e míssil na nave em que está. O nível vale para todos os seus defletores.
+ARMA_L,Laser
+ARMA_M,Míssil
+ARMA_B,Bomba
+ESCUDO_L,Antilaser
+ESCUDO_M,Antimíssil
+ESCUDO_B,Antibomba
+EVOLUCAO_CARREGANDO,Buscando as suas peças…
+EVOLUCAO_SEM_CUSTOS,O servidor ainda não informa os custos das peças. Tente mais tarde.
+EVOLUCAO_MOEDAS,Moedas: %d
+EVOLUCAO_DICA,"Escolha uma peça. Trocar atributo é grátis, a qualquer hora."
+EVOLUCAO_NIVEL,Nível %d
+EVOLUCAO_NAO_LIBERADA,Não liberada
+EVOLUCAO_VEM_COM_LASER,"A nave vem com laser. Depois, trocar é grátis."
+EVOLUCAO_ARMA_PRINCIPAL,Nível 1: arma principal
+EVOLUCAO_ATRIBUTO,Nível %d: arma extra ou escudo
+EVOLUCAO_ATRIBUTO_NOVO,Nível %d: escolha o atributo novo
+EVOLUCAO_EM_USO,Em uso
+EVOLUCAO_ESCOLHIDO,Escolhido
+EVOLUCAO_LIBERAR,Liberar por %d moedas
+EVOLUCAO_SUBIR,Subir para o nível %d por %d moedas
+EVOLUCAO_NIVEL_MAXIMO,Nível máximo
+EVOLUCAO_ENVIANDO,Falando com o servidor…
+EVOLUCAO_LIBERADA,%s: peça liberada.
+EVOLUCAO_SUBIU,%s: subiu de nível.
+EVOLUCAO_TROCADO,"%s: atributo trocado, de graça."
+RECUSA_MOEDAS_INSUFICIENTES,"Custa {custo} moedas, e você tem {moedas}."
+RECUSA_ATRIBUTOS_INCOMPLETOS,Escolha antes o atributo do novo nível.
+RECUSA_ATRIBUTO_REPETIDO,Esta nave já tem este atributo. Escolha outro.
+RECUSA_PRIMEIRO_ATRIBUTO_SEM_ARMA,O atributo do nível 1 precisa ser uma arma.
+RECUSA_PECA_NAO_LIBERADA,Você ainda não liberou esta peça.
+RECUSA_NIVEL_MAXIMO,Esta peça já está no nível máximo.

@@ -11,7 +11,8 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 - **G2 (#18):** mesclada (PR #102). Os 8 tipos de evento têm desenho próprio, conferido pelo CI. Falta medir a RQ01 em um celular real (P2 e A1).
 - **G3 (#19):** mesclada (PR #105). Câmera que enquadra as naves vivas, nomes sem sobreposição, pausa, velocidade e pular. O critério, acompanhar uma luta de Ouro, é o Paulo quem confere.
 - **G13 (#100):** mesclada (PR #108): conta pela tela, token no aparelho, e endereço e autoridade embutidos ao compilar ([como](../app/README.md#servidor-e-conta)). Falta provar a troca do endereço no celular (D6). A D5 precisa compilar com os dois secrets e conferir que entraram. Conta nova só treina depois da lição 1, que entra no app na G7.
-- **G4 (#20):** PR #110, na branch `feature/20-g4-montagem`: tela Frota ([como](../app/README.md#montagem-da-frota)). `Eu` ganhou `limites` e `limites_dos_modulos`: **publique o servidor antes do app novo**, ou a tela não abre.
+- **G4 (#20):** mesclada (PR #110): tela Frota ([como](../app/README.md#montagem-da-frota)). `Eu` ganhou `limites` e `limites_dos_modulos`.
+- **G5 (#21):** PR #111, na branch `feature/21-g5-evolucao`: tela Evolução ([como](../app/README.md#evolução-das-peças)). `Eu` ganhou `pecas`, com os custos. **Publique o servidor antes do app novo**, ou as telas da G4 e da G5 não abrem.
 
 ## Pedido do Paulo em vigor
 
@@ -22,7 +23,7 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 ## Ordem que falta
 
-D4, D7, R1 → G4 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
+D4, D7, R1 → G5 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
 
 O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador manual, sem Steam.
 
@@ -30,6 +31,6 @@ O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador m
 
 ```sh
 git fetch origin
-git switch feature/20-g4-montagem
+git switch feature/21-g5-evolucao
 gh pr checks
 ```

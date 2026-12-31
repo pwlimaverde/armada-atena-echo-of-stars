@@ -3,8 +3,8 @@
 use std::time::Duration;
 
 use cliente_nucleo::{
-    Conexao, Erro, ErroDeMontagem, Escolha, ForcaDoTreino, Leitor, Oficina, PedidoDeLuta,
-    Plataforma, Recusa, Resultado, Vaga,
+    Conexao, Erro, ErroDeMontagem, Escolha, Evolucao, ForcaDoTreino, Leitor, Mudanca, Oficina,
+    PedidoDeLuta, Plataforma, Recusa, Resultado, Vaga,
 };
 use uuid::Uuid;
 
@@ -111,6 +111,65 @@ async fn servidor_recusa_a_mesma_formacao_que_a_montagem() {
 
     let depois = Oficina::nova(conexao.ver_jogador().await.unwrap()).unwrap();
     assert_eq!(depois.formacao(), inicial.formacao());
+}
+
+/// RF04: com saldo para uma vez só, uma segunda cobrança seria recusada. RF05: trocar não
+/// cobra, e o que a tela recusa o servidor também recusa, pelo mesmo motivo.
+#[tokio::test]
+#[ignore = "precisa do servidor api no ar, no endereço de SERVIDOR_DO_JOGO"]
+async fn liberar_duas_vezes_cobra_uma_e_trocar_e_gratis() {
+    let conexao = conta_nova("Hangar Um").await;
+    let mut evolucao = Evolucao::nova(conexao.ver_jogador().await.unwrap()).unwrap();
+    assert!(evolucao.escolher("fi"));
+    let antes = evolucao.jogador().moedas;
+    let custo = evolucao.custo_de("fi").unwrap();
+    assert!(antes < custo * 2, "o saldo paga duas vezes");
+    let compra = evolucao.compra().unwrap();
+
+    let (um, dois) = tokio::join!(conexao.evoluir(&compra), conexao.evoluir(&compra));
+    um.unwrap();
+    dois.unwrap();
+    // Como o app faz quando a resposta se perde.
+    evolucao.atualizar(conexao.evoluir(&compra).await.unwrap());
+
+    assert_eq!(evolucao.jogador().moedas, antes - custo);
+    assert_eq!((evolucao.nivel(), evolucao.atributos()), (1, "L"));
+
+    // RF05, na mesma conta: o servidor só aceita 5 contas por dia deste endereço.
+    assert!(evolucao.escolher("fc"));
+    let antes = evolucao.jogador().moedas;
+
+    let troca = evolucao.troca(0, "B").unwrap().unwrap();
+    evolucao.atualizar(conexao.evoluir(&troca).await.unwrap());
+    assert_eq!(
+        (evolucao.atributos(), evolucao.jogador().moedas),
+        ("B", antes)
+    );
+
+    let sem_arma = Mudanca::Trocar {
+        peca: "fc".to_owned(),
+        atributos: "b".to_owned(),
+    };
+    let subir = |atributo: &str| Mudanca::Subir {
+        peca: "fc".to_owned(),
+        nivel: 2,
+        atributo: atributo.to_owned(),
+    };
+    let sem_atributo = evolucao.compra().unwrap_err();
+    evolucao.escolher_atributo("l").unwrap();
+    let recusas = [
+        (evolucao.troca(0, "b").unwrap_err(), sem_arma),
+        (sem_atributo, subir("")),
+        (evolucao.escolher_atributo("B").unwrap_err(), subir("B")),
+        (evolucao.compra().unwrap_err(), subir("l")),
+    ];
+    for (erro, mudanca) in recusas {
+        let resposta = conexao.evoluir(&mudanca).await;
+        assert_eq!(codigo_do_servidor(resposta), erro.codigo());
+    }
+    let depois = Evolucao::nova(conexao.ver_jogador().await.unwrap()).unwrap();
+    assert_eq!(depois.jogador().modelos, evolucao.jogador().modelos);
+    assert_eq!(depois.jogador().moedas, antes);
 }
 
 #[tokio::test]

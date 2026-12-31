@@ -1,4 +1,4 @@
-extends Node
+extends "res://testes/conferencia.gd"
 ## Monta a frota pela tela, apertando os botões, contra o servidor do jogo.
 ##
 ## Precisa de uma conta com a formação inicial: Cruzador Ferro com defletor em C1T,
@@ -7,34 +7,11 @@ extends Node
 ## Opções: --criar-conta=<apelido> cria a conta antes, e --capturas=<pasta>, que exige janela.
 ## No fim, a frota 2 está salva e em uso, e o CI a confere no servidor.
 
-const PRAZO: int = 60_000
-
-var _capturas: String = ""
-var _apelido: String = ""
-var _falhou: bool = false
 var _tela: TelaDaFrota
 
-@onready var _principal: Principal = $Principal
 
-
-func _ready() -> void:
-	for argumento: String in OS.get_cmdline_user_args():
-		if argumento.begins_with("--criar-conta="):
-			_apelido = argumento.trim_prefix("--criar-conta=")
-		elif argumento.begins_with("--capturas="):
-			_capturas = argumento.trim_prefix("--capturas=")
-	await get_tree().process_frame
-	if not _apelido.is_empty():
-		var campo: LineEdit = _principal.tela().get_node("Margem/Coluna/Conta/Apelido")
-		campo.text = _apelido
-		campo.text_submitted.emit(_apelido)
-	for etapa: Callable in [_abrir_a_tela, _recusar_o_que_nao_cabe, _tirar_e_colocar, _passar_pelos_quadrantes, _trocar_encaixes, _salvar_a_primeira, _montar_a_segunda, _voltar_e_abrir]:
-		await etapa.call()
-		if _falhou:
-			return
-		print("ETAPA %s" % etapa.get_method())
-	print("FIM DA CONFERENCIA")
-	get_tree().quit()
+func _etapas() -> Array[Callable]:
+	return [_abrir_a_tela, _recusar_o_que_nao_cabe, _tirar_e_colocar, _passar_pelos_quadrantes, _trocar_encaixes, _salvar_a_primeira, _montar_a_segunda, _voltar_e_abrir]
 
 
 func _abrir_a_tela() -> void:
@@ -51,14 +28,14 @@ func _abrir_a_tela() -> void:
 	_contar(2, 3)
 	_no_lugar("fc", "C1T")
 	_no_lugar("sa", "I3T")
-	await _capturar("1_inicial")
+	await _capturar("frota_1_inicial")
 
 
 func _recusar_o_que_nao_cabe() -> void:
 	_apertar(_tela.nave("si"))
 	_tocar("S1F")
 	_recusou("MONTAGEM_NAVES_DEMAIS", 2, 3)
-	await _capturar("2_naves_demais")
+	await _capturar("frota_2_naves_demais")
 	_apertar(_tela.nave("fc"))
 	_tocar("C2T")
 	_recusou("MONTAGEM_QUADRANTE_DA_NAVE_MAE")
@@ -68,7 +45,7 @@ func _recusar_o_que_nao_cabe() -> void:
 	_apertar(_tela.nave("fc"))
 	_apertar(_modulo("Acoplar_br"))
 	_recusou("MONTAGEM_ENCAIXES_DEMAIS", 3, 4)
-	await _capturar("3_encaixes_demais")
+	await _capturar("frota_3_encaixes_demais")
 	_apertar(_tela.defletor("sa"))
 	_recusou("MONTAGEM_ENCAIXES_DEMAIS", 3, 4)
 	_contar(2, 3)
@@ -117,7 +94,7 @@ func _trocar_encaixes() -> void:
 	_apertar(_modulo("Acoplar_br"))
 	_recusou("MONTAGEM_MODULOS_DEMAIS", 2, 3)
 	_contar(2, 3)
-	await _capturar("4_encaixes")
+	await _capturar("frota_4_encaixes")
 
 
 func _salvar_a_primeira() -> void:
@@ -145,10 +122,10 @@ func _montar_a_segunda() -> void:
 	_apertar(_botao("Barra/Usar"))
 	await _esperar(func() -> bool: return _tela.aviso() == tr("FROTA_ATIVADA"), "a frota em uso")
 	_exigir(_botao("Barra/Usar").text == tr("FROTA_EM_USO"), "a frota 2 não aparece em uso")
-	await _capturar("5_em_uso")
+	await _capturar("frota_5_em_uso")
 	# O fim da tela, onde ficam os defletores e os módulos.
 	_modulo("Acoplar_br").grab_focus()
-	await _capturar("6_fim_da_tela")
+	await _capturar("frota_6_fim_da_tela")
 
 
 func _voltar_e_abrir() -> void:
@@ -171,18 +148,6 @@ func _mover(peca: String, quadrante: String) -> void:
 
 func _tocar(quadrante: String) -> void:
 	_apertar(_tela.celula(quadrante))
-
-
-func _apertar(botao: Button) -> void:
-	if not botao.is_visible_in_tree() or botao.disabled:
-		_falhar("o botão %s não dá para apertar" % botao.name)
-		return
-	botao.grab_focus()
-	for apertada: bool in [true, false]:
-		var evento: InputEventAction = InputEventAction.new()
-		evento.action = &"ui_accept"
-		evento.pressed = apertada
-		get_viewport().push_input(evento)
 
 
 func _botao(caminho: String) -> Button:
@@ -213,37 +178,3 @@ func _recusou(chave: String, limite: int = 0, usadas: int = 0) -> void:
 	var frase: String = tr(chave).format({"limite": limite, "usadas": usadas})
 	print("RECUSA %s" % _tela.aviso())
 	_exigir(_tela.aviso() == frase, "esperava \"%s\", e a tela mostra \"%s\"" % [frase, _tela.aviso()])
-
-
-func _exigir(certo: bool, senao: String) -> void:
-	if not certo:
-		_falhar(senao)
-
-
-func _esperar(pronto: Callable, o_que: String) -> void:
-	var limite: int = Time.get_ticks_msec() + PRAZO
-	while not _falhou and not pronto.call():
-		if Time.get_ticks_msec() > limite:
-			var mostra: String = _tela.aviso() if is_instance_valid(_tela) else ""
-			_falhar("não chegou: %s. A tela mostra \"%s\"" % [o_que, mostra])
-			return
-		await get_tree().process_frame
-
-
-func _capturar(nome: String) -> void:
-	if _capturas.is_empty() or _falhou:
-		return
-	# O foco rola a tela, e os textos novos mudam as medidas.
-	for quadro: int in 3:
-		await RenderingServer.frame_post_draw
-	var erro: Error = get_viewport().get_texture().get_image().save_png(_capturas.path_join("frota_%s.png" % nome))
-	_exigir(erro == OK, "captura %s: %s" % [nome, error_string(erro)])
-
-
-func _falhar(motivo: String) -> void:
-	# Só a primeira falha interessa.
-	if _falhou:
-		return
-	_falhou = true
-	push_error("conferência falhou: " + motivo)
-	get_tree().quit(1)

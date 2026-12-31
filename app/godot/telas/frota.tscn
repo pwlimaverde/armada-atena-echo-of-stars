@@ -98,6 +98,11 @@ layout_mode = 2
 [node name="Naves" type="HFlowContainer" parent="Margem/Coluna/Rolagem/Conteudo"]
 layout_mode = 2
 
+[node name="Evoluir" type="Button" parent="Margem/Coluna/Rolagem/Conteudo/Naves"]
+custom_minimum_size = Vector2(216, 96)
+text = "FROTA_EVOLUIR"
+layout_mode = 2
+
 [node name="Cubo" type="GridContainer" parent="Margem/Coluna/Rolagem/Conteudo"]
 theme_override_constants/h_separation = 20
 columns = 3

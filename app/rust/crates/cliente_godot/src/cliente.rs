@@ -2,14 +2,15 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use cliente_nucleo::{
-    Cofre, Conexao, Destino, Erro, Escolha, ForcaDoTreino, Jogador, Leitor, Luta, LutaPendente,
-    Oficina, PedidoDeLuta, Plataforma, Token,
+    Cofre, Conexao, Destino, Erro, ErroDeEvolucao, Escolha, Evolucao, ForcaDoTreino, Jogador,
+    Leitor, Luta, LutaPendente, Mudanca, Oficina, PedidoDeLuta, Plataforma, Token,
 };
 use godot::classes::ProjectSettings;
 use godot::prelude::*;
 use tokio::runtime::{Builder, Runtime};
 use uuid::Uuid;
 
+use crate::evolucao::EvolucaoDasPecas;
 use crate::leitor::LeitorDaLuta;
 use crate::oficina::OficinaDaFrota;
 
@@ -39,6 +40,11 @@ enum Resposta {
         ordem: u64,
         jogador: Result<Jogador, Erro>,
     },
+    /// O jogador como ficou depois de liberar, subir ou trocar.
+    Peca {
+        ordem: u64,
+        jogador: Result<Jogador, Erro>,
+    },
 }
 
 /// A ligação do app com o servidor: uma só, no autoload `Servidor`.
@@ -52,6 +58,9 @@ pub struct ClienteDoJogo {
     pendente: LutaPendente,
     /// Fica entre uma tela e outra, com o que ainda não foi salvo.
     oficina: Option<Gd<OficinaDaFrota>>,
+    evolucao: Option<Gd<EvolucaoDasPecas>>,
+    /// Uma mudança de peça por vez: o segundo toque não vira pedido.
+    evoluindo: bool,
     /// Do último pedido que traz o jogador, e do último que chegou: resposta atrasada
     /// não desfaz a mais nova.
     ordem: u64,
@@ -158,6 +167,19 @@ impl INode for ClienteDoJogo {
                     let (codigo, mensagem) = explicar("formação", &erro);
                     self.signals().formacao_falhou().emit(&codigo, &mensagem);
                 }
+                Resposta::Peca { ordem, jogador } => {
+                    self.evoluindo = false;
+                    match jogador {
+                        Ok(jogador) => {
+                            self.guardar_jogador(ordem, jogador);
+                            self.signals().peca_evoluida().emit();
+                        }
+                        Err(erro) => {
+                            let (codigo, mensagem) = explicar("evolução", &erro);
+                            self.signals().evolucao_falhou().emit(&codigo, &mensagem);
+                        }
+                    }
+                }
             }
         }
     }
@@ -199,6 +221,13 @@ impl ClienteDoJogo {
 
     #[signal]
     pub fn formacao_falhou(codigo: GString, mensagem: GString);
+
+    /// O servidor liberou, subiu ou trocou, e a evolução já mostra o que ele guardou.
+    #[signal]
+    pub fn peca_evoluida();
+
+    #[signal]
+    pub fn evolucao_falhou(codigo: GString, mensagem: GString);
 
     /// Verdadeiro se este aparelho guarda uma conta. Quem diz se ela vale é o servidor.
     #[func]
@@ -278,6 +307,59 @@ impl ClienteDoJogo {
             },
             move |jogador| Resposta::Formacao { ordem, jogador },
         );
+    }
+
+    /// Nulo até o jogador chegar, ou se o servidor não disser os custos.
+    #[func]
+    fn evolucao(&self) -> Option<Gd<EvolucaoDasPecas>> {
+        self.evolucao.clone()
+    }
+
+    /// Verdadeiro entre o toque e a resposta do servidor.
+    #[func]
+    fn evoluindo(&self) -> bool {
+        self.evoluindo
+    }
+
+    /// Libera a peça escolhida ou a sobe um nível. Devolve a frase da recusa, se nem
+    /// vale pedir ao servidor.
+    #[func]
+    fn evoluir_peca(&mut self) -> GString {
+        self.mudar_peca(|evolucao| evolucao.compra().map(Some))
+    }
+
+    /// Troca o atributo do `lugar`, a partir de 0, na nave escolhida. Devolve como em
+    /// `evoluir_peca`.
+    #[func]
+    fn trocar_atributo(&mut self, lugar: i64, letra: GString) -> GString {
+        let letra = letra.to_string();
+        self.mudar_peca(|evolucao| evolucao.troca(crate::evolucao::indice(lugar), &letra))
+    }
+
+    fn mudar_peca(
+        &mut self,
+        decidir: impl FnOnce(&Evolucao) -> Result<Option<Mudanca>, ErroDeEvolucao>,
+    ) -> GString {
+        let Some(evolucao) = self.evolucao.clone() else {
+            return GString::new();
+        };
+        if self.evoluindo {
+            return GString::new();
+        }
+        let evolucao = evolucao.bind();
+        match decidir(evolucao.evolucao()) {
+            Err(erro) => evolucao.frase(erro),
+            Ok(None) => GString::new(),
+            Ok(Some(mudanca)) => {
+                self.evoluindo = true;
+                let ordem = self.proxima_ordem();
+                self.pedir(
+                    move |conexao| async move { conexao.evoluir(&mudanca).await },
+                    move |jogador| Resposta::Peca { ordem, jogador },
+                );
+                GString::new()
+            }
+        }
     }
 
     /// Pede uma luta de treino contra um rival parecido. Depois de falha de rede,
@@ -366,6 +448,7 @@ impl ClienteDoJogo {
         // A chave pendente era da conta anterior.
         self.pendente = LutaPendente::default();
         self.oficina = None;
+        self.evolucao = None;
         self.ordem_recebida = self.proxima_ordem();
         Ok(())
     }
@@ -380,6 +463,12 @@ impl ClienteDoJogo {
             return;
         }
         self.ordem_recebida = ordem;
+        match &mut self.evolucao {
+            Some(evolucao) => evolucao.bind_mut().atualizar(jogador.clone()),
+            None => {
+                self.evolucao = Evolucao::nova(jogador.clone()).map(EvolucaoDasPecas::nova);
+            }
+        }
         match &mut self.oficina {
             Some(oficina) => oficina.bind_mut().atualizar(jogador),
             None => self.oficina = Oficina::nova(jogador).map(OficinaDaFrota::nova),

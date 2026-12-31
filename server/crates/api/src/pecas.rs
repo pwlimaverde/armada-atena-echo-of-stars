@@ -17,6 +17,17 @@ const DEFLETOR: &str = "m";
 /// Com que arma vem a nave liberada. O jogador troca de graça depois.
 const ARMA_DA_NAVE_LIBERADA: &str = "L";
 
+const NAVES: [&str; 9] = ["fi", "si", "ni", "fc", "sc", "nc", "fa", "sa", "na"];
+const OUTRAS: [&str; 9] = ["al", "am", "ab", "be", "br", "bo", "bg", "ha", DEFLETOR];
+/// Como em [`Atributo::ler`]. Valem para toda nave.
+const ATRIBUTOS: &str = "LMBlmb";
+
+/// O código das 18 peças e as letras que cada uma pode usar.
+pub fn todas() -> impl Iterator<Item = (&'static str, &'static str)> {
+    let naves = NAVES.into_iter().map(|codigo| (codigo, ATRIBUTOS));
+    naves.chain(OUTRAS.into_iter().map(|codigo| (codigo, "")))
+}
+
 /// Uma das 18 peças do jogo.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Peca {
@@ -242,18 +253,20 @@ fn peca_sem_atributo() -> Erro {
 
 #[cfg(test)]
 mod testes {
+    use std::collections::HashSet;
+
     use super::*;
 
     #[test]
     fn as_18_pecas_existem_e_so_as_9_naves_tem_atributos() {
-        let naves = ["fi", "si", "ni", "fc", "sc", "nc", "fa", "sa", "na"];
-        let outras = ["br", "bo", "bg", "ha", "al", "am", "ab", "be", "m"];
-        for codigo in naves {
-            assert!(Peca::ler(codigo).unwrap().nave().is_some(), "{codigo}");
+        let mut codigos = HashSet::new();
+        for (codigo, atributos) in todas() {
+            assert!(codigos.insert(codigo), "{codigo} repetida");
+            let nave = Peca::ler(codigo).unwrap().nave();
+            assert_eq!(nave.is_some(), !atributos.is_empty(), "{codigo}");
         }
-        for codigo in outras {
-            assert!(Peca::ler(codigo).unwrap().nave().is_none(), "{codigo}");
-        }
+        assert_eq!(codigos.len(), 18);
+        assert_eq!(ler_atributos(ATRIBUTOS).unwrap().len(), 6);
     }
 
     #[test]

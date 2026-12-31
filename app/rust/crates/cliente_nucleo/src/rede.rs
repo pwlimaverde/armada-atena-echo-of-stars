@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use crate::conta::Token;
 use crate::erro::Erro;
+use crate::evolucao::Mudanca;
 use crate::frota::{Formacao, Jogador, Vaga};
 use crate::luta::Luta;
 use crate::pedido::{Escolha, PedidoDeLuta};
@@ -158,6 +159,48 @@ impl Conexao {
                 async move { cliente.ativar_formacao(pedido).await }
             })
             .await?;
+        Ok(eu.into())
+    }
+
+    /// Repetir não cobra de novo: o pedido diz o nível a que a peça chega.
+    pub async fn evoluir(&self, mudanca: &Mudanca) -> Result<Jogador, Erro> {
+        let eu = match mudanca {
+            Mudanca::Liberar { peca } => {
+                self.repetir(|| {
+                    let mut cliente = self.cliente.clone();
+                    let pedido = self.montar(v1::LiberarModeloPedido { peca: peca.clone() });
+                    async move { cliente.liberar_modelo(pedido).await }
+                })
+                .await?
+            }
+            Mudanca::Subir {
+                peca,
+                nivel,
+                atributo,
+            } => {
+                self.repetir(|| {
+                    let mut cliente = self.cliente.clone();
+                    let pedido = self.montar(v1::SubirModeloPedido {
+                        peca: peca.clone(),
+                        nivel: *nivel,
+                        atributo: atributo.clone(),
+                    });
+                    async move { cliente.subir_modelo(pedido).await }
+                })
+                .await?
+            }
+            Mudanca::Trocar { peca, atributos } => {
+                self.repetir(|| {
+                    let mut cliente = self.cliente.clone();
+                    let pedido = self.montar(v1::TrocarAtributosPedido {
+                        peca: peca.clone(),
+                        atributos: atributos.clone(),
+                    });
+                    async move { cliente.trocar_atributos(pedido).await }
+                })
+                .await?
+            }
+        };
         Ok(eu.into())
     }
 
