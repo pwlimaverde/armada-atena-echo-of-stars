@@ -51,4 +51,4 @@ godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn
 node app/godot/testes/conferir_vidas.js luta.txt server/crates/servidor_minimo/testes/vidas.jsonl 2
 ```
 
-O CI faz isso em todo PR e guarda as telas da luta no artefato `telas-da-luta`. Script ou recurso novo gera `.uid` ou `.import`: versione junto. Se faltar algum, o CI falha e os entrega no artefato `arquivos-da-importacao`.
+O CI faz isso em todo PR e guarda as telas da luta no artefato `telas-da-luta`. No Windows, o workflow `Biblioteca do cliente no Windows` abre o jogo em uma janela e guarda `telas-da-luta-windows`. Script ou recurso novo gera `.uid` ou `.import`: versione junto. Se faltar algum, o CI falha e os entrega no artefato `arquivos-da-importacao`.

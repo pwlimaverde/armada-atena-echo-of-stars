@@ -66,7 +66,7 @@ Na primeira vez, o `rust-toolchain.toml` faz o rustup baixar a versão fixada.
 | `CI` | Todo PR, e push em `develop` e `main` | Confere a referência em JavaScript; formatação, clippy e testes de `server/` e `app/rust/`; aceite de 5.000 casos; importa o projeto no Godot, assiste a lutas e compara a vida desenhada com a do arquivo |
 | `Imagem do servidor` | PR e push na `develop` que mexem em `server/`, e tag `v*` | Constrói a imagem e confere se ela sobe com um banco vazio. Fora de PR, publica no GHCR |
 | `Publicação` | PR e push na `develop` que mexem em `publicacao/` | Segue o [roteiro](docs/publicacao.md) em uma máquina vazia, com volta de versão, e constrói a entrada com DuckDNS |
-| `Biblioteca do cliente no Windows` | PR que mexe em `app/`, no contrato ou no servidor mínimo | Entrega a DLL e o [servidor mínimo](server/crates/servidor_minimo/README.md) por 14 dias, depois de assistir a lutas com os dois no Godot do Windows, sem janela |
+| `Biblioteca do cliente no Windows` | PR que mexe em `app/`, no contrato ou no servidor mínimo | Entrega a DLL e o [servidor mínimo](server/crates/servidor_minimo/README.md) por 14 dias, depois de assistir a lutas com os dois no Godot do Windows, sem janela e em uma janela desenhada por software. As telas ficam no artefato `telas-da-luta-windows` |
 
 Cada parte fica parada até o código dela existir. O check exigido para o merge é `verificacao`, que resume os jobs do `CI`. A publicação na VPS é manual, pelo [roteiro](docs/publicacao.md).
 

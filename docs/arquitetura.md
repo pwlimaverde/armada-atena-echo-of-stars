@@ -223,7 +223,7 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 - Os dois workspaces separados usaram o mesmo `contrato`, e trocar o nome de um campo quebrou a compilação dos dois.
 - A biblioteca com gdext, tokio, tonic e TLS compilou para Windows e para Android arm64, onde ficou com 9 MB.
 
-Na P1, no CI: a biblioteca carregou no Godot 4.7.2 do Linux e do Windows, recebeu lutas do servidor mínimo e desenhou a vida final do arquivo.
+Na P1, no CI: a biblioteca carregou no Godot 4.7.2 do Linux e do Windows, recebeu lutas do servidor mínimo e desenhou a vida final do arquivo. Na G1, o mesmo no Windows com janela, em Vulkan por software (Mesa).
 
 **Não testado:** a biblioteca em celular, e o cliente com TLS. Também faltam servidor ARM, lojas e carga.
 
