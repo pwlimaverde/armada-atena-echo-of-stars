@@ -15,4 +15,4 @@ pub use caminho::Lado;
 pub use constantes::{Constantes, ErroConstantes};
 pub use formacao::{ErroFormacao, Peca};
 pub use mapa::Mapa;
-pub use montagem::{ErroMontagem, Formacao, Modelos, montar, validar};
+pub use montagem::{ErroMontagem, Formacao, Modelos, conferir_atributos, montar, validar};

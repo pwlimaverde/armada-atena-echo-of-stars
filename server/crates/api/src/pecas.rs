@@ -1,13 +1,14 @@
 //! Evolução das peças: liberar, subir de nível e trocar atributos.
 
 use motor::constantes::{Modulo, Nave};
-use motor::montagem::{Atributo, ErroMontagem};
+use motor::montagem::{Atributo, ErroMontagem, ModeloDeNave};
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::{PgPool, PgTransaction};
 use uuid::Uuid;
 
 use crate::erro::{Erro, Motivo};
+use crate::formacoes::refazer_nivel_medio;
 use crate::moedas;
 use crate::regras::Custos;
 
@@ -20,25 +21,48 @@ const ARMA_DA_NAVE_LIBERADA: &str = "L";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Peca {
     codigo: String,
-    /// Só naves têm atributos.
-    nave: Option<Nave>,
+    tipo: Tipo,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tipo {
+    Nave(Nave),
+    Modulo(Modulo),
+    Defletor,
 }
 
 impl Peca {
     pub fn ler(codigo: &str) -> Result<Self, Erro> {
         let valor = Value::from(codigo);
-        let nave = Nave::deserialize(&valor).ok();
-        if nave.is_none() && codigo != DEFLETOR && Modulo::deserialize(&valor).is_err() {
+        let tipo = if codigo == DEFLETOR {
+            Tipo::Defletor
+        } else if let Ok(nave) = Nave::deserialize(&valor) {
+            Tipo::Nave(nave)
+        } else if let Ok(modulo) = Modulo::deserialize(&valor) {
+            Tipo::Modulo(modulo)
+        } else {
             return Err(Erro::recusa(
                 Motivo::PedidoMalformado,
                 "peca_invalida",
                 "Esta peça não existe.",
             ));
-        }
+        };
         Ok(Self {
             codigo: codigo.to_owned(),
-            nave,
+            tipo,
         })
+    }
+
+    pub fn tipo(&self) -> Tipo {
+        self.tipo
+    }
+
+    /// Só naves têm atributos.
+    fn nave(&self) -> Option<Nave> {
+        match self.tipo {
+            Tipo::Nave(nave) => Some(nave),
+            Tipo::Modulo(_) | Tipo::Defletor => None,
+        }
     }
 }
 
@@ -60,7 +84,7 @@ pub async fn liberar(
         return Ok(());
     }
 
-    let atributos = peca.nave.map_or("", |_| ARMA_DA_NAVE_LIBERADA);
+    let atributos = peca.nave().map_or("", |_| ARMA_DA_NAVE_LIBERADA);
     sqlx::query!(
         "INSERT INTO modelo_jogador (jogador_id, peca, atributos) VALUES ($1, $2, $3)",
         jogador,
@@ -99,7 +123,7 @@ pub async fn subir(
             ));
         }
     };
-    if peca.nave.is_none() && !atributo.is_empty() {
+    if peca.nave().is_none() && !atributo.is_empty() {
         return Err(peca_sem_atributo());
     }
 
@@ -119,7 +143,7 @@ pub async fn subir(
         ));
     }
     let atributos = atual.atributos + atributo;
-    if let Some(nave) = peca.nave {
+    if let Some(nave) = peca.nave() {
         conferir_atributos(nave, nivel, &atributos)?;
     }
 
@@ -149,7 +173,7 @@ pub async fn trocar_atributos(
     peca: &Peca,
     atributos: &str,
 ) -> Result<(), Erro> {
-    let nave = peca.nave.ok_or_else(peca_sem_atributo)?;
+    let nave = peca.nave().ok_or_else(peca_sem_atributo)?;
 
     let mut transacao = banco.begin().await?;
     // A mesma trava de subir: o nível não muda entre a conferência e a gravação.
@@ -185,33 +209,8 @@ async fn modelo(
     .await
 }
 
-/// Média dos modelos usados em cada formação do jogador. Cada modelo conta uma
-/// vez, mesmo com dois módulos iguais ou vários defletores.
-async fn refazer_nivel_medio(
-    transacao: &mut PgTransaction<'_>,
-    jogador: Uuid,
-) -> Result<(), sqlx::Error> {
-    sqlx::query!(
-        "UPDATE formacao f SET nivel_medio = COALESCE((
-           SELECT avg(m.nivel) FROM modelo_jogador m
-           WHERE m.jogador_id = f.jogador_id AND m.peca IN (
-             SELECT nave->>'p' FROM jsonb_array_elements(f.naves) AS nave
-             UNION ALL
-             SELECT modulo FROM jsonb_array_elements_text(f.modulos) AS modulo
-             UNION ALL
-             SELECT 'm' FROM jsonb_array_elements(f.naves) AS nave WHERE (nave->>'d')::boolean
-           )
-         ), 1)
-         WHERE f.jogador_id = $1",
-        jogador
-    )
-    .execute(&mut **transacao)
-    .await?;
-    Ok(())
-}
-
-fn conferir_atributos(nave: Nave, nivel: i16, texto: &str) -> Result<(), Erro> {
-    let atributos: Vec<_> = texto
+pub(crate) fn ler_atributos(texto: &str) -> Result<Vec<Atributo>, Erro> {
+    texto
         .chars()
         .map(Atributo::ler)
         .collect::<Option<_>>()
@@ -221,16 +220,15 @@ fn conferir_atributos(nave: Nave, nivel: i16, texto: &str) -> Result<(), Erro> {
                 "atributo_invalido",
                 "Este atributo não existe.",
             )
-        })?;
-    if usize::try_from(nivel) != Ok(atributos.len()) {
-        return Err(ErroMontagem::AtributosIncompletos(nave).into());
-    }
-    if !matches!(atributos.first(), Some(Atributo::Arma(_))) {
-        return Err(ErroMontagem::PrimeiroAtributoSemArma(nave).into());
-    }
-    if (1..atributos.len()).any(|i| atributos[..i].contains(&atributos[i])) {
-        return Err(ErroMontagem::AtributoRepetido(nave).into());
-    }
+        })
+}
+
+fn conferir_atributos(nave: Nave, nivel: i16, texto: &str) -> Result<(), Erro> {
+    let modelo = ModeloDeNave {
+        nivel: u8::try_from(nivel).map_err(|erro| Erro::Interno(erro.to_string()))?,
+        atributos: ler_atributos(texto)?,
+    };
+    motor::conferir_atributos(nave, &modelo)?;
     Ok(())
 }
 
@@ -251,10 +249,10 @@ mod testes {
         let naves = ["fi", "si", "ni", "fc", "sc", "nc", "fa", "sa", "na"];
         let outras = ["br", "bo", "bg", "ha", "al", "am", "ab", "be", "m"];
         for codigo in naves {
-            assert!(Peca::ler(codigo).unwrap().nave.is_some(), "{codigo}");
+            assert!(Peca::ler(codigo).unwrap().nave().is_some(), "{codigo}");
         }
         for codigo in outras {
-            assert!(Peca::ler(codigo).unwrap().nave.is_none(), "{codigo}");
+            assert!(Peca::ler(codigo).unwrap().nave().is_none(), "{codigo}");
         }
     }
 

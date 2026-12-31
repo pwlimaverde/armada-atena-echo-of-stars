@@ -21,6 +21,10 @@ service Jogo {
   rpc SubirModelo(SubirModeloPedido) returns (Eu);
   // Grátis. Só naves.
   rpc TrocarAtributos(TrocarAtributosPedido) returns (Eu);
+  // Grava por cima do que estiver na vaga. Pode faltar nave, mas aí não luta.
+  rpc SalvarFormacao(SalvarFormacaoPedido) returns (Eu);
+  // Escolhe a formação que ataca e defende no rank. Só aceita a completa.
+  rpc AtivarFormacao(AtivarFormacaoPedido) returns (Eu);
 }
 
 enum Plataforma {
@@ -66,6 +70,21 @@ message TrocarAtributosPedido {
   string peca = 1;
   // Todos os atributos da nave, um por nível, como em Modelo.
   string atributos = 2;
+}
+
+message SalvarFormacaoPedido {
+  // 0 Bronze, 1 Prata, 2 Ouro. Rank a que o jogador não chegou é recusado.
+  int32 rank = 1;
+  // De 1 a 3.
+  int32 vaga = 2;
+  // Sem a nave-mãe, que é do servidor.
+  repeated NaveMontada naves = 3;
+  repeated string modulos = 4;
+}
+
+message AtivarFormacaoPedido {
+  int32 rank = 1;
+  int32 vaga = 2;
 }
 
 // O próprio jogador. Nunca sai em resposta a outro.
