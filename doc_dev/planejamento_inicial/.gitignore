@@ -1,0 +1,7 @@
+target/
+/casos.jsonl
+.env
+.godot/
+*.apk
+*.aab
+node_modules/
