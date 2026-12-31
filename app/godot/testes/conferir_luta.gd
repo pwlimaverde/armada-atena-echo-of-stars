@@ -265,6 +265,9 @@ func _entrar_na_luta() -> bool:
 func _sair_da_luta() -> bool:
 	await get_tree().process_frame
 	var esperando: bool = _tela.leitor() == null
+	if esperando:
+		# A resposta pode já ter chegado. De novo à espera, a tela aceita a falha logo abaixo.
+		_tela.pedir_luta()
 	_apertar(&"ui_cancel")
 	if esperando:
 		# No quadro da troca, a tela antiga ainda existe: a resposta não pode levar o foco da nova.
