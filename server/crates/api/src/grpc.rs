@@ -7,6 +7,7 @@ use std::time::{Instant, SystemTime};
 use axum::extract::ConnectInfo;
 use contrato::v1;
 use contrato::v1::jogo_server::Jogo;
+use motor::Constantes;
 use sqlx::PgPool;
 use tonic::metadata::MetadataMap;
 use tonic::{Extensions, Request, Response, Status};
@@ -14,7 +15,8 @@ use uuid::Uuid;
 
 use crate::conta::{Apelido, Plataforma};
 use crate::erro::{Erro, Motivo};
-use crate::eu::{Eu, Troca};
+use crate::eu::{Eu, NaveSalva, Troca};
+use crate::formacoes::{self, Montagem, Vaga};
 use crate::limites::{ContasPorDia, FalhasDeToken, PorMinuto};
 use crate::pecas::{self, Peca};
 use crate::regras::Regras;
@@ -25,6 +27,7 @@ use crate::{banco, conta, eu};
 pub struct ServicoJogo {
     banco: PgPool,
     regras: Regras,
+    constantes: Constantes,
     opcoes: Opcoes,
     por_minuto: PorMinuto,
     falhas_de_token: FalhasDeToken,
@@ -32,10 +35,11 @@ pub struct ServicoJogo {
 }
 
 impl ServicoJogo {
-    pub fn novo(banco: PgPool, regras: Regras, opcoes: Opcoes) -> Self {
+    pub fn novo(banco: PgPool, regras: Regras, constantes: Constantes, opcoes: Opcoes) -> Self {
         Self {
             banco,
             regras,
+            constantes,
             opcoes,
             por_minuto: PorMinuto::default(),
             falhas_de_token: FalhasDeToken::default(),
@@ -222,6 +226,42 @@ impl Jogo for ServicoJogo {
         let mensagem = pedido.into_inner();
         let peca = Peca::ler(&mensagem.peca)?;
         pecas::trocar_atributos(&self.banco, jogador, &peca, &mensagem.atributos).await?;
+        self.eu(jogador).await
+    }
+
+    async fn salvar_formacao(
+        &self,
+        pedido: Request<v1::SalvarFormacaoPedido>,
+    ) -> Result<Response<v1::Eu>, Status> {
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
+        let mensagem = pedido.into_inner();
+        let vaga = Vaga::ler(mensagem.rank, mensagem.vaga)?;
+        let naves = mensagem
+            .naves
+            .into_iter()
+            .map(|nave| NaveSalva {
+                peca: nave.peca,
+                quadrante: nave.quadrante,
+                defletor: nave.defletor,
+            })
+            .collect();
+        let montagem = Montagem::ler(naves, mensagem.modulos)?;
+        formacoes::salvar(&self.banco, &self.constantes, jogador, vaga, &montagem).await?;
+        self.eu(jogador).await
+    }
+
+    async fn ativar_formacao(
+        &self,
+        pedido: Request<v1::AtivarFormacaoPedido>,
+    ) -> Result<Response<v1::Eu>, Status> {
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
+        let mensagem = pedido.into_inner();
+        let vaga = Vaga::ler(mensagem.rank, mensagem.vaga)?;
+        formacoes::ativar(&self.banco, &self.constantes, jogador, vaga).await?;
         self.eu(jogador).await
     }
 }

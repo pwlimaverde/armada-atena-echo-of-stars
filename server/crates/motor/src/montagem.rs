@@ -373,7 +373,9 @@ fn conferir_modelos(f: &Formacao, m: &Modelos) -> Result<(), ErroMontagem> {
     Ok(())
 }
 
-fn conferir_atributos(nave: Nave, modelo: &ModeloDeNave) -> Result<(), ErroMontagem> {
+/// Regra 7, para uma nave só: um atributo por nível, sem repetir, e o primeiro
+/// é arma.
+pub fn conferir_atributos(nave: Nave, modelo: &ModeloDeNave) -> Result<(), ErroMontagem> {
     let atributos = &modelo.atributos;
     if atributos.len() != usize::from(modelo.nivel) {
         return Err(ErroMontagem::AtributosIncompletos(nave));

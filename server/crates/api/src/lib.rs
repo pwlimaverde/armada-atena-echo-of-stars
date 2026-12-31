@@ -7,6 +7,7 @@ pub mod configuracao;
 pub mod conta;
 pub mod erro;
 pub mod eu;
+pub mod formacoes;
 mod grpc;
 mod limites;
 mod moedas;

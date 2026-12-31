@@ -14,6 +14,7 @@ use axum::routing::get;
 use axum::serve::ListenerExt;
 use axum::{Json, Router, middleware};
 use contrato::v1::jogo_server::JogoServer;
+use motor::Constantes;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio::net::TcpListener;
@@ -23,7 +24,7 @@ use tonic::service::Routes;
 
 use crate::erro::Erro;
 use crate::grpc::ServicoJogo;
-use crate::regras::Regras;
+use crate::regras::{Regras, constantes};
 use crate::versao::Versao;
 use crate::{banco, registro};
 
@@ -66,7 +67,12 @@ pub async fn servir(
             tracing::debug!(%erro, "não foi possível ligar o TCP_NODELAY");
         }
     });
-    let rotas = rotas(banco, Regras::embutidas()?, opcoes);
+    let rotas = rotas(
+        banco,
+        Regras::embutidas()?,
+        constantes().map_err(io::Error::other)?,
+        opcoes,
+    );
     axum::serve(
         ouvinte,
         rotas.into_make_service_with_connect_info::<SocketAddr>(),
@@ -75,9 +81,9 @@ pub async fn servir(
     .await
 }
 
-fn rotas(banco: PgPool, regras: Regras, opcoes: Opcoes) -> Router {
+fn rotas(banco: PgPool, regras: Regras, constantes: Constantes, opcoes: Opcoes) -> Router {
     let prazo = opcoes.prazo;
-    let jogo = JogoServer::new(ServicoJogo::novo(banco.clone(), regras, opcoes))
+    let jogo = JogoServer::new(ServicoJogo::novo(banco.clone(), regras, constantes, opcoes))
         .max_decoding_message_size(MAIOR_MENSAGEM);
     Routes::new(jogo)
         .into_axum_router()

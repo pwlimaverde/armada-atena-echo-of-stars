@@ -1,10 +1,11 @@
-//! Números do jogo que o motor não usa, lidos de `regras.json`.
+//! Números do jogo que o motor não usa, lidos de `regras.json`, e os do motor.
 //!
 //! Fontes, em `doc_dev/planejamento_inicial/`: lutas por dia, custos e modelos iniciais,
 //! em `docs/1_jogo_e_regras.md`; arma inicial de cada nave e primeira formação,
 //! que os textos não dizem, no `DEF` de `referencia/prototipo_12.html`. As 40
 //! moedas são o padrão da coluna `jogador.moedas`.
 
+use motor::constantes::{Constantes, ErroConstantes};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -48,6 +49,11 @@ pub struct FormacaoInicial {
     pub modulos: Value,
 }
 
+/// Os números que o motor usa, embutidos no programa.
+pub fn constantes() -> Result<Constantes, ErroConstantes> {
+    Constantes::ler(include_str!("../../motor/constantes.json"))
+}
+
 impl Regras {
     pub fn embutidas() -> Result<Self, serde_json::Error> {
         serde_json::from_str(include_str!("../regras.json"))
@@ -56,7 +62,6 @@ impl Regras {
 
 #[cfg(test)]
 mod testes {
-    use motor::constantes::Constantes;
     use motor::montagem::{Atributo, ModeloDeNave, Modelos};
     use serde_json::json;
 
@@ -65,7 +70,7 @@ mod testes {
     /// A conta nova grava `completa = true`: a formação inicial precisa mesmo poder lutar.
     #[test]
     fn formacao_inicial_passa_nas_regras_de_montagem() {
-        let k = Constantes::ler(include_str!("../../motor/constantes.json")).unwrap();
+        let k = constantes().unwrap();
         let nova = Regras::embutidas().unwrap().conta_nova;
         let mut modelos = Modelos::default();
         for modelo in &nova.modelos {

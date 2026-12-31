@@ -145,6 +145,7 @@ Só por variável de ambiente.
 | Contas novas por endereço | 5 por dia de Brasília. Em IPv6, por bloco /64 | Parte 18; o bloco é escolha técnica |
 | Token inválido | Não bloqueia. Aviso no registro, sem o endereço, a cada 30 falhas em um minuto do mesmo endereço | Decisão de 31/12/2026 |
 | Tamanho do pedido | 16 KiB | Escolha técnica |
+| Listas de uma formação | 32 naves e 32 módulos, antes das regras do jogo | Escolha técnica |
 | Prazo do pedido | 10 s, e a transação é desfeita | Escolha técnica |
 
 As contagens ficam na memória: o endereço do jogador não vai para o banco, e reiniciar o servidor zera tudo. "1 luta por segundo" entra na S6.
@@ -223,3 +224,4 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Por delegação do Paulo, o apelido tem de 3 a 16 caracteres, só com A–Z, a–z, 0–9, letras de U+00C0 a U+00FF (sem × e ÷), espaço, `-`, `_` e `'`, e ao menos 3 letras ou números |
 | 31/12/2026 | Por delegação do Paulo, as regras de conta que não saem do motor ficam em `server/crates/api/regras.json`, como exceção a `constantes.json`. Armas e formação iniciais confirmadas como no protótipo 12 |
 | 31/12/2026 | Na S3, por delegação do Paulo: a nave liberada vem com laser; subir uma nave exige o atributo novo no mesmo pedido, para não invalidar formação; repetir liberar ou subir não cobra de novo; e pular nível é recusado |
+| 31/12/2026 | Na S4, por delegação do Paulo: a formação segue os limites do menor entre o nível do jogador e o último nível do rank dela (rank × 3 + 3); incompleta pode ser salva e continuar ativa, mas não luta; rank futuro é recusado; e, no nível médio, peça repetida pesa uma vez |
