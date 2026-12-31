@@ -57,6 +57,13 @@ Mudou o contrato: rode nos dois workspaces.
 ## Git Flow
 `main` (versões com tag) e `develop` (integração). Trabalho em `feature/*` a partir de `develop`; `release/*` vai para `main` e `develop`; `hotfix/*` sai de `main`.
 
+## Sessão principal
+- A sessão principal só coordena: decide, confere e responde. Toda execução vai para um subagente, novo ou já aberto, com o `model` indicado pelo roteador.
+- Se não estiver claro que a sessão é de coordenação, pergunte ao Paulo.
+
+## PC e VPS
+`.claude/` é versionada e compartilhada; só os arquivos `.env`, as travas e o cache da máquina ficam fora. O repositório é público: não escreva segredo nem dado de outro projeto em mensagem ou relatório. Rotina de sincronização: `docs/vps.md`.
+
 ## Agentes e skills
 Quem faz cada tarefa e com qual roteiro: `docs/agentes.md`. Para começar, `/tarefa-do-jogo M1`.
 

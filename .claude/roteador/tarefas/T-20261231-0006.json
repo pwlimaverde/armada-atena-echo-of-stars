@@ -1,0 +1,36 @@
+{
+ "id": "T-20261231-0006",
+ "titulo": "está tudo errado. as especificações iniciais não podem ficar na raiz do projeto…",
+ "pedido": "está tudo errado. as especificações iniciais não podem ficar na raiz do projeto, servem apenas como referencia. o motor será escrito em rust e será um monolito com duas pastas server e app",
+ "estado": "concluida",
+ "criada_em": "2026-12-31T01:28:45+00:00",
+ "atualizada_em": "2026-12-31T01:30:17+00:00",
+ "sessao_origem": "e2111cb6-b66f-4b10-9cbf-03c726332a0d",
+ "sessoes": [
+  "e2111cb6-b66f-4b10-9cbf-03c726332a0d"
+ ],
+ "decisao": {
+  "nivel": "dificil",
+  "modelo": "opus",
+  "especialista": "general-purpose",
+  "entregavel": "texto"
+ },
+ "subagentes": [],
+ "execucao_slug": null,
+ "repositorio": {
+  "head": "e6c25669feb637eee375cea45a2469d5638fcda7",
+  "status": "58fef65766573f05"
+ },
+ "historico": [
+  {
+   "em": "2026-12-31T01:28:45+00:00",
+   "evento": "criada"
+  },
+  {
+   "em": "2026-12-31T01:30:17+00:00",
+   "evento": "relatorio_salvo",
+   "de": "em_andamento"
+  }
+ ],
+ "relatorio": ".claude/roteador/relatorios/2026/12/T-20261231-0006-esta-tudo-errado-as-especificacoes-iniciais-nao.md"
+}

@@ -1,0 +1,3 @@
+{"em": "2026-12-31T01:40:07+00:00", "evento": "iniciar", "slug": "harness-do-projeto", "branch": "feature/organizar-documentacao", "pedido": "", "tarefa_id": "T-20261231-0007"}
+{"em": "2026-12-31T01:42:29+00:00", "evento": "verificar", "slug": "harness-do-projeto", "passo": null, "observacoes": 1}
+{"em": "2026-12-31T01:50:40+00:00", "evento": "iniciar", "slug": "viabilidade-do-cliente", "branch": "feature/organizar-documentacao", "pedido": "", "tarefa_id": "T-20261231-0008"}

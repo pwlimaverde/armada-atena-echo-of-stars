@@ -1,10 +1,9 @@
-# Claude Code: configuração pessoal e estado do plugin roteador ficam só na máquina.
-# Agentes, regras e skills de .claude/ são versionados.
-.claude/settings.local.json
-.claude/roteador/
+# .claude/ é versionada inteira, para o PC e a VPS compartilharem os dados.
+# O que o roteador não compartilha (travas e cache da máquina) está em .claude/roteador/.gitignore.
 
-# Segredos
+# Segredos: nunca versionar, em nenhuma pasta
 .env
+.env.*
 
 # Compilação e arquivos gerados
 target/

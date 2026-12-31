@@ -1,0 +1,30 @@
+{
+ "id": "T-20261231-0001",
+ "titulo": "qual o status do roteador?",
+ "pedido": "qual o status do roteador?",
+ "estado": "concluida",
+ "criada_em": "2026-12-31T01:14:03+00:00",
+ "atualizada_em": "2026-12-31T01:34:25+00:00",
+ "sessao_origem": "7a402de7-c9a2-42e1-a630-9ed53d8ab198",
+ "sessoes": [
+  "7a402de7-c9a2-42e1-a630-9ed53d8ab198"
+ ],
+ "decisao": {},
+ "subagentes": [],
+ "execucao_slug": null,
+ "repositorio": {
+  "head": "(initial)",
+  "status": "20409337dfeb9231"
+ },
+ "historico": [
+  {
+   "em": "2026-12-31T01:14:03+00:00",
+   "evento": "criada"
+  },
+  {
+   "em": "2026-12-31T01:34:25+00:00",
+   "evento": "fechada_concluida",
+   "de": "em_andamento"
+  }
+ ]
+}
