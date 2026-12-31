@@ -18,7 +18,7 @@ Monólito em um repositório, com duas pastas de código:
 | `docs/` | Documentação de desenvolvimento |
 | `doc_dev/` | Especificações iniciais, **somente referência: não editar e não pôr código** |
 
-Ainda não há código em Rust nem projeto Godot. A primeira tarefa é a M1. As tarefas são as [issues](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues) do GitHub; a ordem está em `docs/tarefas.md`.
+Em Rust, existe só o workspace de `server/`, com o crate `motor` ainda vazio. Ainda não há projeto Godot. As tarefas são as [issues](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues) do GitHub; a ordem está em `docs/tarefas.md`.
 
 **Em conflito:** sobre pilha, comunicação e estrutura, vale `docs/arquitetura.md`; sobre regras e números do jogo, vale `doc_dev/`. Onde `doc_dev/` diz `motor/` ou `servidor/`, entenda `server/`; onde diz `jogo/`, entenda `app/godot/`; onde traz rota REST `/v1`, entenda o método gRPC equivalente.
 
