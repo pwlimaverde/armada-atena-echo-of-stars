@@ -35,3 +35,13 @@ body:
     id: versao
     attributes:
       label: Versão ou commit
+    validations:
+      required: true
+  - type: textarea
+    id: pronta
+    attributes:
+      label: Pronta quando
+      description: O que dá para conferir por comando ou na tela.
+      value: "- [ ] "
+    validations:
+      required: true
