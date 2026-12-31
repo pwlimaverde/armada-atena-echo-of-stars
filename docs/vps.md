@@ -2,7 +2,22 @@
 
 O PC e a VPS usam o mesmo repositório, inclusive `.claude/` (agentes, skills, tarefas e relatórios do roteador). A chave do roteador não vai para o Git: cada máquina tem a sua.
 
-Comandos para Linux com bash. **Nada aqui foi executado em uma VPS.** O que não foi conferido na documentação está marcado "a conferir".
+**A VPS atual já está configurada** (30/12/2026): vá direto para a [rotina](#rotina-entre-pc-e-vps). As seções 1 a 4 servem para montar outra máquina. O que ainda não foi executado está marcado "não testado".
+
+## Estado da VPS atual
+
+| Item | Situação |
+| --- | --- |
+| Sistema | Ubuntu 24.04, `x86_64`, 2 processadores, 7,8 GB de memória |
+| Rust | 1.96.0 com `rustfmt` e `clippy`, **só na pasta do projeto** (`rustup override`). O padrão da máquina é outro |
+| Node.js | 22. A referência em JavaScript gerou as mesmas constantes e os mesmos 100 casos do PC (Node 24) |
+| Git e `gh` | Autenticados: `pull` funciona, `push` conferido com `--dry-run` |
+| Roteador | 0.11.0, ligado no projeto com escopo `local`. O plugin e a chave são da máquina, comuns aos outros projetos |
+| Claude Code | Com login. O Remote Control do projeto aparece como `armada-atena` |
+
+**Há outro sistema em produção nela.** Não atualize pacotes, não reinicie serviços, não mude o Rust padrão nem o marketplace do roteador.
+
+**Compilar:** a documentação do roteador proíbe compilar nessa VPS, porque disputa memória com a produção. Só um programa mínimo foi compilado, para conferir o ligador. Compile e teste o jogo no PC até o Paulo decidir o contrário.
 
 ## Antes
 
@@ -18,12 +33,12 @@ Comandos para Linux com bash. **Nada aqui foi executado em uma VPS.** O que não
 | Claude Code | Desenvolvimento | Atual |
 | Rust, com `rustfmt` e `clippy` | M1 em diante | 1.96, a testada no PC. O projeto ainda não fixa versão |
 | Compilador C (ligador do Rust) | Compilar Rust no Linux | No Ubuntu ou Debian, pacote `build-essential` |
-| Node.js | Referência em JavaScript | 24, a usada no PC. Mínima: a conferir |
+| Node.js | Referência em JavaScript | 22 ou 24, as testadas |
 
 A M1 não precisa de PostgreSQL, `protoc` nem Godot. O PostgreSQL 16 entra nas tarefas S. Android e Steam (P2 e P3) ficam no PC.
 
 ```sh
-# Ubuntu ou Debian; os pacotes gh e nodejs da distribuição podem ser antigos (a conferir)
+# Ubuntu ou Debian (não testado). Em máquina com produção, instale só o que faltar
 sudo apt update && sudo apt install -y git gh curl build-essential
 
 # Claude Code
@@ -32,8 +47,9 @@ curl -fsSL https://claude.ai/install.sh | bash
 # Rust
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 . "$HOME/.cargo/env"
-rustup toolchain install 1.96.0 --component rustfmt,clippy
-rustup default 1.96.0
+rustup toolchain install 1.96.0 --profile minimal --component rustfmt,clippy --no-self-update
+# depois de clonar, dentro do projeto (não muda o Rust dos outros projetos):
+rustup override set 1.96.0
 ```
 
 Node.js: siga <https://nodejs.org/en/download>.
@@ -53,7 +69,16 @@ git checkout develop      # a main está atrasada
 
 ## 3. Roteador
 
-Instale pelo pacote da release. O repositório dele não traz o programa compilado, então apontar o Claude Code direto para o GitHub deixa o roteador inativo.
+**Se a máquina já tem o roteador** (`claude plugin list`), só ligue no projeto, dentro da pasta dele:
+
+```sh
+claude plugin install roteador@roteador-claude --scope local
+echo '.claude/settings.local.json' >> .git/info/exclude
+```
+
+O escopo `local` grava em `.claude/settings.local.json`, que não deve ir para o Git. Não rode `atualizar --adotar` nesse caso: ele troca a origem do plugin para todos os projetos da máquina.
+
+**Se não tem** (não testado), instale pelo pacote da release. O repositório dele não traz o programa compilado, então apontar o Claude Code direto para o GitHub deixa o roteador inativo.
 
 ```sh
 mkdir -p ~/roteador-pacote && cd ~/roteador-pacote
@@ -71,7 +96,9 @@ O último comando cria `~/.claude/roteador-plugin/`, que passa a receber as atua
 
 ## 4. Chave
 
-Na raiz do projeto:
+A chave pode ser da máquina, em `~/.claude/roteador/.env` com permissão 600, e aí vale para todos os projetos. É o caso da VPS atual: não crie outra.
+
+Para uma chave só deste projeto, na raiz dele:
 
 ```sh
 ~/.claude/roteador-plugin/bin/roteador instalar --projeto .
@@ -87,13 +114,14 @@ Uma variável de ambiente `TYPESAFE_API_KEY`, se existir, vale antes do `.env`.
 ## 5. Conferir
 
 ```sh
-~/.claude/roteador-plugin/bin/roteador validar
-~/.claude/roteador-plugin/bin/roteador modo     # modo on e chave presente
-claude doctor
+roteador=~/.claude/roteador-plugin/bin/roteador # ou bin/roteador da pasta indicada em "claude plugin list"
+$roteador validar
+$roteador modo                                  # modo on e chave presente
+claude auth status
 claude                                          # e, na sessão: /tarefa-do-jogo M1
 ```
 
-A máquina aparece como `VPS` se o nome dela contiver "vps". Senão, defina `ROTEADOR_MACHINE=VPS` no ambiente.
+A máquina aparece como `VPS` se o nome dela contiver "vps". Senão, defina `ROTEADOR_MACHINE=VPS` em `env`, no `~/.claude/settings.json`. Nesse caso, o `modo` rodado fora do Claude Code mostra `LOCAL`.
 
 ## Rotina entre PC e VPS
 
@@ -125,6 +153,6 @@ Com uma `feature/*` aberta, envie a branch (`git push -u origin <branch>`) e con
 ## Cuidados
 
 - **O repositório é público.** Mensagens, decisões e textos dos subagentes também ficam públicos. O roteador mascara segredos conhecidos, mas não dados pessoais nem assuntos de outros projetos. Confira o `git diff --staged` antes do commit.
-- **`settings.local.json`:** não é ignorado pelo projeto, mas o Claude Code costuma ignorá-lo na configuração global do Git. Não guarde chave nele.
+- **`settings.local.json`:** não é ignorado pelo projeto. Na VPS, está em `.git/info/exclude`. Não guarde chave nele.
 - **Não vão para o Git:** `.env`, travas (`*.lock`), temporários e o cache do roteador (`catalogo_sessao/`, `classificador.json`, `retencao.json`, `status.txt`). Cada máquina recria os seus.
 - **Memória do Claude Code** (`~/.claude/projects/`) não é compartilhada. O que vale nas duas vai no `CLAUDE.md`.
