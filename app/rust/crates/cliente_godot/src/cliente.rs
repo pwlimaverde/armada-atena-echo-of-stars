@@ -28,7 +28,7 @@ enum Resposta {
     /// A chave é a do pedido. Só falta quando ele nem chegou a ter uma.
     Luta {
         chave: Option<Uuid>,
-        luta: Result<Luta, Erro>,
+        luta: Box<Result<Luta, Erro>>,
     },
     Conta(Result<Token, Erro>),
     Jogador {
@@ -145,7 +145,7 @@ impl INode for ClienteDoJogo {
     fn process(&mut self, _delta: f64) {
         while let Ok(resposta) = self.respostas.1.try_recv() {
             match resposta {
-                Resposta::Luta { chave, luta } => self.receber_luta(chave, luta),
+                Resposta::Luta { chave, luta } => self.receber_luta(chave, *luta),
                 Resposta::Conta(conta) => self.receber_conta(conta),
                 Resposta::Jogador {
                     ordem,
@@ -415,7 +415,7 @@ impl ClienteDoJogo {
             }),
             Err(erro) => self.responder(Resposta::Luta {
                 chave: None,
-                luta: Err(Erro::Configuracao(format!("chave: {erro}"))),
+                luta: Box::new(Err(Erro::Configuracao(format!("chave: {erro}")))),
             }),
         }
     }
@@ -425,7 +425,7 @@ impl ClienteDoJogo {
             move |conexao| async move { conexao.lutar(pedido).await },
             move |luta| Resposta::Luta {
                 chave: Some(pedido.chave),
-                luta,
+                luta: Box::new(luta),
             },
         );
     }
