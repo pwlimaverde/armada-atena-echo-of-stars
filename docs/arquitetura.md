@@ -42,7 +42,7 @@ Versões conferidas em 30/12/2026. Fixe-as na criação do projeto e atualize s�
 
 ## Pastas
 
-Estrutura de destino. Cada parte nasce na sua tarefa; hoje `server/` e `app/` estão vazias.
+Estrutura de destino. Cada parte nasce na sua tarefa; hoje existe só o workspace de `server/`, com o crate `motor` ainda vazio.
 
 ```
 server/

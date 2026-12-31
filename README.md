@@ -15,7 +15,7 @@ Jogo de estratégia espacial com batalha automática. Você monta uma frota em v
 
 ## Estado do projeto
 
-Existem a documentação, o motor de referência em JavaScript, o protótipo, o esquema do banco e os dados da campanha. **Ainda não há código em Rust nem projeto Godot.** O trabalho está organizado em [issues](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues) e [fases](https://github.com/pwlimaverde/armada-atena-echo-of-stars/milestones). A primeira tarefa é a M1 ([ordem](docs/tarefas.md)).
+Existem a documentação, o motor de referência em JavaScript, o protótipo, o esquema do banco, os dados da campanha e o workspace Rust de `server/`, com o crate `motor` ainda vazio. **Ainda não há motor em Rust nem projeto Godot.** O trabalho está organizado em [issues](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues) e [fases](https://github.com/pwlimaverde/armada-atena-echo-of-stars/milestones). A ordem está em [tarefas](docs/tarefas.md).
 
 ## Tecnologia
 
