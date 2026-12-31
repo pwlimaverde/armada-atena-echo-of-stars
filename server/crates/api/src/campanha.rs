@@ -176,7 +176,7 @@ pub async fn lutar_licao(
     luta::contar_sem_premio(&mut transacao, jogador, agora).await?;
 
     let calculo = recursos.motor.simular(&opcao.frota, &licao.rival).await?;
-    let primeira = resultado.vencedor == Vencedor::A
+    let primeira = calculo.resultado.vencedor == Vencedor::A
         && sqlx::query!(
             "INSERT INTO licao_feita (jogador_id, licao) VALUES ($1, $2) ON CONFLICT DO NOTHING",
             jogador,
