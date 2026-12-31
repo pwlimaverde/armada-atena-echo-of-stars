@@ -35,6 +35,8 @@ var _leitor: LeitorDaLuta
 var _pecas: Array[Peca] = []
 var _naves_mae: Dictionary[bool, Peca] = {}
 var _tiros: Array[Tiro] = []
+## De onde veio o último tiro contra cada peça: é onde o escudo ondula.
+var _atacantes: Dictionary[int, Vector3] = {}
 var _pausada: bool = false
 var _pulando: bool = false
 var _velocidade: float = 1.0
@@ -140,6 +142,7 @@ func _limpar() -> void:
 		peca.queue_free()
 	_pecas.clear()
 	_naves_mae.clear()
+	_atacantes.clear()
 
 
 func _ao_avancar(numero: int, lugar: Vector3) -> void:
@@ -147,36 +150,46 @@ func _ao_avancar(numero: int, lugar: Vector3) -> void:
 
 
 func _ao_atirar(numero: int, alvo: int, disparo: StringName) -> void:
+	_atacantes[alvo] = _pecas[numero].position
 	if _pulando:
 		return
+	_soar(disparo)
 	_tiro_livre().disparar(disparo, _pecas[numero].position, _pecas[alvo].position)
 
 
 func _ao_sofrer_dano(numero: int, vida: float) -> void:
 	_pecas[numero].sofrer_dano(vida)
+	_soar(&"dano")
 	_avisar_nave_mae(numero, vida)
 
 
 func _ao_ser_consertada(numero: int, vida: float) -> void:
 	_pecas[numero].consertar(vida)
+	_soar(&"conserto")
 	_avisar_nave_mae(numero, vida)
 
 
 func _ao_mudar_defletor(numero: int, carga: float) -> void:
-	_pecas[numero].mudar_defletor(carga)
+	var peca: Peca = _pecas[numero]
+	var atacante: Vector3 = _atacantes.get(numero, peca.position)
+	peca.mudar_defletor(carga, atacante - peca.position)
+	_soar(&"escudo" if carga > 0.0 else &"escudo_quebrado")
 
 
 func _ao_cair(numero: int) -> void:
 	_pecas[numero].cair()
+	_soar(&"queda")
 	_nave_mae_de(numero).acender_hangar(true)
 
 
 func _ao_ser_destruida(numero: int) -> void:
 	_pecas[numero].destruir()
+	_soar(&"destruicao")
 
 
 func _ao_ficar_exposta(numero: int) -> void:
 	_pecas[numero].expor()
+	_soar(&"exposta")
 	nave_mae_exposta.emit(_leitor.e_do_rival(numero))
 
 
@@ -184,6 +197,13 @@ func _ao_voltar(numero: int, vida: float, lugar: Vector3) -> void:
 	var nave_mae: Peca = _nave_mae_de(numero)
 	nave_mae.acender_hangar(false)
 	_pecas[numero].voltar(vida, nave_mae.position, lugar * ESPACO)
+	_soar(&"volta")
+
+
+## Ao pular, os sons que faltavam sairiam todos juntos.
+func _soar(nome: StringName) -> void:
+	if not _pulando:
+		Sons.tocar(nome)
 
 
 func _nave_mae_de(numero: int) -> Peca:

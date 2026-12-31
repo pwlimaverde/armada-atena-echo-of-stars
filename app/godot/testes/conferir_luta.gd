@@ -36,6 +36,7 @@ var _quadros: int = 0
 var _quadros_ruins: int = 0
 var _conferiu_controles: bool = false
 var _entrou: bool = false
+var _soou_o_resultado: bool = false
 
 @onready var _principal: Principal = $Principal
 
@@ -343,9 +344,12 @@ func _assistir(caso: String) -> bool:
 		_apertar_botao(_botao("Pular"))
 	if not await _esperar(func() -> bool: return _acabou, "o fim da luta %s" % caso):
 		return false
+	_soou_o_resultado = Sons.tocando(_tela.leitor().resultado())
 	await get_tree().create_timer(SEGUNDOS_DO_REPOUSO).timeout
 	if not _capturas.is_empty():
 		await _capturar("%s_fim" % caso)
+	if not _soou_o_resultado and _erro.is_empty():
+		_erro = "o fim da luta ficou sem som"
 	if not _erro.is_empty():
 		_falhar(_erro)
 		return false
@@ -436,26 +440,26 @@ func _conferir_tiro(numero: int, alvo: int, disparo: StringName) -> void:
 			desenhado = true
 			break
 	# Ao pular, os tiros não são desenhados.
-	_anotar("s_" + disparo, desenhado or _tela.campo().pulando())
+	_anotar("s_" + disparo, desenhado or _tela.campo().pulando(), disparo)
 
 
 func _conferir_vida(numero: int, vida: float, tipo: String, clarao: Color) -> void:
 	var material: StandardMaterial3D = _mostra(numero, ^"Corpo").material_override
 	var piscou: bool = material.emission == clarao and material.emission_energy_multiplier > 0.0
 	var numero_na_tela: String = _peca(numero).barra_e_numero()["numero"]
-	_anotar(tipo, piscou and numero_na_tela == str(ceili(vida)))
+	_anotar(tipo, piscou and numero_na_tela == str(ceili(vida)), &"dano" if tipo == "d" else &"conserto")
 
 
 func _conferir_defletor(numero: int, carga: float) -> void:
 	var bolha: bool = _mostra(numero, ^"Bolha").visible
 	if carga > 0.0:
-		_anotar("e", bolha)
+		_anotar("e", bolha, &"escudo")
 	else:
-		_anotar("e_quebrado", not bolha and _solta(numero, ^"Estilhacos"))
+		_anotar("e_quebrado", not bolha and _solta(numero, ^"Estilhacos"), &"escudo_quebrado")
 
 
 func _conferir_queda(numero: int) -> void:
-	_anotar("q", _explodiu(numero) and _hangar_aceso(numero) and not _solta(numero, ^"Destrocos"))
+	_anotar("q", _explodiu(numero) and _hangar_aceso(numero) and not _solta(numero, ^"Destrocos"), &"queda")
 
 
 func _conferir_volta(numero: int, vida: float, lugar: Vector3) -> void:
@@ -463,11 +467,11 @@ func _conferir_volta(numero: int, vida: float, lugar: Vector3) -> void:
 	var peca: Peca = _peca(numero)
 	var saiu: bool = peca.position == _nave_mae_de(numero).position and not _hangar_aceso(numero)
 	var bolha: bool = _mostra(numero, ^"BolhaDoHangar").visible
-	_anotar("r", saiu and bolha and peca.em_campo() and peca.vida_desenhada() == vida)
+	_anotar("r", saiu and bolha and peca.em_campo() and peca.vida_desenhada() == vida, &"volta")
 
 
 func _conferir_destruicao(numero: int) -> void:
-	_anotar("x", _explodiu(numero) and _solta(numero, ^"Destrocos"))
+	_anotar("x", _explodiu(numero) and _solta(numero, ^"Destrocos"), &"destruicao")
 
 
 func _conferir_exposta(numero: int) -> void:
@@ -475,13 +479,16 @@ func _conferir_exposta(numero: int) -> void:
 	var material: StandardMaterial3D = _mostra(numero, ^"Corpo").material_override
 	var aviso: String = tr("BATALHA_RIVAL_EXPOSTA" if _tela.leitor().e_do_rival(numero) else "BATALHA_VOCE_EXPOSTA")
 	var pintada: bool = material.albedo_color == Peca.COR_EXPOSTA
-	_anotar("exposta", pintada and nome.text == tr("PECA_T_EXPOSTA") and _tela.aviso() == aviso)
+	_anotar("exposta", pintada and nome.text == tr("PECA_T_EXPOSTA") and _tela.aviso() == aviso, &"exposta")
 
 
-func _anotar(tipo: String, desenhado: bool) -> void:
+## Todo evento com `som` também precisa estar soando, menos ao pular.
+func _anotar(tipo: String, desenhado: bool, som: StringName = &"") -> void:
 	_desenhados[tipo] = _desenhados.get(tipo, 0) + 1
 	if not desenhado and _erro.is_empty():
 		_erro = "o evento %s, aos %s s, não foi desenhado" % [tipo, _tela.campo().segundos()]
+	if not som.is_empty() and not _tela.campo().pulando() and not Sons.tocando(som) and _erro.is_empty():
+		_erro = "o evento %s, aos %s s, ficou sem som" % [tipo, _tela.campo().segundos()]
 
 
 func _peca(numero: int) -> Peca:

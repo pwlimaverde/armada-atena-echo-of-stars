@@ -1,0 +1,18 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Shader" path="res://temas/nebulosa/sky_nebulosa.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="nebulosa"]
+shader = ExtResource("1")
+
+[sub_resource type="Sky" id="ceu"]
+sky_material = SubResource("nebulosa")
+radiance_size = 0
+
+[resource]
+background_mode = 2
+sky = SubResource("ceu")
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.58, 0.86, 1)
+ambient_light_energy = 0.6
+reflected_light_source = 1

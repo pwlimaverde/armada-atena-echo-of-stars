@@ -28,7 +28,7 @@ func _etapas() -> Array[Callable]:
 			return [_ler_a_historia, _nome_recusado, _assumir_o_comando, _ver_os_tres_avisos, _resultado_da_primeira]
 		if argumento == "--fechada":
 			return [_arena_fechada, _academia_nova, _arena_aberta]
-	return [_abrir_a_academia, _errar_e_acertar, _repetir_sem_premio]
+	return [_trocar_os_ajustes, _abrir_a_academia, _errar_e_acertar, _repetir_sem_premio]
 
 
 func _ler_a_historia() -> void:
@@ -60,7 +60,10 @@ func _nome_recusado() -> void:
 func _assumir_o_comando() -> void:
 	var lutar: Button = _do_inicio("Lutar")
 	_servidor.conta_criada.connect(func() -> void:
-		_exigir(not lutar.is_visible_in_tree(), "dá para treinar antes da lição 1"))
+		_exigir(not lutar.is_visible_in_tree(), "dá para treinar antes da lição 1")
+		# Se `VerEu` falhar logo depois de criar a conta, o botão já é o da lição 1.
+		_servidor.jogador_falhou.emit("sem_conexao", "")
+		_exigir(lutar.is_visible_in_tree() and lutar.text == "INICIO_PRIMEIRA_LUTA", "conta criada e sem rede, o botão é: %s" % lutar.text))
 	_escrever(_nome_novo)
 	await _lutando()
 
@@ -154,6 +157,21 @@ func _perder_a_primeira() -> void:
 func _arena_aberta() -> void:
 	await _desafiar()
 	await _esperar(func() -> bool: return not _batalha.apresentacao().is_empty(), "o rival da Arena aberta")
+
+
+## Cada botão muda o texto, o jogo e o arquivo do aparelho. No fim, tudo volta ao padrão.
+func _trocar_os_ajustes() -> void:
+	await _no_inicio()
+	for ligado: bool in [false, true]:
+		if _falhou:
+			return
+		_apertar(_do_inicio("Som"))
+		_apertar(_do_inicio("Claroes"))
+		var guardado: ConfigFile = ConfigFile.new()
+		_exigir(guardado.load(Ajustes.ARQUIVO) == OK, "os ajustes não foram guardados")
+		_exigir(_do_inicio("Som").text == ("AJUSTE_SOM_LIGADO" if ligado else "AJUSTE_SOM_DESLIGADO"), "o botão de som mostra: %s" % _do_inicio("Som").text)
+		_exigir(AudioServer.is_bus_mute(0) != ligado and guardado.get_value("jogo", "com_som") == ligado, "o som não seguiu o botão")
+		_exigir(Ajustes.reduzir_claroes != ligado and guardado.get_value("jogo", "reduzir_claroes") != ligado, "os clarões não seguiram o botão")
 
 
 func _abrir_a_academia() -> void:

@@ -132,3 +132,13 @@ text = "INICIO_FROTA"
 custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
 text = "INICIO_ACADEMIA"
+
+[node name="Som" type="Button" parent="Margem/Coluna/Botoes"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+text = "AJUSTE_SOM_LIGADO"
+
+[node name="Claroes" type="Button" parent="Margem/Coluna/Botoes"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+text = "AJUSTE_CLAROES_NORMAIS"
