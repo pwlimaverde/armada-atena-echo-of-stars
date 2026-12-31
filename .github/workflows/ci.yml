@@ -429,6 +429,8 @@ jobs:
             | diff - <(grep "^RIVAL " "$RUNNER_TEMP/desafio.txt")
 
           echo "== Academia pela tela: só a resposta certa vence, errar deixa tentar de novo, e cada lição paga uma vez"
+          # O servidor aceita 60 pedidos por minuto por conta, e a Arena, sem pausa, gastou quase todos.
+          sleep 60
           academia licoes --fixed-fps 60 res://testes/conferir_academia.tscn || true
           conferir licoes
           psql "$jogo" -At -c "SELECT etapa, count(*) FROM batalha b JOIN jogador j ON j.id = b.atacante_id

@@ -11,6 +11,8 @@ extends "res://testes/conferencia.gd"
 ## Para ler a história, de 55 palavras, e escrever o nome.
 const SEGUNDOS_DE_LEITURA: float = 30.0
 const LICOES: int = 6
+## O servidor aceita uma luta por segundo e 60 pedidos por minuto, e aqui ninguém para para ler.
+const MILISSEGUNDOS_ENTRE_LUTAS: int = 1200
 const CONTEUDO: String = "Margem/Coluna/Rolagem/Conteudo/"
 
 var _nome_novo: String = ""
@@ -181,6 +183,7 @@ func _repetir_sem_premio() -> void:
 func _responder(licao: int, opcao: int, certa: bool, ja_feita: bool = false) -> void:
 	if _falhou:
 		return
+	OS.delay_msec(MILISSEGUNDOS_ENTRE_LUTAS)
 	_apertar((_principal.tela() as TelaDaLicao).resposta(opcao))
 	await _lutando()
 	if _falhou:
