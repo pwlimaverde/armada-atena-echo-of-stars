@@ -1,22 +1,32 @@
 extends Node
 ## Vai da primeira tela à luta e volta, como o jogador. No caminho, assiste a lutas
-## gravadas e informa a vida desenhada no fim.
+## gravadas, confere o desenho de cada evento e informa a vida desenhada no fim.
 ##
 ## Uso, com o servidor mínimo no ar:
 ## godot --headless --path app/godot res://testes/conferir_luta.tscn -- --casos=42,7
 ## Opções: --capturas=<pasta>, que exige janela, e --pular, que vai direto ao fim.
 ## Com --token=<token>, no servidor do jogo, assiste só a um treino novo dessa conta.
-## A saída vai para testes/conferir_vidas.js, que compara com o arquivo.
+## A saída vai para testes/conferir_vidas.js, que compara vidas e eventos com o arquivo.
 
 const PREFIXO_DA_CHAVE: String = "00000000-0000-4000-8000-"
 const PRAZO_POR_LUTA: int = 300_000
-const SEGUNDOS_CAPTURADOS: Array[float] = [0.5, 8.0, 16.0, 24.0, 32.0]
+## Na luta 42: defletor que estilhaça (3,4), queda (5,2), volta (8,2), destruição (10,7)
+## e nave-mãe exposta, a do jogador (30,5) e a rival (34,8).
+const SEGUNDOS_CAPTURADOS: Array[float] = [0.5, 3.5, 5.4, 8.0, 8.4, 10.9, 16.0, 24.0, 30.8, 35.0]
+## Quanto dura o último avanço de uma nave, com folga.
+const SEGUNDOS_DO_REPOUSO: float = 1.0
 
 var _capturas: String = ""
 var _pular: bool = false
 var _token: String = ""
 var _acabou: bool = false
 var _tela: TelaDaBatalha
+var _observada: LeitorDaLuta
+## Quantos eventos de cada tipo chegaram e foram desenhados.
+var _desenhados: Dictionary[String, int] = {}
+## Aonde cada peça foi mandada por último, em quadrantes.
+var _lugares: Dictionary[int, Vector3] = {}
+var _erro: String = ""
 
 @onready var _principal: Principal = $Principal
 
@@ -106,6 +116,10 @@ func _entrar_na_luta() -> bool:
 	if not await _esperar(func() -> bool: return _principal.tela() is TelaDaBatalha, "a tela da batalha"):
 		return false
 	_tela = _principal.tela()
+	# Depois da tela, que já se ligou: o desenho é conferido com o campo pronto.
+	if Servidor.luta_recebida.is_connected(_observar):
+		Servidor.luta_recebida.disconnect(_observar)
+	Servidor.luta_recebida.connect(_observar)
 	return true
 
 
@@ -134,9 +148,12 @@ func _assistir(caso: String) -> bool:
 		_tela.leitor().pular()
 	if not await _esperar(func() -> bool: return _acabou, "o fim da luta %s" % caso):
 		return false
+	await get_tree().create_timer(SEGUNDOS_DO_REPOUSO).timeout
 	if not _capturas.is_empty():
-		await get_tree().create_timer(1.0).timeout
 		await _capturar("%s_fim" % caso)
+	if not _erro.is_empty():
+		_falhar(_erro)
+		return false
 
 	var vidas: PackedFloat64Array = []
 	for peca: Peca in _tela.campo().pecas():
@@ -144,6 +161,7 @@ func _assistir(caso: String) -> bool:
 	for numero: int in vidas.size():
 		if not _na_tela(numero, vidas[numero]):
 			return false
+	print("EVENTOS %s %s" % [caso, JSON.stringify(_desenhados)])
 	# Em bytes: o texto poderia arredondar a última casa.
 	print("CASO %s %s" % [caso, vidas.to_byte_array().hex_encode()])
 	return true
@@ -159,7 +177,137 @@ func _na_tela(numero: int, vida: float) -> bool:
 	if not certo or peca.em_campo() != (vida > 0.0):
 		_falhar("peça %d com vida %s, desenhada como %s" % [numero, vida, desenho])
 		return false
+	var leitor: LeitorDaLuta = _tela.leitor()
+	if leitor.e_nave_mae(numero):
+		var no_painel: float = _tela.vida_no_painel(leitor.e_do_rival(numero))
+		# A barra do painel anda de 0,001 em 0,001.
+		if absf(no_painel - esperada) > 0.001:
+			_falhar("nave-mãe %d com %s da vida, e %s no painel" % [numero, esperada, no_painel])
+			return false
+	var lugar: Vector3 = _lugares.get(numero, leitor.lugar_da_peca(numero))
+	if peca.em_campo() and not peca.position.is_equal_approx(lugar * Campo.ESPACO):
+		_falhar("peça %d parou em %s, e o lugar dela é %s" % [numero, peca.position, lugar])
+		return false
 	return true
+
+
+## Confere o desenho logo depois de o campo receber cada evento.
+func _observar(leitor: LeitorDaLuta) -> void:
+	# A resposta atrasada pode chegar com a tela já fechada.
+	if not is_instance_valid(_tela) or leitor != _tela.leitor() or leitor == _observada:
+		return
+	_observada = leitor
+	_desenhados.clear()
+	_lugares.clear()
+	leitor.avancou.connect(_conferir_avanco)
+	leitor.atirou.connect(_conferir_tiro)
+	leitor.sofreu_dano.connect(_conferir_vida.bind("d", Color.WHITE))
+	leitor.foi_consertada.connect(_conferir_vida.bind("h", Color("50ff90")))
+	leitor.defletor_mudou.connect(_conferir_defletor)
+	leitor.caiu.connect(_conferir_queda)
+	leitor.voltou.connect(_conferir_volta)
+	leitor.destruida.connect(_conferir_destruicao)
+	leitor.exposta.connect(_conferir_exposta)
+
+
+func _conferir_avanco(numero: int, lugar: Vector3) -> void:
+	_lugares[numero] = lugar
+	_anotar("m", _peca(numero).em_campo())
+
+
+func _conferir_tiro(numero: int, alvo: int, disparo: StringName) -> void:
+	var de: Vector3 = _peca(numero).position
+	var desenhado: bool = false
+	for tiro: Tiro in _tela.campo().get_node("Disparos").get_children():
+		var com_rastro: bool = (tiro.get_child(0) as MeshInstance3D).visible
+		var certo: bool = false
+		match disparo:
+			&"laser":
+				de = (_peca(numero).position + _peca(alvo).position) / 2.0
+				certo = tiro.mesh is BoxMesh
+			&"missil":
+				certo = tiro.mesh is SphereMesh and com_rastro
+			&"bomba":
+				certo = tiro.mesh is SphereMesh and not com_rastro
+			&"pulso":
+				certo = tiro.mesh is TorusMesh
+		if tiro.visible and certo and tiro.position.is_equal_approx(de):
+			desenhado = true
+			break
+	_anotar("s_" + disparo, desenhado)
+
+
+func _conferir_vida(numero: int, vida: float, tipo: String, clarao: Color) -> void:
+	var material: StandardMaterial3D = _mostra(numero, ^"Corpo").material_override
+	var piscou: bool = material.emission == clarao and material.emission_energy_multiplier > 0.0
+	var numero_na_tela: String = _peca(numero).barra_e_numero()["numero"]
+	_anotar(tipo, piscou and numero_na_tela == str(ceili(vida)))
+
+
+func _conferir_defletor(numero: int, carga: float) -> void:
+	var bolha: bool = _mostra(numero, ^"Bolha").visible
+	if carga > 0.0:
+		_anotar("e", bolha)
+	else:
+		_anotar("e_quebrado", not bolha and _solta(numero, ^"Estilhacos"))
+
+
+func _conferir_queda(numero: int) -> void:
+	_anotar("q", _explodiu(numero) and _hangar_aceso(numero) and not _solta(numero, ^"Destrocos"))
+
+
+func _conferir_volta(numero: int, vida: float, lugar: Vector3) -> void:
+	_lugares[numero] = lugar
+	var peca: Peca = _peca(numero)
+	var saiu: bool = peca.position == _nave_mae_de(numero).position and not _hangar_aceso(numero)
+	var bolha: bool = _mostra(numero, ^"BolhaDoHangar").visible
+	_anotar("r", saiu and bolha and peca.em_campo() and peca.vida_desenhada() == vida)
+
+
+func _conferir_destruicao(numero: int) -> void:
+	_anotar("x", _explodiu(numero) and _solta(numero, ^"Destrocos"))
+
+
+func _conferir_exposta(numero: int) -> void:
+	var nome: Label3D = _peca(numero).get_node("Placa/Nome")
+	var material: StandardMaterial3D = _mostra(numero, ^"Corpo").material_override
+	var aviso: String = tr("BATALHA_RIVAL_EXPOSTA" if _tela.leitor().e_do_rival(numero) else "BATALHA_VOCE_EXPOSTA")
+	var pintada: bool = material.albedo_color == Peca.COR_EXPOSTA
+	_anotar("exposta", pintada and nome.text == tr("PECA_T_EXPOSTA") and _tela.aviso() == aviso)
+
+
+func _anotar(tipo: String, desenhado: bool) -> void:
+	_desenhados[tipo] = _desenhados.get(tipo, 0) + 1
+	if not desenhado and _erro.is_empty():
+		_erro = "o evento %s, aos %s s, não foi desenhado" % [tipo, _tela.campo().segundos()]
+
+
+func _peca(numero: int) -> Peca:
+	return _tela.campo().pecas()[numero]
+
+
+func _nave_mae_de(numero: int) -> Peca:
+	var leitor: LeitorDaLuta = _tela.leitor()
+	for outra: int in leitor.quantidade_de_pecas():
+		if leitor.e_nave_mae(outra) and leitor.e_do_rival(outra) == leitor.e_do_rival(numero):
+			return _peca(outra)
+	return null
+
+
+func _mostra(numero: int, parte: NodePath) -> MeshInstance3D:
+	return _peca(numero).get_node(parte)
+
+
+func _solta(numero: int, particulas: NodePath) -> bool:
+	return (_peca(numero).get_node(particulas) as CPUParticles3D).emitting
+
+
+func _explodiu(numero: int) -> bool:
+	return not _peca(numero).em_campo() and _mostra(numero, ^"Explosao").visible
+
+
+func _hangar_aceso(numero: int) -> bool:
+	return (_nave_mae_de(numero).get_node("AnelDoHangar") as MeshInstance3D).visible
 
 
 func _esperar(pronto: Callable, o_que: String) -> bool:

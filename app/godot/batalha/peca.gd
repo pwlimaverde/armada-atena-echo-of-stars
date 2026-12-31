@@ -6,11 +6,13 @@ const COR_DO_JOGADOR: Color = Color("3df0a0")
 const COR_DO_RIVAL: Color = Color("ff4d55")
 const COR_DO_HANGAR: Color = Color("b46cff")
 const COR_DO_DEFLETOR: Color = Color("6fcaff")
+const COR_EXPOSTA: Color = Color("ffd24a")
 const SEGUNDOS_DO_AVANCO: float = 0.4
 
 var _vida_cheia: float = 1.0
 var _vida: float = 1.0
-var _material: StandardMaterial3D = StandardMaterial3D.new()
+var _tem_carga: bool = false
+var _material: StandardMaterial3D
 var _movimento: Tween
 var _clarao: Tween
 var _bolha_acesa: Tween
@@ -18,25 +20,28 @@ var _bolha_acesa: Tween
 @onready var _corpo: MeshInstance3D = $Corpo
 @onready var _base: MeshInstance3D = $Base
 @onready var _bolha: MeshInstance3D = $Bolha
+@onready var _estilhacos: CPUParticles3D = $Estilhacos
+@onready var _bolha_do_hangar: MeshInstance3D = $BolhaDoHangar
+@onready var _anel_do_hangar: MeshInstance3D = $AnelDoHangar
 @onready var _explosao: MeshInstance3D = $Explosao
+@onready var _destrocos: CPUParticles3D = $Destrocos
 @onready var _placa: Node3D = $Placa
 @onready var _barra: MeshInstance3D = $Placa/Barra
 @onready var _numero: Label3D = $Placa/Numero
 @onready var _nome: Label3D = $Placa/Nome
+@onready var _hangar: Label3D = $Placa/Hangar
 
 
 func montar(codigo: String, do_rival: bool, com_defletor: bool, vida_cheia: float) -> void:
 	var cor: Color = COR_DO_RIVAL if do_rival else COR_DO_JOGADOR
-	_material.albedo_color = cor
-	_material.roughness = 0.5
+	_material = _com_luz(cor)
 	_material.emission_enabled = true
-	_material.emission = Color.WHITE
 	_material.emission_energy_multiplier = 0.0
 	_corpo.mesh = _forma(codigo)
 	_corpo.material_override = _material
 	# A forma da base repete o que a cor diz: disco é do jogador, quadrado é do rival.
 	_base.mesh = _base_do_rival() if do_rival else _base_do_jogador()
-	_base.material_override = _material
+	_base.material_override = _com_luz(cor)
 	# Cada lado aponta para o outro.
 	_corpo.rotation.y = PI if do_rival else 0.0
 	if codigo == "t":
@@ -46,8 +51,15 @@ func montar(codigo: String, do_rival: bool, com_defletor: bool, vida_cheia: floa
 	_nome.text = tr("PECA_" + codigo.to_upper())
 	_barra.material_override = _sem_luz(cor)
 	_bolha.material_override = _sem_luz(Color(COR_DO_DEFLETOR, 0.25))
+	_tem_carga = com_defletor
 	_bolha.visible = com_defletor
-	_explosao.material_override = _sem_luz(Color("ffb060"))
+	_estilhacos.material_override = _sem_luz(COR_DO_DEFLETOR)
+	_bolha_do_hangar.material_override = _sem_luz(Color(COR_DO_HANGAR, 0.35))
+	_anel_do_hangar.material_override = _sem_luz(COR_DO_HANGAR)
+	_hangar.text = tr("PECA_HANGAR")
+	_hangar.modulate = COR_DO_HANGAR
+	_destrocos.material_override = _sem_luz(cor)
+	_explosao.material_override = _sem_luz(Color("ffb060", 0.9))
 	_explosao.visible = false
 	_vida_cheia = vida_cheia
 	_mostrar_vida(vida_cheia)
@@ -69,31 +81,47 @@ func consertar(vida: float) -> void:
 	_piscar(Color("50ff90"), 0.2)
 
 
+## Acende a bolha. Sem carga, ela estilhaça.
 func mudar_defletor(carga: float) -> void:
-	_bolha.visible = carga > 0.0
+	_tem_carga = carga > 0.0
+	_bolha.visible = _tem_carga
 	_parar(_bolha_acesa)
+	if not _tem_carga:
+		_estilhacos.restart()
+		return
 	_bolha_acesa = create_tween()
 	_bolha_acesa.tween_property(_bolha.material_override, "albedo_color:a", 0.25, 0.3).from(0.7)
 
 
-## Caiu ou foi destruída. A vida zera no evento de dano que vem antes.
-func explodir() -> void:
-	_parar(_movimento)
-	_aparecer(false)
-	_bolha.visible = false
-	_explosao.visible = true
-	var explosao: Tween = create_tween()
-	explosao.tween_property(_explosao, "scale", Vector3.ONE * 2.5, 0.5).from(Vector3.ONE * 0.3)
-	explosao.parallel().tween_property(_explosao.material_override, "albedo_color:a", 0.0, 0.5).from(0.9)
-	explosao.tween_callback(_explosao.hide)
+## Ainda volta pelo Hangar.
+func cair() -> void:
+	_explodir()
+
+
+## Não volta: sobram os destroços.
+func destruir() -> void:
+	_explodir()
+	_destrocos.restart()
+
+
+## A nave-mãe ficou sem naves.
+func expor() -> void:
+	_material.albedo_color = COR_EXPOSTA
+	_nome.text = tr("PECA_T_EXPOSTA")
+
+
+## Na nave-mãe, enquanto uma nave caída espera para voltar.
+func acender_hangar(aceso: bool) -> void:
+	_anel_do_hangar.visible = aceso
+	_hangar.visible = aceso
 
 
 ## Sai da nave-mãe até o lugar dela, com a bolha do Hangar.
 func voltar(vida: float, origem: Vector3, destino: Vector3) -> void:
 	_mostrar_vida(vida)
 	_aparecer(true)
-	_bolha.material_override = _sem_luz(Color(COR_DO_HANGAR, 0.35))
-	_bolha.visible = true
+	_bolha_do_hangar.visible = true
+	_bolha.visible = _tem_carga
 	position = origem
 	mover(destino)
 
@@ -115,6 +143,20 @@ func virar_placa(camera: Basis) -> void:
 	_placa.global_basis = camera
 
 
+## A vida zera no evento de dano que vem antes.
+func _explodir() -> void:
+	_parar(_movimento)
+	_aparecer(false)
+	_bolha.visible = false
+	_bolha_do_hangar.visible = false
+	acender_hangar(false)
+	_explosao.visible = true
+	var explosao: Tween = create_tween()
+	explosao.tween_property(_explosao, "scale", Vector3.ONE * 2.5, 0.5).from(Vector3.ONE * 0.3)
+	explosao.parallel().tween_property(_explosao.material_override, "albedo_color:a", 0.0, 0.5).from(0.9)
+	explosao.tween_callback(_explosao.hide)
+
+
 func _mostrar_vida(vida: float) -> void:
 	_vida = vida
 	_barra.visible = vida > 0.0
@@ -133,6 +175,7 @@ func _aparecer(visivel: bool) -> void:
 func _piscar(cor: Color, forca: float) -> void:
 	_parar(_clarao)
 	_material.emission = cor
+	_material.emission_energy_multiplier = forca
 	_clarao = create_tween()
 	_clarao.tween_property(_material, "emission_energy_multiplier", 0.0, 0.25).from(forca)
 
@@ -178,6 +221,13 @@ func _base_do_rival() -> Mesh:
 	var quadrado: BoxMesh = BoxMesh.new()
 	quadrado.size = Vector3(2.2, 0.08, 2.2)
 	return quadrado
+
+
+func _com_luz(cor: Color) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = cor
+	material.roughness = 0.5
+	return material
 
 
 func _sem_luz(cor: Color) -> StandardMaterial3D:

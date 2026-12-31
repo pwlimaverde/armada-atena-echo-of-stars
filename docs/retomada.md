@@ -6,7 +6,8 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 - Na `develop`: M1 a M6 (motor), S1 a S7 (servidor), DEC5, D2 (imagem) e D3 (publicação). O jogo está no ar na VPS, só em `127.0.0.1`, pelo [roteiro](publicacao.md). A S1 (#10) segue aberta: falta o Paulo subir no PC dele ([como](publicacao.md#no-pc-para-testar)).
 - **P1 (#7):** mesclada (PR #94). A issue segue aberta só até alguém ver a luta em um PC com Windows ([como](../app/README.md)).
-- Em andamento: **G1 (#17)**, na branch `feature/17-g1-projeto-godot`: PR #98. Projeto organizado, com troca de telas, e luta assistida pelo CI em uma janela do Windows, sem placa de vídeo. O Android fica para a A1.
+- **G1 (#17):** mesclada (PR #98). O Android fica para a A1.
+- Em andamento: **G2 (#18)**, na branch `feature/18-g2-leitor-de-eventos`: PR #102. Os 8 tipos de evento têm desenho próprio, conferido pelo CI. Falta medir a RQ01 em um celular real (P2 e A1). Depois vem a G3, com câmera, velocidade e pular.
 - **HTTPS (DEC2, #60):** decidido, com a porta 8443 autorizada; falta implementar na R1 ([plano](publicacao.md#https-público-desligado)). Até lá, o app não alcança o servidor de fora.
 
 ## Pedido do Paulo em vigor
@@ -18,7 +19,7 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 ## Ordem que falta
 
-D4, D7, R1 → G1 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
+D4, D7, R1 → G2 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
 
 O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador manual, sem Steam.
 
@@ -26,6 +27,6 @@ O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador m
 
 ```sh
 git fetch origin
-git switch feature/17-g1-projeto-godot
+git switch feature/18-g2-leitor-de-eventos
 gh pr checks
 ```

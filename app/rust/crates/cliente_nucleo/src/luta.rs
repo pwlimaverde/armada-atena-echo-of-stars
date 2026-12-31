@@ -6,6 +6,7 @@ const COLUNAS: u32 = 5;
 const CELULAS_POR_SETOR: u32 = 35;
 const CELULAS: u32 = 175;
 const NAVE_MAE: &str = "t";
+const SUPERDEFLETOR: &str = "be";
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 #[error("{0}")]
@@ -37,7 +38,7 @@ pub struct Peca {
     pub codigo: String,
     pub lado: Lado,
     pub nivel: i32,
-    /// Nível do defletor. 0 é sem defletor.
+    /// Nível do defletor. 0 é sem defletor. O da nave-mãe vem do módulo Superdefletor.
     pub defletor: i32,
     pub celula: Celula,
     pub vida_cheia: f64,
@@ -72,14 +73,31 @@ pub struct Evento {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Acao {
-    Avanco { celula: Celula },
-    Tiro { alvo: usize, disparo: Disparo },
-    Dano { vida: f64 },
-    Conserto { vida: f64 },
-    Defletor { carga: f64 },
+    Avanco {
+        celula: Celula,
+    },
+    Tiro {
+        alvo: usize,
+        disparo: Disparo,
+    },
+    Dano {
+        vida: f64,
+    },
+    Conserto {
+        vida: f64,
+    },
+    Defletor {
+        carga: f64,
+    },
     Queda,
-    Volta { vida: f64, celula: Celula },
-    Destruicao,
+    Volta {
+        vida: f64,
+        celula: Celula,
+    },
+    Destruicao {
+        /// A nave-mãe que perdeu com isso a última nave, e fica exposta.
+        expoe: Option<usize>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -138,7 +156,7 @@ impl TryFrom<v1::Luta> for Luta {
         let pecas = pecas(&luta.time_a, &luta.time_b, &luta.vidas)?;
         let eventos = eventos(
             &luta.eventos.ok_or_else(|| invalida("sem eventos"))?,
-            pecas.len(),
+            &pecas,
         )?;
         Ok(Self {
             id: luta.id,
@@ -185,6 +203,14 @@ fn pecas(
             return Err(invalida("cada lado precisa de uma nave-mãe"));
         }
     }
+    let superdefletor = |lado: Lado| {
+        let time = match lado {
+            Lado::Jogador => time_a,
+            Lado::Rival => time_b,
+        };
+        let niveis = time.iter().filter(|peca| peca.peca == SUPERDEFLETOR);
+        niveis.map(|peca| peca.nivel).max().unwrap_or(0)
+    };
     em_campo
         .into_iter()
         .zip(vidas)
@@ -199,7 +225,11 @@ fn pecas(
                 codigo: peca.peca.clone(),
                 lado,
                 nivel: peca.nivel,
-                defletor: peca.defletor,
+                defletor: if peca.peca == NAVE_MAE {
+                    superdefletor(lado)
+                } else {
+                    peca.defletor
+                },
                 celula,
                 vida_cheia,
             })
@@ -207,7 +237,7 @@ fn pecas(
         .collect()
 }
 
-fn eventos(colunas: &v1::EventosDaLuta, pecas: usize) -> Result<Vec<Evento>, LutaInvalida> {
+fn eventos(colunas: &v1::EventosDaLuta, pecas: &[Peca]) -> Result<Vec<Evento>, LutaInvalida> {
     let total = colunas.passos.len();
     let tamanhos = [
         colunas.tipos.len(),
@@ -226,7 +256,7 @@ fn eventos(colunas: &v1::EventosDaLuta, pecas: usize) -> Result<Vec<Evento>, Lut
     let peca = |numero: u32| {
         usize::try_from(numero)
             .ok()
-            .filter(|&numero| numero < pecas)
+            .filter(|&numero| numero < pecas.len())
             .ok_or_else(|| invalida(format!("peça {numero}")))
     };
     let celula = |i: usize| {
@@ -234,6 +264,7 @@ fn eventos(colunas: &v1::EventosDaLuta, pecas: usize) -> Result<Vec<Evento>, Lut
         Celula::nova(numero).ok_or_else(|| invalida(format!("célula {numero}")))
     };
 
+    let mut destruidas = vec![false; pecas.len()];
     let mut lidos = Vec::with_capacity(total);
     for (i, &passo) in colunas.passos.iter().enumerate() {
         let vida = colunas.valores[i];
@@ -257,7 +288,9 @@ fn eventos(colunas: &v1::EventosDaLuta, pecas: usize) -> Result<Vec<Evento>, Lut
                 vida,
                 celula: celula(i)?,
             },
-            Ok(v1::TipoDeEvento::Destruicao) => Acao::Destruicao,
+            Ok(v1::TipoDeEvento::Destruicao) => Acao::Destruicao {
+                expoe: destruir(pecas, &mut destruidas, peca(colunas.pecas[i])?),
+            },
             // O contrato só cresce: um tipo mais novo que este app não impede de assistir.
             Ok(v1::TipoDeEvento::NaoInformado) | Err(_) => continue,
         };
@@ -268,6 +301,22 @@ fn eventos(colunas: &v1::EventosDaLuta, pecas: usize) -> Result<Vec<Evento>, Lut
         });
     }
     Ok(lidos)
+}
+
+/// Anota a peça destruída. Se era a última nave do lado, devolve a nave-mãe dele.
+fn destruir(pecas: &[Peca], destruidas: &mut [bool], destruida: usize) -> Option<usize> {
+    let repetida = std::mem::replace(&mut destruidas[destruida], true);
+    if repetida || pecas[destruida].nave_mae() {
+        return None;
+    }
+    let mut do_lado = (0..pecas.len()).filter(|&i| pecas[i].lado == pecas[destruida].lado);
+    if do_lado
+        .clone()
+        .any(|i| !pecas[i].nave_mae() && !destruidas[i])
+    {
+        return None;
+    }
+    do_lado.find(|&i| pecas[i].nave_mae())
 }
 
 #[cfg(test)]
@@ -332,6 +381,97 @@ pub(crate) mod testes {
             assert_eq!(Celula::nova(numero).unwrap().do_centro(), esperado);
         }
         assert_eq!(Celula::nova(175), None);
+    }
+
+    #[test]
+    fn cada_tipo_de_evento_e_lido_com_os_campos_dele() {
+        use v1::Disparo as D;
+        use v1::TipoDeEvento as T;
+
+        let celula = Celula(40);
+        let tiro = |disparo| Acao::Tiro { alvo: 3, disparo };
+        let casos = [
+            (T::Avanco, D::NaoInformado, Acao::Avanco { celula }),
+            (T::Tiro, D::Laser, tiro(Disparo::Laser)),
+            (T::Tiro, D::Missil, tiro(Disparo::Missil)),
+            (T::Tiro, D::Bomba, tiro(Disparo::Bomba)),
+            (T::Tiro, D::Pulso, tiro(Disparo::Pulso)),
+            (T::Dano, D::NaoInformado, Acao::Dano { vida: 7.5 }),
+            (T::Conserto, D::NaoInformado, Acao::Conserto { vida: 7.5 }),
+            (T::Defletor, D::NaoInformado, Acao::Defletor { carga: 7.5 }),
+            (T::Queda, D::NaoInformado, Acao::Queda),
+            (T::Volta, D::NaoInformado, Acao::Volta { vida: 7.5, celula }),
+            (
+                T::Destruicao,
+                D::NaoInformado,
+                Acao::Destruicao { expoe: Some(0) },
+            ),
+        ];
+        for (tipo, disparo, esperada) in casos {
+            let mut luta = recebida(&[(5, tipo, 1, 7.5)]);
+            let colunas = luta.eventos.as_mut().unwrap();
+            colunas.alvos[0] = 3;
+            colunas.celulas[0] = 40;
+            colunas.disparos[0] = disparo.into();
+
+            let lidos = Luta::try_from(luta).unwrap().eventos;
+
+            let evento = Evento {
+                passo: 5,
+                peca: 1,
+                acao: esperada,
+            };
+            assert_eq!(lidos, [evento]);
+        }
+    }
+
+    #[test]
+    fn so_a_ultima_nave_destruida_expoe_a_nave_mae_do_lado_dela() {
+        use v1::TipoDeEvento::{Destruicao, Queda};
+
+        let mut luta = recebida(&[
+            (1, Destruicao, 4, 0.0),
+            (2, Queda, 1, 0.0),
+            (3, Destruicao, 1, 0.0),
+            (4, Destruicao, 2, 0.0),
+            (4, Destruicao, 2, 0.0),
+            (5, Destruicao, 0, 0.0),
+        ]);
+        let outra = luta.time_a[1].clone();
+        luta.time_a.push(outra);
+        luta.vidas.insert(2, 100.0);
+
+        let acoes: Vec<_> = Luta::try_from(luta)
+            .unwrap()
+            .eventos
+            .iter()
+            .map(|evento| evento.acao)
+            .collect();
+
+        let destruicao = |expoe| Acao::Destruicao { expoe };
+        assert_eq!(
+            acoes,
+            [
+                destruicao(Some(3)),
+                Acao::Queda,
+                destruicao(None),
+                destruicao(Some(0)),
+                destruicao(None),
+                destruicao(None),
+            ]
+        );
+    }
+
+    #[test]
+    fn superdefletor_e_o_defletor_da_nave_mae_do_lado_dele() {
+        let mut luta = recebida(&[]);
+        luta.time_b[2].peca = SUPERDEFLETOR.to_owned();
+        luta.time_b[2].nivel = 2;
+
+        let pecas = Luta::try_from(luta).unwrap().pecas;
+
+        let defletores: Vec<_> = pecas.iter().map(|peca| peca.defletor).collect();
+        assert_eq!(defletores, [0, 0, 2, 0]);
     }
 
     #[test]
