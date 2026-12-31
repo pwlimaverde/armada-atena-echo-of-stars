@@ -34,7 +34,7 @@ func _ready() -> void:
 	_leitor = _servidor.luta_vista()
 	_mostrar(_leitor)
 	if _leitor.licao() > 0:
-		_mostrar_licao()
+		_mostrar_licao(_leitor.licao(), _leitor.resultado() == &"vitoria")
 
 
 func _mostrar(leitor: LeitorDaLuta) -> void:
@@ -86,14 +86,14 @@ func _lutar() -> void:
 	pediu_troca.emit(Nome.BATALHA)
 
 
-func _mostrar_licao() -> void:
+func _mostrar_licao(licao: int, venceu: bool) -> void:
 	# A frota da lição não é a do jogador.
 	_ajustar.hide()
-	var venceu: bool = _leitor.resultado() == &"vitoria"
+	_titulo_da_frota.text = tr("LICAO_RIVAL")
 	_titulo.text = tr("LICAO_CERTA" if venceu else "LICAO_ERRADA")
 	if venceu:
 		_buscar_a_proxima()
-	elif _leitor.licao() == 1:
+	elif licao == 1:
 		# Só há uma resposta: a luta guiada repete até a vitória.
 		_mostrar_botao("BATALHA_TENTAR_DE_NOVO", pediu_troca.emit.bind(Nome.BATALHA))
 	else:

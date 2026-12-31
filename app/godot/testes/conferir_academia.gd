@@ -123,9 +123,29 @@ func _academia_nova() -> void:
 	_apertar(academia.botao(1))
 	await _na_licao(1)
 	await _responder(1, 1, true)
+	await _perder_a_primeira()
 	_principal.voltar()
 	await _na_academia(1)
 	_principal.voltar()
+
+
+## No servidor, a lição 1 sempre vence. A derrota é simulada só na tela de resultado: o botão
+## precisa levar à mesma luta, sem outra escolha.
+func _perder_a_primeira() -> void:
+	if _falhou:
+		return
+	_principal.tela().call("_mostrar_licao", 1, false)
+	_exigir(_texto("Titulo") == tr("LICAO_ERRADA") and _proximo().text == tr("BATALHA_TENTAR_DE_NOVO"), "a derrota na lição 1 oferece: %s" % _proximo().text)
+	if _falhou:
+		return
+	OS.delay_msec(MILISSEGUNDOS_ENTRE_LUTAS)
+	_apertar(_proximo())
+	await _lutando()
+	if _falhou:
+		return
+	_apertar(_batalha.get_node("Margem/Coluna/Botoes/Controles/Pular"))
+	await _esperar(func() -> bool: return _grande().is_visible_in_tree(), "o fim da luta repetida")
+	await _ver_o_resultado(1, 1, true, true)
 
 
 func _arena_aberta() -> void:
@@ -255,6 +275,10 @@ func _na_licao(licao: int) -> void:
 	_exigir(_texto("Numero") == tr("LICAO_NUMERO") % [licao, LICOES], "a lição aberta é: %s" % _texto("Numero"))
 	var opcoes: PackedInt32Array = _servidor.academia().opcoes()
 	_exigir((_principal.tela() as TelaDaLicao).resposta(opcoes[0]).has_focus(), "a lição abriu sem foco")
+	for quadro: int in 4:
+		await get_tree().process_frame
+	var rolagem: ScrollContainer = _principal.tela().get_node("Margem/Coluna/Rolagem")
+	_exigir(rolagem.scroll_vertical == 0, "a lição abriu sem mostrar a pergunta")
 	_exigir(not _texto("Situacao").is_empty() and "Módulos: " in _texto("Rival"), "a lição mostra o rival: %s" % _texto("Rival"))
 
 

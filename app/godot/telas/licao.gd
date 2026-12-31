@@ -4,6 +4,7 @@ extends Tela
 ## começa a luta, e é ela que diz se deu certo.
 
 @onready var _servidor: ClienteDoJogo = Servidor
+@onready var _rolagem: ScrollContainer = $Margem/Coluna/Rolagem
 @onready var _numero: Label = $Margem/Coluna/Rolagem/Conteudo/Numero
 @onready var _titulo: Label = $Margem/Coluna/Rolagem/Conteudo/Titulo
 @onready var _situacao: Label = $Margem/Coluna/Rolagem/Conteudo/Situacao
@@ -42,6 +43,16 @@ func _mostrar(academia: AcademiaDoJogador) -> void:
 	_deixar_rolar(_respostas)
 	if _respostas.get_child_count() > 0:
 		(_respostas.get_child(0) as Button).grab_focus()
+		_voltar_ao_topo()
+
+
+## O foco rola a tela antes de ela ter as medidas, e esconderia o título e a pergunta.
+func _voltar_ao_topo() -> void:
+	for quadro: int in 2:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	_rolagem.scroll_vertical = 0
 
 
 func _lutar(licao: int, opcao: int) -> void:
