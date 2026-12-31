@@ -5,6 +5,12 @@
 .env
 .env.*
 
+# O que o publicar.sh gera. A cópia do banco tem dado de jogador
+/publicacao/copias/
+/publicacao/versao.env*
+/publicacao/.trava
+/publicacao/publicacoes.log
+
 # Compilação e arquivos gerados
 target/
 .sqlx/

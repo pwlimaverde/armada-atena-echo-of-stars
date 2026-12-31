@@ -1,0 +1,95 @@
+# O jogo na máquina: entrada (Caddy), servidor e banco. Roteiro: docs/publicacao.md.
+# Só baixa imagens prontas. Nada aqui publica porta fora de 127.0.0.1.
+name: armada-atena
+
+# A máquina é dividida com outros sistemas. Se faltar memória, o jogo cai primeiro
+# (oom_score_adj 1000, o máximo), e, se faltar processador, ele cede a vez.
+x-comum: &comum
+  restart: unless-stopped
+  oom_score_adj: 1000
+  cpu_shares: 256
+  pids_limit: 200
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  banco:
+    <<: *comum
+    # A mesma variante (Debian) do PostgreSQL 16 dos testes do CI. Trocar a versão
+    # maior exige copiar e restaurar o banco.
+    image: postgres:16.16-trixie@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
+    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=30]
+    environment:
+      POSTGRES_USER: armada
+      POSTGRES_DB: armada
+      POSTGRES_PASSWORD: ${SENHA_BANCO:?defina SENHA_BANCO no arquivo .env}
+    volumes: ["banco:/var/lib/postgresql/data"]
+    networks: [interna]
+    # O programa inicia como root, acerta o dono da pasta e troca para "postgres".
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: 1
+    stop_grace_period: 60s
+    healthcheck:
+      # Pelo endereço, e não pelo soquete: na primeira vez, o PostgreSQL só abre o
+      # endereço depois de criar o banco.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, armada, -d, armada]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  servidor:
+    <<: *comum
+    image: ${IMAGEM_SERVIDOR:?defina IMAGEM_SERVIDOR, com o digest}
+    environment:
+      DATABASE_URL: postgres://armada:${SENHA_BANCO:?defina SENHA_BANCO no arquivo .env}@banco:5432/armada
+      ATRAS_DE_PROXY: "sim"
+      VERSAO_MINIMA: ${VERSAO_MINIMA:-0.1.0}
+      NO_COLOR: "1"
+    depends_on:
+      banco: { condition: service_healthy }
+    networks: [interna]
+    read_only: true
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    stop_grace_period: 20s
+    # Sem healthcheck: a imagem não tem shell. Quem confere é a entrada, abaixo.
+
+  entrada:
+    <<: *comum
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    depends_on: [servidor]
+    # Pasta, e não arquivo: trocar o arquivo por outro não chegaria ao contêiner.
+    volumes: ["./caddy:/etc/caddy:ro", "entrada:/data"]
+    networks: [interna, externa]
+    ports: ["127.0.0.1:${PORTA_LOCAL:-8480}:8080"]
+    read_only: true
+    # O programa da imagem tem esta permissão gravada e não abre sem ela.
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    healthcheck:
+      # Passa por entrada, servidor e banco.
+      test: [CMD, wget, -q, -T, "5", -O, /dev/null, "http://127.0.0.1:8080/saude"]
+      interval: 15s
+      timeout: 8s
+      retries: 4
+      start_period: 60s
+      start_interval: 2s
+
+networks:
+  # Sem saída para a internet: servidor e banco só falam entre si e com a entrada.
+  interna:
+    internal: true
+  externa:
+
+volumes:
+  banco:
+  entrada:

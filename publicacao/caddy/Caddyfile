@@ -1,0 +1,29 @@
+{
+	# Não usa a porta 80: nada de redirecionar para HTTPS.
+	auto_https disable_redirects
+	persist_config off
+	servers :8080 {
+		# gRPC sem TLS, só para a própria máquina.
+		protocols h1 h2c
+	}
+	servers :8443 {
+		protocols h1 h2
+	}
+}
+
+(jogo) {
+	request_body {
+		max_size 64KB
+	}
+	reverse_proxy h2c://servidor:8080 {
+		# Cobre os segundos em que o servidor é trocado.
+		lb_try_duration 5s
+	}
+}
+
+http://:8080 {
+	import jogo
+}
+
+# Vazia sem o compose.https.yaml.
+import /etc/caddy-https/*.caddy
