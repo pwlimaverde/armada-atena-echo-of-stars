@@ -148,4 +148,18 @@ impl Jogo for LutaGravada {
     ) -> Result<Response<v1::Luta>, Status> {
         so_no_servidor_do_jogo()
     }
+
+    async fn criar_codigo(
+        &self,
+        _: Request<v1::CriarCodigoPedido>,
+    ) -> Result<Response<v1::CriarCodigoResposta>, Status> {
+        so_no_servidor_do_jogo()
+    }
+
+    async fn entrar_com_codigo(
+        &self,
+        _: Request<v1::EntrarComCodigoPedido>,
+    ) -> Result<Response<v1::EntrarComCodigoResposta>, Status> {
+        so_no_servidor_do_jogo()
+    }
 }

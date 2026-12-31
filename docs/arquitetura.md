@@ -159,6 +159,8 @@ Só por variável de ambiente.
 | Pedidos por conta | 60 por minuto | Parte 18 |
 | Lutas por conta | 1 por segundo, somados Arena, treino, lições e missões. Repetir a última `chave` é livre, e pedido recusado não ocupa o segundo, a não ser que outro com a mesma `chave` tenha lutado ou esteja em andamento | Parte 18; as exceções são escolha técnica |
 | Contas novas por endereço | 5 por dia de Brasília. Em IPv6, por bloco /64 | Parte 18; o bloco é escolha técnica |
+| Códigos de outro aparelho errados, por endereço | 5 em 10 minutos. Código certo não conta | Parte 18; contar por endereço é escolha técnica: o código errado não diz de que conta é |
+| Aparelhos por conta | 20. Passou, sai o que está parado há mais tempo. Protege o disco | Escolha técnica |
 | Contas novas no servidor inteiro | 1.000 por dia de Brasília, contadas no banco | Escolha técnica |
 | Pedidos sem conta provada, por endereço | 120 por minuto, somados token desconhecido e conta nova, antes de tocar no banco. Token que já valeu não entra na conta. Aviso no registro, sem o endereço, a cada 30 tokens inválidos | Escolha técnica; substitui em parte a decisão de só avisar |
 | Lutas sem prêmio por conta | 500 por dia de Brasília, somados treinos, lições e missões. Protege o disco; não é regra do jogo | Escolha técnica |
@@ -288,3 +290,4 @@ Na G13, no CI: o cliente passou pela entrada publicada, com certificado do `cert
 | 31/12/2026 | Na G6, por delegação do Paulo: `Luta` ganha os números de cada lado, o momento decisivo e o critério do tempo, para o app montar a frase do protótipo sem guardar número do jogo. Repetir a `chave` refaz tudo com os números da versão da luta |
 | 31/12/2026 | Na G7, por delegação do Paulo: a história da abertura fica nos textos do app, porque o servidor só a envia a quem já tem conta, e um teste confere que é a mesma; o app sabe que falta a lição 1 pela conta de nível 1 sem experiência, sem chamar `VerCampanha` ao abrir; a luta da lição começa sem apresentar o rival; e as respostas são embaralhadas uma vez por abertura do jogo |
 | 31/12/2026 | Na G8, por delegação do Paulo: o tema Nebulosa é todo feito por código (céu por shader, malhas e sons), sem arquivo de terceiro e sem custo. Ele entra antes da medida da RQ01 em celular, porque o Android ficou por último: modelos de arte final continuam esperando a A1. Som e clarões reduzidos (RQ06) são botões da primeira tela até existir a tela de Ajustes, e a escolha fica no aparelho |
+| 31/12/2026 | Na G9, por delegação do Paulo: as 5 tentativas do código contam por endereço, em 10 minutos, porque o código errado não aponta a conta; o código não usa I, O, 0 e 1, que se confundem; entrar em outro aparelho não desconecta os demais; e a conta guarda até 20 aparelhos |
