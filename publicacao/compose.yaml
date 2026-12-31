@@ -21,7 +21,8 @@ services:
     # A mesma variante (Debian) do PostgreSQL 16 dos testes do CI. Trocar a versão
     # maior exige copiar e restaurar o banco.
     image: postgres:16.16-trixie@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
-    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=30]
+    # As duas últimas: um erro não leva ao registro o valor recusado, como um apelido.
+    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=30, -c, log_error_verbosity=terse, -c, log_min_error_statement=panic]
     environment:
       POSTGRES_USER: armada
       POSTGRES_DB: armada

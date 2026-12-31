@@ -119,6 +119,10 @@ jobs:
           docker compose -p armada-atena logs entrada > entrada.txt
           grep -q '"status":502' entrada.txt
           if grep INVASOR entrada.txt; then exit 1; fi
+          if sql "INSERT INTO jogador (apelido) VALUES ('Antiga')"; then exit 1; fi
+          docker compose -p armada-atena logs banco > banco.txt
+          grep -q 'duplicate key' banco.txt
+          if grep Antiga banco.txt; then exit 1; fi
 
           # A imagem mais nova da develop também sobe por este roteiro.
           ./publicar.sh publicar "$(digest :develop)"
@@ -143,7 +147,7 @@ jobs:
           persist-credentials: false
       - name: Instalação nova
         run: |
-          cp -r publicacao /opt/jogo
+          (umask 077; cp -r publicacao /opt/jogo)
           chmod 700 /opt/jogo
           cd /opt/jogo
           ./publicar.sh iniciar

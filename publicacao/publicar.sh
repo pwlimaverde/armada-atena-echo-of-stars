@@ -51,6 +51,8 @@ disco_com_folga() {
 
 # Usuário do servidor sem superpoder. Converte também o banco criado antes de ele existir.
 preparar_banco() {
+  # Quem lê a pasta no contêiner não é o root, e um umask fechado a esconderia dele.
+  chmod -R a+rX banco
   compor up --detach --wait banco || return 1
   compor exec -T banco bash /docker-entrypoint-initdb.d/10-usuario.sh
 }
