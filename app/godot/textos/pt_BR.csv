@@ -242,3 +242,19 @@ AJUSTE_SOM_LIGADO,Som: ligado
 AJUSTE_SOM_DESLIGADO,Som: desligado
 AJUSTE_CLAROES_NORMAIS,Clarões: normais
 AJUSTE_CLAROES_REDUZIDOS,Clarões: reduzidos
+INICIO_APARELHO,Outro aparelho
+CONTA_JA_JOGO,Já tenho uma conta
+CODIGO_TITULO,Outro aparelho
+CODIGO_LEVAR,"Para jogar com esta conta em outro aparelho, crie um código e digite-o lá. Ele vale uma vez só. Não o mostre a ninguém: quem tiver o código entra na sua conta."
+CODIGO_CRIAR,Criar código
+CODIGO_CRIAR_OUTRO,Criar outro código
+CODIGO_CRIANDO,Criando o código…
+CODIGO_PRAZO,Vale por mais %d:%02d
+CODIGO_VENCEU,O código venceu. Crie outro.
+CODIGO_TRAZER,"Para trazer uma conta para cá, digite o código criado no aparelho em que você já joga."
+CODIGO_ENTRAR,Usar código
+CODIGO_VAZIO,Digite o código primeiro.
+CODIGO_ENTRANDO,Entrando na conta…
+CODIGO_ALERTA,"A conta que está neste aparelho vai ser trocada pela do código. Se ela não estiver em outro aparelho, você a perde para sempre. Para não perdê-la, mantenha a conta e leve-a antes a outro aparelho."
+CODIGO_MANTER,Manter a conta
+CODIGO_TROCAR,Trocar de conta

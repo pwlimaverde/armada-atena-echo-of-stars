@@ -2,9 +2,9 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use cliente_nucleo::{
-    Academia, Cofre, Conexao, Destino, Erro, ErroDeEvolucao, Escolha, Evolucao, ForcaDoTreino,
-    Jogador, Leitor, Luta, LutaPendente, Mudanca, Oficina, PedidoDeLuta, Plataforma, Resultado,
-    Token,
+    Academia, CodigoDeVinculo, Cofre, Conexao, Destino, Erro, ErroDeEvolucao, Escolha, Evolucao,
+    ForcaDoTreino, Jogador, Leitor, Luta, LutaPendente, Mudanca, Oficina, PedidoDeLuta, Plataforma,
+    Resultado, Token,
 };
 use godot::classes::ProjectSettings;
 use godot::prelude::*;
@@ -33,6 +33,9 @@ enum Resposta {
         luta: Box<Result<Luta, Erro>>,
     },
     Conta(Result<Token, Erro>),
+    Codigo(Result<CodigoDeVinculo, Erro>),
+    /// A conta que veio de outro aparelho.
+    Entrada(Result<Token, Erro>),
     Jogador {
         ordem: u64,
         jogador: Result<Jogador, Erro>,
@@ -84,6 +87,8 @@ pub struct ClienteDoJogo {
     /// não desfaz a mais nova.
     ordem: u64,
     ordem_recebida: u64,
+    /// De quando a conta atual entrou: o que foi pedido antes era de outra.
+    ordem_da_conta: u64,
     /// A rede roda em outra thread, e o Godot só pode ser tocado na principal.
     #[init(val = channel())]
     respostas: (Sender<Resposta>, Receiver<Resposta>),
@@ -159,6 +164,23 @@ impl INode for ClienteDoJogo {
             match resposta {
                 Resposta::Luta { pedido, luta } => self.receber_luta(pedido, *luta),
                 Resposta::Conta(conta) => self.receber_conta(conta),
+                Resposta::Codigo(Ok(codigo)) => {
+                    let segundos = i64::try_from(codigo.validade.as_secs()).unwrap_or(i64::MAX);
+                    let codigo = GString::from(codigo.em_grupos().as_str());
+                    self.signals().codigo_criado().emit(&codigo, segundos);
+                }
+                Resposta::Codigo(Err(erro)) => {
+                    let (codigo, mensagem) = explicar("código", &erro);
+                    self.signals().codigo_falhou().emit(&codigo, &mensagem);
+                }
+                Resposta::Entrada(conta) => match conta.and_then(|token| self.entrar(&token)) {
+                    Ok(()) => self.signals().conta_trocada().emit(),
+                    Err(erro) => {
+                        let (codigo, mensagem) = explicar("entrada", &erro);
+                        self.signals().entrada_falhou().emit(&codigo, &mensagem);
+                    }
+                },
+                Resposta::Jogador { ordem, .. } if ordem < self.ordem_da_conta => {}
                 Resposta::Jogador {
                     ordem,
                     jogador: Ok(jogador),
@@ -229,6 +251,21 @@ impl ClienteDoJogo {
     #[signal]
     pub fn conta_falhou(codigo: GString, mensagem: GString);
 
+    /// O código em grupos de 4, e por quantos segundos ele vale.
+    #[signal]
+    pub fn codigo_criado(codigo: GString, segundos: i64);
+
+    #[signal]
+    pub fn codigo_falhou(codigo: GString, mensagem: GString);
+
+    /// Este aparelho entrou na conta do código, e ela já está guardada.
+    #[signal]
+    pub fn conta_trocada();
+
+    /// A conta que estava aqui continua a mesma.
+    #[signal]
+    pub fn entrada_falhou(codigo: GString, mensagem: GString);
+
     #[signal]
     pub fn jogador_recebido(apelido: GString);
 
@@ -259,6 +296,40 @@ impl ClienteDoJogo {
     #[func]
     fn tem_conta(&self) -> bool {
         self.tem_conta
+    }
+
+    /// Verdadeiro se entrar em outra conta passa por cima de uma guardada aqui, mesmo
+    /// que o arquivo dela não abra.
+    #[func]
+    fn guarda_conta(&self) -> bool {
+        self.rede.as_ref().is_some_and(|rede| rede.cofre.ocupado())
+    }
+
+    /// Pede o código que leva esta conta a outro aparelho.
+    #[func]
+    fn criar_codigo(&self) {
+        self.pedir(
+            |conexao| async move { conexao.criar_codigo().await },
+            Resposta::Codigo,
+        );
+    }
+
+    /// Troca a conta deste aparelho pela do código. A que está aqui só sai se o servidor
+    /// aceitar. Se `guarda_conta`, confirme com o jogador antes.
+    #[func]
+    fn entrar_com_codigo(&self, codigo: GString) {
+        let codigo = codigo.to_string();
+        let cofre = self.rede.as_ref().map(|rede| rede.cofre.clone());
+        self.pedir(
+            move |conexao| async move {
+                let cofre = cofre.ok_or_else(rede_fechada)?;
+                cofre.conferir()?;
+                let token = conexao.entrar_com_codigo(&codigo, Plataforma::Dev).await?;
+                cofre.guardar(&token)?;
+                Ok(token)
+            },
+            Resposta::Entrada,
+        );
     }
 
     /// Cria a conta e a guarda no aparelho, no lugar da que houver.
@@ -541,6 +612,7 @@ impl ClienteDoJogo {
         self.academia = None;
         self.ordem_recebida = self.proxima_ordem();
         self.ordem_da_academia = self.ordem_recebida;
+        self.ordem_da_conta = self.ordem_recebida;
         Ok(())
     }
 

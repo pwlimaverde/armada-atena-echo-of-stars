@@ -8,7 +8,7 @@ package armada.v1;
 // dela.
 //
 // Metadados: "x-versao" (como 1.2.3) em todo pedido, e "authorization: Bearer
-// <token>" em todos, menos CriarConta.
+// <token>" em todos, menos CriarConta e EntrarComCodigo.
 service Jogo {
   // Cria a conta e devolve o token, uma única vez.
   rpc CriarConta(CriarContaPedido) returns (CriarContaResposta);
@@ -36,6 +36,11 @@ service Jogo {
   // Usa a formação ativa do rank do capítulo e paga na primeira vitória. A chave
   // é como em Lutar.
   rpc LutarMissao(LutarMissaoPedido) returns (Luta);
+  // Código de uso único para levar a conta a outro aparelho. O novo toma o lugar
+  // do anterior.
+  rpc CriarCodigo(CriarCodigoPedido) returns (CriarCodigoResposta);
+  // Troca o código por um token deste aparelho. O outro segue conectado.
+  rpc EntrarComCodigo(EntrarComCodigoPedido) returns (EntrarComCodigoResposta);
 }
 
 enum Plataforma {
@@ -53,6 +58,27 @@ message CriarContaPedido {
 
 message CriarContaResposta {
   // Guarde no aparelho. O servidor não consegue mostrar de novo.
+  string token = 1;
+}
+
+message CriarCodigoPedido {}
+
+message CriarCodigoResposta {
+  // 8 letras e números, sem I, O, 0 e 1. O servidor não consegue mostrar de novo.
+  string codigo = 1;
+  // A partir desta resposta.
+  int32 validade_em_segundos = 2;
+}
+
+message EntrarComCodigoPedido {
+  // Minúscula, espaço e hífen são aceitos.
+  string codigo = 1;
+  // Deste aparelho.
+  Plataforma plataforma = 2;
+}
+
+message EntrarComCodigoResposta {
+  // Como em CriarContaResposta.
   string token = 1;
 }
 

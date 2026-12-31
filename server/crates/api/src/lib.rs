@@ -25,3 +25,4 @@ pub mod resumo;
 pub mod servidor;
 pub mod time;
 pub mod versao;
+pub mod vinculo;

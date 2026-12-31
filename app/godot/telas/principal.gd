@@ -11,6 +11,7 @@ const CENAS: Dictionary[Tela.Nome, PackedScene] = {
 	Tela.Nome.RESULTADO: preload("res://telas/resultado.tscn"),
 	Tela.Nome.ACADEMIA: preload("res://telas/academia.tscn"),
 	Tela.Nome.LICAO: preload("res://telas/licao.tscn"),
+	Tela.Nome.CODIGO: preload("res://telas/codigo.tscn"),
 }
 
 var _caminho: Array[Tela.Nome] = []
@@ -47,6 +48,8 @@ func trocar(nome: Tela.Nome) -> void:
 func voltar() -> bool:
 	if _caminho.size() < 2:
 		return false
+	if not _tela.pode_sair():
+		return true
 	_caminho.pop_back()
 	_mostrar(_caminho[-1])
 	return true

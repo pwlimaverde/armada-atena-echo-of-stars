@@ -12,23 +12,29 @@ use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 use crate::conta::HashDoToken;
+use crate::vinculo::VALIDADE_EM_SEGUNDOS;
 
 const PEDIDOS_POR_MINUTO: usize = 60;
 const FALHAS_PARA_AVISAR: u32 = 30;
 const CONTAS_POR_DIA: u32 = 5;
+/// Códigos errados por endereço, no tempo que um código vale.
+const TENTATIVAS_DE_CODIGO: usize = 5;
+const JANELA_DAS_TENTATIVAS: Duration = Duration::from_secs(VALIDADE_EM_SEGUNDOS as u64);
 /// De quem não provou ter conta: token desconhecido e conta nova.
 const ANONIMOS_POR_MINUTO: u32 = 120;
 /// Tetos de memória contra quem tem muitos endereços ou contas.
 const ENDERECOS_NA_MEMORIA: usize = 50_000;
 const TOKENS_NA_MEMORIA: usize = 20_000;
 
-// Estes três são contados no banco, por quem os usa. Protegem o disco, e não o
+// Estes quatro são contados no banco, por quem os usa. Protegem o disco, e não o
 // equilíbrio do jogo: ninguém que joga chega perto.
 pub(crate) const CONTAS_POR_DIA_NO_SERVIDOR: i64 = 1000;
 /// Por conta, somados treinos, lições e missões.
 pub(crate) const LUTAS_SEM_PREMIO_POR_DIA: i32 = 500;
 /// Por conta. Mais que as lutas que cabem em um minuto e meio.
 pub(crate) const LUTAS_SEM_PREMIO_GUARDADAS: i64 = 100;
+/// Aparelhos por conta. Passou, sai o que está parado há mais tempo.
+pub(crate) const SESSOES_GUARDADAS: i64 = 20;
 
 const ENTRE_LUTAS: Duration = Duration::from_secs(1);
 const MINUTO: Duration = Duration::from_secs(60);
@@ -253,6 +259,49 @@ impl Anonimos {
     }
 }
 
+/// No máximo 5 códigos errados por endereço em qualquer intervalo de 10 minutos. O
+/// código errado não diz de que conta é, e por isso não dá para contar por conta.
+#[derive(Default)]
+pub struct TentativasDeCodigo(Mutex<HashMap<IpAddr, Vec<Instant>>>);
+
+impl TentativasDeCodigo {
+    /// Conta antes de conferir, para as simultâneas não passarem do limite. Com a
+    /// memória cheia, deixa passar: barrar todos seria pior.
+    pub fn ocupar(&self, endereco: IpAddr, agora: Instant) -> bool {
+        let recente =
+            |quando: &Instant| agora.saturating_duration_since(*quando) < JANELA_DAS_TENTATIVAS;
+        let endereco = agrupar(endereco);
+        let mut tentativas = travar(&self.0);
+        if tentativas.len() >= ENDERECOS_NA_MEMORIA && !tentativas.contains_key(&endereco) {
+            tentativas.retain(|_, quando| quando.iter().any(recente));
+            if tentativas.len() >= ENDERECOS_NA_MEMORIA {
+                return true;
+            }
+        }
+        let do_endereco = tentativas.entry(endereco).or_default();
+        do_endereco.retain(recente);
+        if do_endereco.len() >= TENTATIVAS_DE_CODIGO {
+            return false;
+        }
+        do_endereco.push(agora);
+        true
+    }
+
+    /// O código estava certo, ou o servidor é que falhou. `quando` é o de [`Self::ocupar`].
+    pub fn devolver(&self, endereco: IpAddr, quando: Instant) {
+        let endereco = agrupar(endereco);
+        let mut tentativas = travar(&self.0);
+        if let Some(do_endereco) = tentativas.get_mut(&endereco) {
+            if let Some(i) = do_endereco.iter().position(|outra| *outra == quando) {
+                do_endereco.remove(i);
+            }
+            if do_endereco.is_empty() {
+                tentativas.remove(&endereco);
+            }
+        }
+    }
+}
+
 /// No máximo 5 contas novas por endereço, por dia de Brasília.
 #[derive(Default)]
 pub struct ContasPorDia(Mutex<Contas>);
@@ -471,6 +520,36 @@ mod testes {
         assert_eq!(travar(&anonimos.0).por_endereco.len(), ENDERECOS_NA_MEMORIA);
         anonimos.ocupar([192, 0, 2, 1].into(), inicio + MINUTO);
         assert_eq!(travar(&anonimos.0).por_endereco.len(), 1);
+    }
+
+    #[test]
+    fn sexto_codigo_errado_do_endereco_espera_o_primeiro_completar_10_minutos() {
+        let tentativas = TentativasDeCodigo::default();
+        let inicio = Instant::now();
+        let (um, outro) = ([192, 0, 2, 1].into(), [192, 0, 2, 2].into());
+        let janela = Duration::from_secs(600);
+        for i in 0..5 {
+            assert!(tentativas.ocupar(um, inicio + Duration::from_secs(i)));
+        }
+
+        let quase = inicio + janela - Duration::from_millis(1);
+        assert!(!tentativas.ocupar(um, quase));
+        assert!(tentativas.ocupar(outro, quase));
+        assert!(tentativas.ocupar(um, inicio + janela));
+        assert!(!tentativas.ocupar(um, inicio + janela));
+    }
+
+    #[test]
+    fn codigo_certo_devolve_a_tentativa_e_nao_ocupa_memoria() {
+        let tentativas = TentativasDeCodigo::default();
+        let agora = Instant::now();
+        let endereco = [192, 0, 2, 1].into();
+        for _ in 0..6 {
+            assert!(tentativas.ocupar(endereco, agora));
+            tentativas.devolver(endereco, agora);
+        }
+
+        assert!(travar(&tentativas.0).is_empty());
     }
 
     fn criar(contas: &ContasPorDia, endereco: &str, dia: i32) -> bool {

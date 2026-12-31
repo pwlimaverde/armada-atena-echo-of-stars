@@ -103,7 +103,6 @@ pub async fn criar(
     apelido: &Apelido,
     plataforma: Plataforma,
 ) -> Result<Token, Erro> {
-    let token = Token::sortear()?;
     let mut transacao = banco.begin().await?;
     conferir_contas_do_dia(&mut transacao).await?;
 
@@ -150,16 +149,26 @@ pub async fn criar(
     .execute(&mut *transacao)
     .await?;
 
+    let token = abrir_sessao(&mut transacao, jogador.id, plataforma).await?;
+    transacao.commit().await?;
+    Ok(token)
+}
+
+/// Um aparelho a mais na conta. O token só existe na resposta.
+pub(crate) async fn abrir_sessao(
+    transacao: &mut PgTransaction<'_>,
+    jogador: Uuid,
+    plataforma: Plataforma,
+) -> Result<Token, Erro> {
+    let token = Token::sortear()?;
     sqlx::query!(
         "INSERT INTO sessao (token_hash, jogador_id, plataforma) VALUES ($1, $2, $3)",
         &token.hash()[..],
-        jogador.id,
+        jogador,
         plataforma.codigo()
     )
-    .execute(&mut *transacao)
+    .execute(&mut **transacao)
     .await?;
-
-    transacao.commit().await?;
     Ok(token)
 }
 
@@ -214,16 +223,20 @@ pub async fn autenticar(banco: &PgPool, hash: Option<HashDoToken>) -> Result<Uui
     .await?
     .ok_or_else(recusa)?;
     if sessao.suspenso {
-        return Err(Erro::recusa(
-            Motivo::ContaSuspensa,
-            "conta_suspensa",
-            "Sua conta está suspensa.",
-        ));
+        return Err(suspensa());
     }
     if sessao.parada {
         registrar_uso(banco, &hash).await?;
     }
     Ok(sessao.jogador_id)
+}
+
+pub(crate) fn suspensa() -> Erro {
+    Erro::recusa(
+        Motivo::ContaSuspensa,
+        "conta_suspensa",
+        "Sua conta está suspensa.",
+    )
 }
 
 /// No máximo uma vez por hora: gravar a cada pedido custaria uma escrita por leitura.

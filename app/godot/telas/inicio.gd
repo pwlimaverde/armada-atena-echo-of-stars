@@ -16,12 +16,14 @@ var _abrindo: bool = false
 @onready var _aviso: Label = $Margem/Coluna/Aviso
 @onready var _conta: Control = $Margem/Coluna/Conta
 @onready var _apelido: LineEdit = $Margem/Coluna/Conta/Apelido
-@onready var _criar: Button = $Margem/Coluna/Conta/Criar
+@onready var _criar: Button = $Margem/Coluna/Conta/Botoes/Criar
+@onready var _ja_joga: Button = $Margem/Coluna/Conta/Botoes/JaJoga
 @onready var _tentar: Button = $Margem/Coluna/Tentar
 @onready var _lutar: Button = $Margem/Coluna/Botoes/Lutar
 @onready var _arena: Button = $Margem/Coluna/Botoes/Arena
 @onready var _frota: Button = $Margem/Coluna/Botoes/Frota
 @onready var _academia: Button = $Margem/Coluna/Botoes/Academia
+@onready var _aparelho: Button = $Margem/Coluna/Botoes/Aparelho
 @onready var _som: Button = $Margem/Coluna/Botoes/Som
 @onready var _claroes: Button = $Margem/Coluna/Botoes/Claroes
 
@@ -35,6 +37,8 @@ func _ready() -> void:
 	_arena.pressed.connect(pediu_tela.emit.bind(Nome.DESAFIO))
 	_frota.pressed.connect(pediu_tela.emit.bind(Nome.FROTA))
 	_academia.pressed.connect(pediu_tela.emit.bind(Nome.ACADEMIA))
+	_aparelho.pressed.connect(pediu_tela.emit.bind(Nome.CODIGO))
+	_ja_joga.pressed.connect(pediu_tela.emit.bind(Nome.CODIGO))
 	_som.pressed.connect(_trocar_som)
 	_claroes.pressed.connect(_trocar_claroes)
 	_escrever_ajustes()
@@ -44,6 +48,9 @@ func _ready() -> void:
 	_mostrar_conta(_servidor.tem_conta())
 	if _servidor.tem_conta():
 		_servidor.ver_jogador()
+	elif _servidor.guarda_conta():
+		# O erro só chega uma vez, ao abrir o jogo, e o jogador pode voltar aqui depois.
+		_avisar(tr("ERRO_CONTA_NAO_LIDA"))
 
 
 ## Se o botão perdeu o foco, a tecla de confirmar ainda abre a luta.
@@ -71,6 +78,7 @@ func _mostrar_conta(tem: bool) -> void:
 	_arena.visible = tem
 	_frota.visible = tem
 	_academia.visible = tem
+	_aparelho.visible = tem
 	_som.visible = tem
 	_claroes.visible = tem
 	_escrever_o_botao()
@@ -120,6 +128,7 @@ func _criar_conta() -> void:
 
 func _ocupar(ocupado: bool) -> void:
 	_criar.disabled = ocupado
+	_ja_joga.disabled = ocupado
 	_apelido.editable = not ocupado
 
 

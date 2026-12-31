@@ -23,7 +23,7 @@ use crate::conteudo::{Capitulo, Conteudo, Licao, Missao};
 use crate::erro::{Erro, Motivo};
 use crate::eu::{Eu, NaveSalva, Troca};
 use crate::formacoes::{self, Montagem, Vaga};
-use crate::limites::{Anonimos, ContasPorDia, PorMinuto, UmaLutaPorSegundo};
+use crate::limites::{Anonimos, ContasPorDia, PorMinuto, TentativasDeCodigo, UmaLutaPorSegundo};
 use crate::luta::{Luta, Recursos, TipoGravado};
 use crate::motor_ativo::MotorAtivo;
 use crate::pecas::{self, Peca};
@@ -31,6 +31,7 @@ use crate::regras::{Premio, Regras};
 use crate::resumo::{CriterioDoTempo, Defletor, Momento};
 use crate::servidor::Opcoes;
 use crate::versao::Versao;
+use crate::vinculo::{self, CodigoDeVinculo};
 use crate::{banco, conta, eu, time};
 
 pub struct ServicoJogo {
@@ -43,6 +44,7 @@ pub struct ServicoJogo {
     uma_luta_por_segundo: UmaLutaPorSegundo,
     anonimos: Anonimos,
     contas_por_dia: ContasPorDia,
+    tentativas_de_codigo: TentativasDeCodigo,
 }
 
 impl ServicoJogo {
@@ -63,6 +65,7 @@ impl ServicoJogo {
             uma_luta_por_segundo: UmaLutaPorSegundo::default(),
             anonimos: Anonimos::default(),
             contas_por_dia: ContasPorDia::default(),
+            tentativas_de_codigo: TentativasDeCodigo::default(),
         }
     }
 
@@ -281,6 +284,58 @@ impl Jogo for ServicoJogo {
         vaga.confirmar();
         Ok(Response::new(v1::CriarContaResposta {
             token: token.texto(),
+        }))
+    }
+
+    async fn criar_codigo(
+        &self,
+        pedido: Request<v1::CriarCodigoPedido>,
+    ) -> Result<Response<v1::CriarCodigoResposta>, Status> {
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
+        let codigo = vinculo::criar(&self.banco, jogador).await?;
+        Ok(Response::new(v1::CriarCodigoResposta {
+            codigo: codigo.texto().to_owned(),
+            validade_em_segundos: vinculo::VALIDADE_EM_SEGUNDOS,
+        }))
+    }
+
+    async fn entrar_com_codigo(
+        &self,
+        pedido: Request<v1::EntrarComCodigoPedido>,
+    ) -> Result<Response<v1::EntrarComCodigoResposta>, Status> {
+        self.conferir_versao(pedido.metadata())?;
+        let endereco = self.endereco(pedido.metadata(), pedido.extensions())?;
+        let agora = Instant::now();
+        if !self.anonimos.ocupar(endereco, agora) {
+            return Err(pedidos_demais().into());
+        }
+        let mensagem = pedido.into_inner();
+        let plataforma = plataforma(mensagem.plataforma())?;
+        let codigo = CodigoDeVinculo::ler(&mensagem.codigo)?;
+
+        if !self.tentativas_de_codigo.ocupar(endereco, agora) {
+            return Err(Erro::recusa(
+                Motivo::PedidosDemais,
+                "tentativas_demais",
+                "Muitos códigos errados. Espere 10 minutos e tente de novo.",
+            )
+            .into());
+        }
+        let token = vinculo::entrar(&self.banco, &codigo, plataforma).await;
+        let errado = matches!(
+            token,
+            Err(Erro::Recusa {
+                motivo: Motivo::CondicaoNaoAtendida,
+                ..
+            })
+        );
+        if !errado {
+            self.tentativas_de_codigo.devolver(endereco, agora);
+        }
+        Ok(Response::new(v1::EntrarComCodigoResposta {
+            token: token?.texto(),
         }))
     }
 

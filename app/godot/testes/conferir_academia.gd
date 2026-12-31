@@ -46,7 +46,7 @@ func _ler_a_historia() -> void:
 ## O servidor recusa, a tela mostra a frase dele, e dá para corrigir.
 func _nome_recusado() -> void:
 	var inicio: TelaDeInicio = _principal.tela()
-	var criar: Button = inicio.get_node("Margem/Coluna/Conta/Criar")
+	var criar: Button = inicio.get_node("Margem/Coluna/Conta/Botoes/Criar")
 	_escrever("!")
 	_exigir(criar.disabled, "dá para pedir duas contas ao mesmo tempo")
 	await _esperar(func() -> bool: return not criar.disabled, "a recusa do nome")
