@@ -4,6 +4,7 @@ Gerado por `roteador relatorio salvar`; não edite.
 
 | Data | Tarefa | Tipo | Situação | Título | Arquivo |
 |---|---|---|---|---|---|
+| 2026-12-31 | T-20261231-0010 | operacao | concluida | Continue | [abrir](2026/12/T-20261231-0010-continue.md) |
 | 2026-12-31 | T-20261231-0009 | operacao | concluida | O .claude precisa ir para o git, pois o desenvolvimento é feito no PC e na vps,… | [abrir](2026/12/T-20261231-0009-o-claude-precisa-ir-para-o-git-pois-o.md) |
 | 2026-12-31 | T-20261231-0008 | funcionalidade | concluida | Pilha definida e documentação inicial | [abrir](2026/12/T-20261231-0008-pilha-definida-e-documentacao-inicial.md) |
 | 2026-12-31 | T-20261231-0007 | funcionalidade | concluida | preciso fazer a configuração do projeto em relação as skills e agentes relacion… | [abrir](2026/12/T-20261231-0007-preciso-fazer-a-configuracao-do-projeto-em-relacao.md) |

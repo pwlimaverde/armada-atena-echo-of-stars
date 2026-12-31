@@ -96,13 +96,13 @@
   },
   "T-20261231-0010": {
    "titulo": "Continue",
-   "estado": "em_andamento",
+   "estado": "concluida",
    "sessao": "e2111cb6-b66f-4b10-9cbf-03c726332a0d",
    "sessoes": [
     "e2111cb6-b66f-4b10-9cbf-03c726332a0d"
    ],
    "especialista": "general-purpose",
-   "atualizada_em": "2026-12-31T02:37:21+00:00"
+   "atualizada_em": "2026-12-31T02:40:24+00:00"
   }
  }
 }

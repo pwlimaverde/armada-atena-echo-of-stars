@@ -2,9 +2,9 @@
  "id": "T-20261231-0010",
  "titulo": "Continue",
  "pedido": "Continue",
- "estado": "em_andamento",
+ "estado": "concluida",
  "criada_em": "2026-12-31T02:37:21+00:00",
- "atualizada_em": "2026-12-31T02:37:21+00:00",
+ "atualizada_em": "2026-12-31T02:40:24+00:00",
  "sessao_origem": "e2111cb6-b66f-4b10-9cbf-03c726332a0d",
  "sessoes": [
   "e2111cb6-b66f-4b10-9cbf-03c726332a0d"
@@ -25,6 +25,13 @@
   {
    "em": "2026-12-31T02:37:21+00:00",
    "evento": "criada"
+  },
+  {
+   "em": "2026-12-31T02:40:24+00:00",
+   "evento": "relatorio_salvo",
+   "de": "em_andamento"
   }
- ]
+ ],
+ "relatorio_pedido_em": "2026-12-31T02:40:19+00:00",
+ "relatorio": ".claude/roteador/relatorios/2026/12/T-20261231-0010-continue.md"
 }
