@@ -1,11 +1,10 @@
-# Liga o HTTPS público. O publicar.sh só junta este arquivo se DOMINIO estiver no .env.
+# Liga o HTTPS público. O publicar.sh só junta este arquivo com HTTPS_PUBLICO=sim no .env.
 # Abre uma porta na internet: só com autorização do dono da máquina.
 services:
   entrada:
-    # Caddy com o módulo do DuckDNS, feito no CI (publicacao/entrada/Dockerfile).
-    image: ${IMAGEM_ENTRADA:?defina IMAGEM_ENTRADA, com o digest}
     environment:
       DOMINIO: ${DOMINIO:?defina DOMINIO}
-      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:?defina DUCKDNS_TOKEN}
-    volumes: ["./caddy-https:/etc/caddy-https:ro"]
-    ports: ["${ENDERECO_PUBLICO:?defina ENDERECO_PUBLICO}:${PORTA_PUBLICA:-8443}:8443"]
+    # Só o certificado do endereço e a chave dele. A chave da autoridade, em ca/, nunca entra aqui.
+    volumes: ["./caddy-https:/etc/caddy-https:ro", "./certificado:/certificado:ro"]
+    # Só IPv4: por IPv6, o Docker esconderia o endereço do jogador, e o limite por endereço valeria para todos juntos.
+    ports: ["${ENDERECO_PUBLICO:?defina ENDERECO_PUBLICO, um IPv4}:${PORTA_PUBLICA:-8443}:8443"]

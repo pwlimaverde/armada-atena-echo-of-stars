@@ -1,27 +1,71 @@
 {
-	# Não usa a porta 80: nada de redirecionar para HTTPS.
-	auto_https disable_redirects
+	# O certificado vem pronto, em arquivo (certificado.sh). O Caddy nunca pede um nem usa a porta 80.
+	auto_https off
 	persist_config off
+	grace_period 10s
+	log default {
+		# Uma falha registraria os cabeçalhos e o caminho, texto que qualquer um escolhe.
+		format filter {
+			wrap json
+			request delete
+		}
+		sampling {
+			interval 1m
+			first 30
+			thereafter 1000
+		}
+	}
 	servers :8080 {
 		# gRPC sem TLS, só para a própria máquina.
 		protocols h1 h2c
+		max_header_size 8KB
+		timeouts {
+			read_header 5s
+			read_body 10s
+			write 30s
+			idle 2m
+		}
 	}
 	servers :8443 {
 		protocols h1 h2
+		max_header_size 8KB
+		timeouts {
+			read_header 5s
+			read_body 10s
+			write 30s
+			idle 2m
+		}
 	}
 }
 
+# Só os métodos do jogo chegam ao servidor. O resto recebe 404 aqui mesmo.
 (jogo) {
-	request_body {
-		max_size 64KB
+	@metodo {
+		method POST
+		path_regexp ^/armada\.v1\.Jogo/[A-Za-z]{1,40}$
+		header Content-Type application/grpc*
 	}
-	reverse_proxy h2c://servidor:8080 {
-		# Cobre os segundos em que o servidor é trocado.
-		lb_try_duration 5s
+	handle @metodo {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy h2c://servidor:8080 {
+			# Cobre os segundos em que o servidor é trocado.
+			lb_try_duration 5s
+		}
+	}
+	handle {
+		respond 404
 	}
 }
 
 http://:8080 {
+	# Só nesta porta, presa à própria máquina: a conferência passa por servidor e banco.
+	handle /saude {
+		reverse_proxy h2c://servidor:8080 {
+			lb_try_duration 5s
+		}
+	}
 	import jogo
 }
 

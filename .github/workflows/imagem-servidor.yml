@@ -6,9 +6,9 @@ on:
   push:
     branches: [develop]
     tags: ["v*"]
-    paths: ["server/**", "rust-toolchain.toml", ".github/workflows/imagem-servidor.yml"]
+    paths: ["server/**", "rust-toolchain.toml", "publicacao/banco/**", ".github/workflows/imagem-servidor.yml"]
   pull_request:
-    paths: ["server/**", "rust-toolchain.toml", ".github/workflows/imagem-servidor.yml"]
+    paths: ["server/**", "rust-toolchain.toml", "publicacao/banco/**", ".github/workflows/imagem-servidor.yml"]
   workflow_dispatch:
 
 permissions:
@@ -91,15 +91,19 @@ jobs:
           ETIQUETA: ${{ env.IMAGEM }}:sha-${{ github.sha }}
         run: |
           docker network create prova
-          docker run --detach --name banco --network prova -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
+          # O usuário da VPS, sem superpoder: as migrações precisam caber no que ele pode.
+          docker run --detach --name banco --network prova -e POSTGRES_USER=armada -e POSTGRES_DB=armada \
+            -e POSTGRES_PASSWORD=prova -e SENHA_API=prova \
+            -v "$PWD/publicacao/banco:/docker-entrypoint-initdb.d:ro" postgres:16
           docker run --detach --name servidor --network prova --publish 127.0.0.1:8080:8080 \
             --read-only --cap-drop ALL --security-opt no-new-privileges \
-            -e DATABASE_URL=postgres://postgres@banco:5432/postgres "$ETIQUETA"
+            -e DATABASE_URL=postgres://armada_api:prova@banco:5432/armada "$ETIQUETA"
           trap 'docker logs servidor' EXIT
           curl --silent --show-error --fail --max-time 5 --retry 30 --retry-delay 1 --retry-all-errors \
             --retry-max-time 60 http://127.0.0.1:8080/saude | tee "$RUNNER_TEMP/saude.json"
           jq -e '.servidor == "ok" and .banco == "ok"' "$RUNNER_TEMP/saude.json"
-          docker exec banco psql -U postgres -c 'SELECT version, description, success FROM _sqlx_migrations ORDER BY version'
+          docker exec banco psql -U armada -c 'SELECT version, description, success FROM _sqlx_migrations ORDER BY version'
+          test "$(docker exec banco psql -U armada -Atc "SELECT rolsuper FROM pg_roles WHERE rolname = 'armada_api'")" = f
           # O processo de verdade não roda como root.
           test "$(docker top servidor -eo pid,uid | awk 'NR == 2 { print $2 }')" = 65532
           # O SIGTERM do Docker encerra o programa sem erro.

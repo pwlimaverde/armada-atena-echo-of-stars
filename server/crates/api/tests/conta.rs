@@ -419,23 +419,44 @@ async fn conta_suspensa_e_recusada_em_todo_metodo_autenticado(banco: PgPool) {
 }
 
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
-async fn token_invalido_repetido_nao_bloqueia_o_endereco(banco: PgPool) {
+async fn token_desconhecido_demais_barra_o_endereco_mas_nao_quem_ja_joga(banco: PgPool) {
     let mut cliente = conectar(&banco, Opcoes::default()).await;
     let token = criar(&mut cliente, "Cometa").await;
-
-    for _ in 0..70 {
-        let status = cliente.ver_eu(com_token(VerEuPedido {}, "abc")).await;
-        conferir_recusa(
-            &status.unwrap_err(),
-            Code::Unauthenticated,
-            "token_invalido",
-        );
+    let ver = |token: &str| com_token(VerEuPedido {}, token);
+    // A conta nova já gastou um pedido anônimo. Quem prova o token devolve o seu.
+    cliente.ver_eu(ver(&token)).await.unwrap();
+    for i in 0..119 {
+        let status = cliente.ver_eu(ver(&format!("{i:064}"))).await.unwrap_err();
+        conferir_recusa(&status, Code::Unauthenticated, "token_invalido");
     }
 
-    cliente
-        .ver_eu(com_token(VerEuPedido {}, &token))
-        .await
-        .unwrap();
+    let status = cliente.ver_eu(ver(&"f".repeat(64))).await.unwrap_err();
+    conferir_recusa(&status, Code::ResourceExhausted, "pedidos_demais");
+    let status = cliente.criar_conta(conta("Quasar")).await.unwrap_err();
+    conferir_recusa(&status, Code::ResourceExhausted, "pedidos_demais");
+    assert_eq!(jogadores(&banco).await, 1);
+
+    cliente.ver_eu(ver(&token)).await.unwrap();
+}
+
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn conta_1001_do_dia_no_servidor_e_recusada_venha_de_onde_vier(banco: PgPool) {
+    let mut cliente = conectar(&banco, Opcoes::default()).await;
+    // As de ontem não contam.
+    sqlx::query!(
+        "INSERT INTO jogador (apelido, criado_em)
+         SELECT 'conta ' || i, CASE WHEN i <= 999 THEN now() ELSE now() - interval '1 day' END
+         FROM generate_series(1, 1500) AS i"
+    )
+    .execute(&banco)
+    .await
+    .unwrap();
+    criar(&mut cliente, "Cometa").await;
+
+    let status = cliente.criar_conta(conta("Quasar")).await.unwrap_err();
+
+    conferir_recusa(&status, Code::ResourceExhausted, "contas_demais");
+    assert_eq!(jogadores(&banco).await, 1501);
 }
 
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]

@@ -6,10 +6,10 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 - Na `develop`: M1 a M6 (motor), S1 a S7 (servidor), DEC5, D2 (imagem) e D3 (publicação). O jogo está no ar na VPS, só em `127.0.0.1`, pelo [roteiro](publicacao.md). A S1 (#10) segue aberta: falta o Paulo subir no PC dele ([como](publicacao.md#no-pc-para-testar)).
 - **P1 (#7):** mesclada (PR #94). A issue segue aberta só até alguém ver a luta em um PC com Windows ([como](../app/README.md)).
+- **R1 (#29):** servidor endurecido e HTTPS com certificado próprio prontos ([roteiro](publicacao.md#https-público-desligado)). Falta ligar a 8443, depois da revisão, e o app aceitar a autoridade.
 - **G1 (#17):** mesclada (PR #98). O Android fica para a A1.
 - **G2 (#18):** mesclada (PR #102). Os 8 tipos de evento têm desenho próprio, conferido pelo CI. Falta medir a RQ01 em um celular real (P2 e A1).
 - Em andamento: **G3 (#19)**, na branch `feature/19-g3-camera-velocidade-pular`: câmera que enquadra as naves vivas, nomes sem sobreposição, pausa, velocidade e pular. O critério, acompanhar uma luta de Ouro, é o Paulo quem confere.
-- **HTTPS (DEC2, #60):** decidido, com a porta 8443 autorizada; falta implementar na R1 ([plano](publicacao.md#https-público-desligado)). Até lá, o app não alcança o servidor de fora.
 
 ## Pedido do Paulo em vigor
 

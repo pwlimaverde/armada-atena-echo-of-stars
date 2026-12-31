@@ -18,12 +18,12 @@ use uuid::Uuid;
 
 use crate::arena::{self, Forca, Pedido, Tipo};
 use crate::campanha::{self, PedidoDeLicao, PedidoDeMissao, Progresso};
-use crate::conta::{Apelido, Plataforma};
+use crate::conta::{Apelido, HashDoToken, Plataforma};
 use crate::conteudo::{Capitulo, Conteudo, Licao, Missao};
 use crate::erro::{Erro, Motivo};
 use crate::eu::{Eu, NaveSalva, Troca};
 use crate::formacoes::{self, Montagem, Vaga};
-use crate::limites::{ContasPorDia, FalhasDeToken, PorMinuto, UmaLutaPorSegundo};
+use crate::limites::{Anonimos, ContasPorDia, PorMinuto, UmaLutaPorSegundo};
 use crate::luta::{Luta, Recursos, TipoGravado};
 use crate::motor_ativo::MotorAtivo;
 use crate::pecas::{self, Peca};
@@ -40,7 +40,7 @@ pub struct ServicoJogo {
     opcoes: Opcoes,
     por_minuto: PorMinuto,
     uma_luta_por_segundo: UmaLutaPorSegundo,
-    falhas_de_token: FalhasDeToken,
+    anonimos: Anonimos,
     contas_por_dia: ContasPorDia,
 }
 
@@ -60,7 +60,7 @@ impl ServicoJogo {
             opcoes,
             por_minuto: PorMinuto::default(),
             uma_luta_por_segundo: UmaLutaPorSegundo::default(),
-            falhas_de_token: FalhasDeToken::default(),
+            anonimos: Anonimos::default(),
             contas_por_dia: ContasPorDia::default(),
         }
     }
@@ -95,34 +95,65 @@ impl ServicoJogo {
         self.conferir_versao(metadados)?;
         let token =
             texto(metadados, "authorization").and_then(|valor| valor.strip_prefix("Bearer "));
-        let jogador = conta::autenticar(&self.banco, token)
-            .await
-            .inspect_err(|erro| self.contar_falha(erro, metadados, extensoes))?;
-        if !self.por_minuto.permitir(jogador, Instant::now()) {
-            return Err(Erro::recusa(
-                Motivo::PedidosDemais,
-                "pedidos_demais",
-                "Você fez pedidos demais. Espere um minuto.",
-            ));
+        let hash = conta::hash_do_token(token);
+        if let Some(hash) = hash
+            && let Some(jogador) = self.anonimos.dono(&hash)
+        {
+            // Antes do banco, para um token que vale também não o ocupar sem limite.
+            self.conferir_minuto(jogador)?;
+            let jogador = conta::autenticar(&self.banco, Some(hash)).await;
+            if matches!(jogador, Err(Erro::Recusa { .. })) {
+                self.anonimos.esquecer(&hash);
+            }
+            return jogador;
         }
+        let endereco = self.endereco(metadados, extensoes)?;
+        let jogador = self.autenticar_anonimo(hash, endereco).await?;
+        self.conferir_minuto(jogador)?;
         Ok(jogador)
     }
 
-    fn contar_falha(&self, erro: &Erro, metadados: &MetadataMap, extensoes: &Extensions) {
-        let token_invalido = matches!(
-            erro,
-            Erro::Recusa {
+    fn conferir_minuto(&self, jogador: Uuid) -> Result<(), Erro> {
+        if self.por_minuto.permitir(jogador, Instant::now()) {
+            Ok(())
+        } else {
+            Err(pedidos_demais())
+        }
+    }
+
+    /// O token ainda não provou nada: o pedido conta no limite do endereço, e só
+    /// então o banco é consultado.
+    async fn autenticar_anonimo(
+        &self,
+        hash: Option<HashDoToken>,
+        endereco: IpAddr,
+    ) -> Result<Uuid, Erro> {
+        let agora = Instant::now();
+        if !self.anonimos.ocupar(endereco, agora) {
+            return Err(pedidos_demais());
+        }
+        let jogador = conta::autenticar(&self.banco, hash).await;
+        match &jogador {
+            Ok(jogador) => {
+                self.anonimos.devolver(endereco, agora);
+                if let Some(hash) = hash {
+                    self.anonimos.lembrar(hash, *jogador);
+                }
+            }
+            Err(Erro::Recusa {
                 motivo: Motivo::TokenInvalido,
                 ..
+            }) => {
+                if self.anonimos.falhou(endereco, agora) {
+                    // O endereço é dado pessoal: fica fora do registro.
+                    tracing::warn!("30 tokens inválidos em um minuto, do mesmo endereço");
+                }
             }
-        );
-        if token_invalido
-            && let Ok(endereco) = self.endereco(metadados, extensoes)
-            && self.falhas_de_token.avisar(endereco, Instant::now())
-        {
-            // O endereço é dado pessoal: fica fora do registro.
-            tracing::warn!("30 tokens inválidos em um minuto, do mesmo endereço");
+            // Conta suspensa segue contando no endereço.
+            Err(Erro::Recusa { .. }) => {}
+            Err(_) => self.anonimos.devolver(endereco, agora),
         }
+        jogador
     }
 
     fn endereco(&self, metadados: &MetadataMap, extensoes: &Extensions) -> Result<IpAddr, Erro> {
@@ -184,6 +215,14 @@ impl ServicoJogo {
     }
 }
 
+fn pedidos_demais() -> Erro {
+    Erro::recusa(
+        Motivo::PedidosDemais,
+        "pedidos_demais",
+        "Você fez pedidos demais. Espere um minuto.",
+    )
+}
+
 fn texto<'a>(metadados: &'a MetadataMap, nome: &str) -> Option<&'a str> {
     metadados.get(nome)?.to_str().ok()
 }
@@ -196,6 +235,9 @@ impl Jogo for ServicoJogo {
     ) -> Result<Response<v1::CriarContaResposta>, Status> {
         self.conferir_versao(pedido.metadata())?;
         let endereco = self.endereco(pedido.metadata(), pedido.extensions())?;
+        if !self.anonimos.ocupar(endereco, Instant::now()) {
+            return Err(pedidos_demais().into());
+        }
         let mensagem = pedido.into_inner();
         let plataforma = plataforma(mensagem.plataforma())?;
         let apelido = Apelido::ler(&mensagem.apelido)?;

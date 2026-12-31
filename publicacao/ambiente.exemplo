@@ -1,13 +1,18 @@
 # Modelo do .env, que fica só na máquina, com permissão 600. O "publicar.sh iniciar" o cria.
 # Letras e números, sem símbolos: a senha entra em um endereço de conexão.
+# Do administrador do banco, que só o publicar.sh usa:
 SENHA_BANCO=
+# Do servidor do jogo, sem superpoder:
+SENHA_API=
 # Porta em 127.0.0.1.
 PORTA_LOCAL=8480
 VERSAO_MINIMA=0.1.0
+# Com menos espaço livre que isto, o publicar.sh avisa e não copia o banco nem publica.
+DISCO_MINIMO_GB=15
 
-# HTTPS público: só depois de autorizado. Com DOMINIO preenchido, o publicar.sh o liga.
+# HTTPS público: só depois de autorizado. "sim" abre a porta. Preencher o resto não abre nada.
+HTTPS_PUBLICO=nao
 DOMINIO=
-DUCKDNS_TOKEN=
+# O IPv4 público da máquina.
 ENDERECO_PUBLICO=
 PORTA_PUBLICA=8443
-IMAGEM_ENTRADA=

@@ -1,6 +1,6 @@
 //! Limites contra excesso de pedidos e de contas, da parte 18 da especificação.
 //!
-//! Ficam na memória: há um servidor só, e assim o endereço do jogador nunca vai
+//! Quase todos ficam na memória: há um servidor só, e assim o endereço do jogador nunca vai
 //! para o banco. Reiniciar o servidor zera a contagem.
 
 use std::collections::{HashMap, VecDeque};
@@ -11,9 +11,25 @@ use std::time::{Duration, Instant};
 
 use uuid::Uuid;
 
+use crate::conta::HashDoToken;
+
 const PEDIDOS_POR_MINUTO: usize = 60;
-const FALHAS_PARA_AVISAR: usize = 30;
+const FALHAS_PARA_AVISAR: u32 = 30;
 const CONTAS_POR_DIA: u32 = 5;
+/// De quem não provou ter conta: token desconhecido e conta nova.
+const ANONIMOS_POR_MINUTO: u32 = 120;
+/// Tetos de memória contra quem tem muitos endereços ou contas.
+const ENDERECOS_NA_MEMORIA: usize = 50_000;
+const TOKENS_NA_MEMORIA: usize = 20_000;
+
+// Estes três são contados no banco, por quem os usa. Protegem o disco, e não o
+// equilíbrio do jogo: ninguém que joga chega perto.
+pub(crate) const CONTAS_POR_DIA_NO_SERVIDOR: i64 = 1000;
+/// Por conta, somados treinos, lições e missões.
+pub(crate) const LUTAS_SEM_PREMIO_POR_DIA: i32 = 500;
+/// Por conta. Mais que as lutas que cabem em um minuto e meio.
+pub(crate) const LUTAS_SEM_PREMIO_GUARDADAS: i64 = 100;
+
 const ENTRE_LUTAS: Duration = Duration::from_secs(1);
 const MINUTO: Duration = Duration::from_secs(60);
 
@@ -148,22 +164,92 @@ impl Drop for Vez<'_> {
     }
 }
 
-/// Tokens inválidos por endereço. Só avisa: não bloqueia ninguém.
+/// Pedidos de quem não provou ter conta, por endereço, a cada minuto. Barra antes
+/// de tocar no banco.
 #[derive(Default)]
-pub struct FalhasDeToken(Mutex<UltimoMinuto<IpAddr>>);
+pub struct Anonimos(Mutex<Minuto>);
 
-impl FalhasDeToken {
-    /// Diz se é hora de avisar: a cada 30 falhas do endereço em um minuto. A
-    /// contagem recomeça depois, para uma enxurrada não encher o registro.
-    pub fn avisar(&self, endereco: IpAddr, agora: Instant) -> bool {
-        let mut falhas = travar(&self.0);
-        let do_endereco = falhas.da_chave(agrupar(endereco), agora);
-        do_endereco.push_back(agora);
-        let avisar = do_endereco.len() >= FALHAS_PARA_AVISAR;
-        if avisar {
-            do_endereco.clear();
+#[derive(Default)]
+struct Minuto {
+    desde: Option<Instant>,
+    por_endereco: HashMap<IpAddr, Contagem>,
+    /// Tokens que já valeram, e de quem são. Redes de celular dividem um endereço: quem já joga não
+    /// pode ser barrado por causa de um vizinho.
+    conhecidos: HashMap<HashDoToken, Uuid>,
+}
+
+#[derive(Default)]
+struct Contagem {
+    pedidos: u32,
+    falhas: u32,
+}
+
+impl Minuto {
+    fn do_endereco(&mut self, endereco: IpAddr, agora: Instant) -> Option<&mut Contagem> {
+        let recente = |desde: Instant| agora.saturating_duration_since(desde) < MINUTO;
+        if !self.desde.is_some_and(recente) {
+            self.desde = Some(agora);
+            // Uma memória nova: a de um ataque não fica ocupada depois dele.
+            self.por_endereco = HashMap::new();
         }
-        avisar
+        let endereco = agrupar(endereco);
+        if self.por_endereco.len() >= ENDERECOS_NA_MEMORIA
+            && !self.por_endereco.contains_key(&endereco)
+        {
+            return None;
+        }
+        Some(self.por_endereco.entry(endereco).or_default())
+    }
+}
+
+impl Anonimos {
+    /// Conta o pedido antes de atender, para os simultâneos não passarem do limite.
+    /// Com a memória cheia, deixa passar: barrar todos seria pior.
+    pub fn ocupar(&self, endereco: IpAddr, agora: Instant) -> bool {
+        let mut minuto = travar(&self.0);
+        let Some(contagem) = minuto.do_endereco(endereco, agora) else {
+            return true;
+        };
+        if contagem.pedidos >= ANONIMOS_POR_MINUTO {
+            return false;
+        }
+        contagem.pedidos += 1;
+        true
+    }
+
+    /// O pedido não era de um anônimo, ou o servidor é que falhou: não conta.
+    pub fn devolver(&self, endereco: IpAddr, agora: Instant) {
+        if let Some(contagem) = travar(&self.0).do_endereco(endereco, agora) {
+            contagem.pedidos = contagem.pedidos.saturating_sub(1);
+        }
+    }
+
+    /// Token inválido. Diz se é hora de avisar: a cada 30 do endereço em um minuto.
+    pub fn falhou(&self, endereco: IpAddr, agora: Instant) -> bool {
+        let mut minuto = travar(&self.0);
+        let Some(contagem) = minuto.do_endereco(endereco, agora) else {
+            return false;
+        };
+        contagem.falhas += 1;
+        contagem.falhas.is_multiple_of(FALHAS_PARA_AVISAR)
+    }
+
+    /// De quem é o token, se ele já valeu. Só escolhe o limite: quem autentica é o banco.
+    pub fn dono(&self, token: &HashDoToken) -> Option<Uuid> {
+        travar(&self.0).conhecidos.get(token).copied()
+    }
+
+    pub fn lembrar(&self, token: HashDoToken, jogador: Uuid) {
+        let conhecidos = &mut travar(&self.0).conhecidos;
+        if conhecidos.len() >= TOKENS_NA_MEMORIA {
+            conhecidos.clear();
+        }
+        conhecidos.insert(token, jogador);
+    }
+
+    /// O token deixou de valer, ou a conta foi suspensa.
+    pub fn esquecer(&self, token: &HashDoToken) {
+        travar(&self.0).conhecidos.remove(token);
     }
 }
 
@@ -224,6 +310,9 @@ impl Drop for Reserva<'_> {
             && let Some(usadas) = contas.por_endereco.get_mut(&self.endereco)
         {
             *usadas = usadas.saturating_sub(1);
+            if *usadas == 0 {
+                contas.por_endereco.remove(&self.endereco);
+            }
         }
     }
 }
@@ -332,26 +421,56 @@ mod testes {
 
     #[test]
     fn aviso_sai_na_falha_30_do_endereco_no_mesmo_minuto() {
-        let falhas = FalhasDeToken::default();
+        let anonimos = Anonimos::default();
         let inicio = Instant::now();
         let (um, outro) = ([192, 0, 2, 1].into(), [192, 0, 2, 2].into());
         for _ in 0..29 {
-            assert!(!falhas.avisar(um, inicio));
+            assert!(!anonimos.falhou(um, inicio));
         }
 
-        assert!(!falhas.avisar(outro, inicio));
-        assert!(falhas.avisar(um, inicio));
-        assert!(!falhas.avisar(um, inicio), "um aviso a cada 30 falhas");
+        assert!(!anonimos.falhou(outro, inicio));
+        assert!(anonimos.falhou(um, inicio));
+        assert!(!anonimos.falhou(um, inicio), "um aviso a cada 30 falhas");
     }
 
     #[test]
     fn falhas_espalhadas_por_mais_de_um_minuto_nao_avisam() {
-        let falhas = FalhasDeToken::default();
+        let anonimos = Anonimos::default();
         let inicio = Instant::now();
         for i in 0..60 {
             let agora = inicio + Duration::from_secs(i * 3);
-            assert!(!falhas.avisar([192, 0, 2, 1].into(), agora));
+            assert!(!anonimos.falhou([192, 0, 2, 1].into(), agora));
         }
+    }
+
+    #[test]
+    fn anonimo_121_do_endereco_e_barrado_ate_o_minuto_seguinte() {
+        let anonimos = Anonimos::default();
+        let inicio = Instant::now();
+        let (um, outro) = ([192, 0, 2, 1].into(), [192, 0, 2, 2].into());
+        for _ in 0..120 {
+            assert!(anonimos.ocupar(um, inicio));
+        }
+
+        assert!(!anonimos.ocupar(um, inicio));
+        assert!(anonimos.ocupar(outro, inicio));
+        anonimos.devolver(um, inicio);
+        assert!(anonimos.ocupar(um, inicio), "a vaga devolvida vale");
+        assert!(!anonimos.ocupar(um, inicio));
+        assert!(anonimos.ocupar(um, inicio + MINUTO));
+    }
+
+    #[test]
+    fn enxurrada_de_enderecos_nao_cresce_a_memoria_sem_fim() {
+        let anonimos = Anonimos::default();
+        let inicio = Instant::now();
+        for i in 0..60_000 {
+            assert!(anonimos.ocupar(std::net::Ipv4Addr::from_bits(i).into(), inicio));
+        }
+
+        assert_eq!(travar(&anonimos.0).por_endereco.len(), ENDERECOS_NA_MEMORIA);
+        anonimos.ocupar([192, 0, 2, 1].into(), inicio + MINUTO);
+        assert_eq!(travar(&anonimos.0).por_endereco.len(), 1);
     }
 
     fn criar(contas: &ContasPorDia, endereco: &str, dia: i32) -> bool {
@@ -379,6 +498,7 @@ mod testes {
         for _ in 0..6 {
             assert!(contas.reservar("192.0.2.1".parse().unwrap(), 10).is_some());
         }
+        assert!(travar(&contas.0).por_endereco.is_empty());
     }
 
     #[test]

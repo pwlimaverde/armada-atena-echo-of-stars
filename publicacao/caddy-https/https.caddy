@@ -1,7 +1,5 @@
 {$DOMINIO}:8443 {
-	tls {
-		# Certificado por DNS: não usa as portas 80 e 443.
-		dns duckdns {env.DUCKDNS_TOKEN}
-	}
+	# Certificado e chave no mesmo arquivo: a troca é uma só, e nunca fica pela metade.
+	tls /certificado/folha.pem /certificado/folha.pem
 	import jogo
 }
