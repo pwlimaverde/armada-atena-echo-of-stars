@@ -13,6 +13,10 @@ pub enum Escolha {
         licao: i32,
         opcao: i32,
     },
+    /// O número é o do contrato. O servidor usa a formação ativa do rank do capítulo.
+    Missao {
+        missao: i32,
+    },
     /// Duas formações do jogador, do mesmo rank: a que ele comanda e a do outro lado.
     Provas {
         rank: i32,

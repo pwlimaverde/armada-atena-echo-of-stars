@@ -121,8 +121,8 @@ func _ao_receber_luta(leitor_novo: LeitorDaLuta) -> void:
 		return
 	_esperando = false
 	_avisar("")
-	# O rival da lição já foi mostrado, e a primeira luta não espera.
-	if leitor_novo.licao() > 0:
+	# O rival da lição e o da missão já foram mostrados, e a primeira luta não espera.
+	if leitor_novo.licao() > 0 or leitor_novo.missao() > 0:
 		_comecar(leitor_novo)
 		return
 	_rival.text = leitor_novo.apelido_do_rival()

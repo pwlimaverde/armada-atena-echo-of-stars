@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://telas/campanha.gd" id="1"]
+
+[node name="Campanha" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Margem" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"MargemDaTela"
+
+[node name="Coluna" type="VBoxContainer" parent="Margem"]
+layout_mode = 2
+
+[node name="Rolagem" type="ScrollContainer" parent="Margem/Coluna"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Conteudo" type="VBoxContainer" parent="Margem/Coluna/Rolagem"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+
+[node name="Titulo" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+layout_mode = 2
+theme_type_variation = &"Titulo"
+text = "CAMPANHA_TITULO"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Sobre" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+layout_mode = 2
+text = "CAMPANHA_SOBRE"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Aviso" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Aviso"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Missoes" type="VBoxContainer" parent="Margem/Coluna/Rolagem/Conteudo"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Tentar" type="Button" parent="Margem/Coluna"]
+visible = false
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "BATALHA_TENTAR_DE_NOVO"
+
+[node name="Voltar" type="Button" parent="Margem/Coluna"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "BOTAO_VOLTAR"

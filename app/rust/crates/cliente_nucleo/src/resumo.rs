@@ -20,6 +20,8 @@ pub struct Resumo {
     fim: Option<Fim>,
     xp: i32,
     moedas: i32,
+    /// Desta luta, de 1 a 3. Zero fora da campanha e sem vitória.
+    pub estrelas: i32,
     /// Lutas com prêmio que restam hoje.
     pub lutas_restantes: Option<i32>,
 }
@@ -142,6 +144,7 @@ impl Resumo {
             fim,
             xp,
             moedas,
+            estrelas: luta.estrelas,
             lutas_restantes: luta.eu.as_ref().map(|eu| eu.lutas_restantes),
         }
     }

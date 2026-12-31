@@ -10,6 +10,7 @@ use tonic::{Request, Response, Status};
 use uuid::Uuid;
 
 use crate::academia::Academia;
+use crate::campanha::Campanha;
 use crate::conta::Token;
 use crate::erro::Erro;
 use crate::evolucao::Mudanca;
@@ -181,6 +182,19 @@ impl Conexao {
         Academia::nova(campanha).ok_or_else(|| Erro::RespostaInvalida("sem lições".to_owned()))
     }
 
+    /// Só para as telas da campanha: com a última missão aberta, a primeira chamada copia a
+    /// frota do jogador para o Eco. Repetir não muda mais nada.
+    pub async fn ver_campanha(&self) -> Result<Campanha, Erro> {
+        let campanha = self
+            .repetir(|| {
+                let mut cliente = self.cliente.clone();
+                let pedido = self.montar(v1::VerCampanhaPedido { so_academia: false });
+                async move { cliente.ver_campanha(pedido).await }
+            })
+            .await?;
+        Campanha::nova(campanha).ok_or_else(|| Erro::RespostaInvalida("sem missões".to_owned()))
+    }
+
     /// Grava por cima do que está na vaga. Repetir não muda nada.
     pub async fn salvar_formacao(&self, vaga: Vaga, formacao: &Formacao) -> Result<Jogador, Erro> {
         let naves = formacao.naves.iter().map(|nave| v1::NaveMontada {
@@ -293,6 +307,17 @@ impl Conexao {
                         opcao,
                     });
                     async move { cliente.lutar_licao(pedido).await }
+                })
+                .await?
+            }
+            Escolha::Missao { missao } => {
+                self.repetir(|| {
+                    let mut cliente = self.cliente.clone();
+                    let pedido = self.montar(v1::LutarMissaoPedido {
+                        chave: pedido.chave.to_string(),
+                        missao,
+                    });
+                    async move { cliente.lutar_missao(pedido).await }
                 })
                 .await?
             }

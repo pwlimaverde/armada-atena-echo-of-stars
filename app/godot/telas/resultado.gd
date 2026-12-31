@@ -2,7 +2,7 @@ class_name TelaDeResultado
 extends Tela
 ## O resultado da última luta: a frase do momento decisivo, o prêmio, a frota do rival e os
 ## números. Tudo vem pronto do `LeitorDaLuta`. Na Academia, a explicação da lição toma o
-## lugar da frase.
+## lugar da frase. Na campanha, aparecem as estrelas da luta e o Farol que acendeu.
 
 var _na_arena: bool = false
 var _leitor: LeitorDaLuta
@@ -35,6 +35,8 @@ func _ready() -> void:
 	_mostrar(_leitor)
 	if _leitor.licao() > 0:
 		_mostrar_licao(_leitor.licao(), _leitor.resultado() == &"vitoria")
+	elif _leitor.missao() > 0:
+		_mostrar_missao(_leitor.resultado() == &"vitoria")
 	elif _leitor.das_provas():
 		_mostrar_provas()
 
@@ -95,6 +97,30 @@ func _mostrar_provas() -> void:
 	_mostrar_botao("PROVAS_TROCAR", func() -> void:
 		_servidor.trocar_lados()
 		pediu_troca.emit(Nome.BATALHA))
+
+
+## Vencida, a campanha mostra o que abriu: buscá-la aqui copiaria a frota para o Eco antes da
+## chegada. Perdida, tentar de novo não custa nada.
+func _mostrar_missao(venceu: bool) -> void:
+	if not venceu:
+		_mostrar_botao("BATALHA_TENTAR_DE_NOVO", _repetir_missao)
+		return
+	var campanha: CampanhaDoJogador = _servidor.campanha()
+	var linhas: PackedStringArray = [tr("MISSAO_ESTRELAS") % _leitor.estrelas()]
+	# A campanha guardada ainda é a de antes da luta.
+	var farol: String = campanha.farol_que_acendeu()
+	if campanha.estrelas() == 0 and not farol.is_empty():
+		linhas.append(farol)
+	_escrever(_restam, "\n".join(linhas))
+	_voltar.hide()
+	_mostrar_botao("RESULTADO_CAMPANHA", pediu_voltar.emit)
+	# A vitória pode ter aberto um nível, e com ele a frota de outro rank.
+	_servidor.ver_jogador()
+
+
+func _repetir_missao() -> void:
+	_servidor.escolher_missao()
+	pediu_troca.emit(Nome.BATALHA)
 
 
 func _mostrar_licao(licao: int, venceu: bool) -> void:
