@@ -175,4 +175,4 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Paulo decidiu que os registros do roteador são de cada máquina. Em `.claude/roteador/`, vão para o Git só a configuração e as regras |
 | 31/12/2026 | Paulo definiu a ordem: motor, servidor, Docker na VPS, piloto Windows compatível com a Steam, ajustes e APK Android. As tarefas S e G deixam de esperar a P3. Antecipar só a P2 é recomendação sem resposta |
 | 31/12/2026 | Paulo decidiu que o Rust não é compilado no PC nem na VPS, só no GitHub Actions, e que o trabalho é organizado em issues e PRs, igual em qualquer máquina |
-| 31/12/2026 | Por delegação do Paulo (DEC5), a referência viva do motor fica em server/crates/motor/referencia/, com todos os números exportados para constantes.json; doc_dev/ guarda a original |
+| 31/12/2026 | Por delegação do Paulo (DEC5), a referência viva do motor fica em server/crates/motor/referencia/, com os números do jogo exportados para constantes.json; dimensões do mapa e folga 1e-9 são constantes técnicas, no código; doc_dev/ guarda a original |

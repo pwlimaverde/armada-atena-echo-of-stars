@@ -20,7 +20,7 @@ Como cada volta leva minutos, o teste precisa mostrar no log tudo o que o diagn�
 Para olhar um caso no JavaScript, gere os casos localmente com Bash (o `>` do Windows PowerShell 5 grava em UTF-16). `casos.jsonl` tem cerca de 70 MB e já está no `.gitignore`:
 
 ```sh
-node doc_dev/planejamento_inicial/referencia/gerar_casos_de_teste.js 5000 > casos.jsonl
+node server/crates/motor/referencia/gerar_casos_de_teste.js 5000 > casos.jsonl
 ```
 
 Compare `win`, `how`, `t` e cada item de `ev`, como número e sem margem. Os casos 0 a 5 são escritos à mão e cobrem as regras raras: comece por eles.
@@ -39,7 +39,7 @@ Compare `win`, `how`, `t` e cada item de `ev`, como número e sem margem. Os cas
    | Dano fora de ordem | Tiros simultâneos e vizinhos da bomba |
    | Defesa ou módulo | Módulo repetido vale metade, do maior para o menor nível |
 
-3. Compare o estado dos dois motores nesse passo: o do Rust sai no log do CI, e o do JavaScript roda local. Para isso, copie o JavaScript para uma pasta temporária: `doc_dev/` não se edita.
+3. Compare o estado dos dois motores nesse passo: o do Rust sai no log do CI, e o do JavaScript roda local. Para isso, copie o JavaScript para uma pasta temporária: não mexa na referência versionada só para depurar.
 4. Corrija o Rust. Nunca o caso, nunca com tolerância.
 
 ## Conferir os arquivos copiados
