@@ -187,7 +187,8 @@ pub async fn ativar(banco: &PgPool, k: &Constantes, jogador: Uuid, vaga: Vaga) -
     Ok(())
 }
 
-/// O time com que o jogador luta no rank do nível dele, com os níveis de agora.
+/// O time com que o jogador luta no rank deste nível, com as peças de agora. Na
+/// campanha, o nível vem de [`no_rank`].
 /// Recusa a formação incompleta.
 pub(crate) async fn time_ativo(
     transacao: &mut PgTransaction<'_>,
@@ -287,7 +288,12 @@ async fn nivel_da_formacao(
             "Você ainda não chegou neste rank.",
         ));
     }
-    Ok(nivel.min(rank * 3 + 3))
+    Ok(no_rank(nivel, rank))
+}
+
+/// O nível cujos limites valem no rank: o do jogador, até o último do rank.
+pub(crate) fn no_rank(nivel: u8, rank: u8) -> u8 {
+    nivel.min(rank * 3 + 3)
 }
 
 pub(crate) fn limites(k: &Constantes, nivel: u8) -> Result<&Nivel, ErroMontagem> {

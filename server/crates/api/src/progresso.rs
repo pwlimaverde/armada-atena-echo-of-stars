@@ -1,4 +1,4 @@
-//! O que a luta com prêmio muda no jogador: experiência, moedas e pontuação.
+//! O que a luta que paga muda no jogador: experiência, moedas e pontuação.
 
 use motor::Constantes;
 use motor::batalha::Vencedor;
@@ -12,15 +12,43 @@ use crate::regras::{Pontuacao, Premio};
 
 const ULTIMO_NIVEL: u8 = 9;
 
+pub(crate) struct NivelEPontos {
+    pub nivel: u8,
+    pub pontos: i32,
+}
+
+pub(crate) async fn nivel_e_pontos(
+    transacao: &mut PgTransaction<'_>,
+    jogador: Uuid,
+) -> Result<NivelEPontos, Erro> {
+    let linha = sqlx::query!(
+        r#"SELECT nivel_por_xp(xp) AS "nivel!", pontos FROM jogador WHERE id = $1"#,
+        jogador
+    )
+    .fetch_one(&mut **transacao)
+    .await?;
+    Ok(NivelEPontos {
+        nivel: u8::try_from(linha.nivel).map_err(|erro| Erro::Interno(erro.to_string()))?,
+        pontos: linha.pontos,
+    })
+}
+
+pub(crate) struct Pagamento {
+    pub premio: Premio,
+    /// Pontuação depois da luta. Subir de nível a devolve à inicial.
+    pub pontos: i32,
+    /// Como em [`Saldo::receber`].
+    pub motivo: &'static str,
+    pub referencia: String,
+}
+
 /// Paga na transação de quem chama, com a linha do jogador já travada.
 pub(crate) async fn premiar(
     transacao: &mut PgTransaction<'_>,
     k: &Constantes,
     regras: &Pontuacao,
     saldo: Saldo,
-    premio: Premio,
-    pontos: i32,
-    batalha: Uuid,
+    pagamento: Pagamento,
 ) -> Result<(), Erro> {
     let jogador = saldo.jogador();
     let antes = sqlx::query_scalar!(
@@ -32,7 +60,7 @@ pub(crate) async fn premiar(
     let nivel = sqlx::query_scalar!(
         r#"UPDATE jogador SET xp = xp + $2 WHERE id = $1 RETURNING nivel_por_xp(xp) AS "nivel!""#,
         jogador,
-        i32::from(premio.xp)
+        i32::from(pagamento.premio.xp)
     )
     .fetch_one(&mut **transacao)
     .await?;
@@ -40,7 +68,11 @@ pub(crate) async fn premiar(
     sqlx::query!(
         "UPDATE jogador SET pontos = $2 WHERE id = $1",
         jogador,
-        if subiu { regras.inicial } else { pontos }
+        if subiu {
+            regras.inicial
+        } else {
+            pagamento.pontos
+        }
     )
     .execute(&mut **transacao)
     .await?;
@@ -51,9 +83,9 @@ pub(crate) async fn premiar(
     saldo
         .receber(
             transacao,
-            premio.moedas.into(),
-            "batalha",
-            &batalha.to_string(),
+            pagamento.premio.moedas.into(),
+            pagamento.motivo,
+            &pagamento.referencia,
         )
         .await
 }

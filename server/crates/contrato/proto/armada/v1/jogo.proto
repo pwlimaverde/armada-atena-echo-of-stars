@@ -28,6 +28,14 @@ service Jogo {
   // Escolhe o rival, calcula, paga e devolve a luta já decidida. Repetir a chave
   // devolve a mesma luta, sem pagar de novo.
   rpc Lutar(LutarPedido) returns (Luta);
+  // Academia e campanha: textos, prêmios, o que já foi feito e a frota inimiga
+  // do que está aberto. Na chegada à missão 18, copia a frota do jogador.
+  rpc VerCampanha(VerCampanhaPedido) returns (Campanha);
+  // Paga na primeira vitória. Errar não custa nada. A chave é como em Lutar.
+  rpc LutarLicao(LutarLicaoPedido) returns (Luta);
+  // Usa a formação ativa do rank do capítulo e paga na primeira vitória. A chave
+  // é como em Lutar.
+  rpc LutarMissao(LutarMissaoPedido) returns (Luta);
 }
 
 enum Plataforma {
@@ -139,6 +147,9 @@ enum TipoDeLuta {
   TIPO_DE_LUTA_PREMIO = 1;
   // Contra o computador, sem limite e sem prêmio.
   TIPO_DE_LUTA_TREINO = 2;
+  // Só na resposta: lição e missão têm métodos próprios.
+  TIPO_DE_LUTA_LICAO = 3;
+  TIPO_DE_LUTA_MISSAO = 4;
 }
 
 enum ForcaDoTreino {
@@ -156,8 +167,8 @@ message LutarPedido {
   ForcaDoTreino forca = 3;
 }
 
-// A única mensagem com a formação do rival. Só existe depois de a luta estar
-// decidida e paga.
+// A única mensagem com a formação do rival da Arena. Só existe depois de a luta
+// estar decidida e paga.
 message Luta {
   string id = 1;
   // Versão do motor que calculou.
@@ -175,6 +186,9 @@ message Luta {
   Ganho ganhou = 11;
   // O jogador agora. Ao repetir a chave, já conta o que veio depois.
   Placar eu = 12;
+  // Desta luta, de 1 a 3. Zero fora da campanha e sem vitória. A melhor marca
+  // está em Missao.
+  int32 estrelas = 13;
 }
 
 message Rival {
@@ -186,7 +200,7 @@ message Rival {
   string tema = 6;
 }
 
-// Por que este rival. O texto fica no jogo.
+// Por que este rival, na Arena e no treino. O texto fica no jogo.
 enum MotivoDoRival {
   MOTIVO_DO_RIVAL_NAO_INFORMADO = 0;
   MOTIVO_DO_RIVAL_PARECIDO = 1;
@@ -271,4 +285,84 @@ message Placar {
   int32 xp = 2;
   int32 moedas = 3;
   int32 lutas_restantes = 4;
+}
+
+message VerCampanhaPedido {}
+
+message Campanha {
+  // A história, em frases.
+  repeated string prologo = 1;
+  // Nomes dos 9 Faróis, na ordem.
+  repeated string farois = 2;
+  repeated Licao licoes = 3;
+  repeated Capitulo capitulos = 4;
+  repeated Missao missoes = 5;
+}
+
+message Licao {
+  int32 numero = 1;
+  string titulo = 2;
+  // A pergunta.
+  string situacao = 3;
+  // Para mostrar depois da resposta certa.
+  string explicacao = 4;
+  // Só na primeira vitória.
+  Ganho premio = 5;
+  bool aberta = 6;
+  bool feita = 7;
+  // A primeira é a certa: embaralhe ao mostrar.
+  repeated OpcaoDaLicao opcoes = 8;
+  // Vazio enquanto a lição está fechada, como a frota das opções.
+  repeated PecaDaLuta rival = 9;
+}
+
+message OpcaoDaLicao {
+  // Para LutarLicaoPedido, a partir de 1.
+  int32 numero = 1;
+  string texto = 2;
+  repeated PecaDaLuta frota = 3;
+}
+
+message Capitulo {
+  string nome = 1;
+  // Da formação que as missões usam, como em Formacao.
+  int32 rank = 2;
+  string tema = 3;
+}
+
+message Missao {
+  int32 numero = 1;
+  // De 1 a 9. A segunda missão do Farol o acende.
+  int32 farol = 2;
+  // Do jogador, para abrir. A missão anterior também precisa estar vencida.
+  int32 nivel_minimo = 3;
+  // Do capítulo.
+  int32 rank = 4;
+  string titulo = 5;
+  string historia = 6;
+  string dica = 7;
+  // Só na primeira vitória.
+  Ganho premio = 8;
+  bool aberta = 9;
+  // A melhor marca, de 1 a 3. Zero é missão ainda não vencida.
+  int32 estrelas = 10;
+  // Vazia enquanto a missão está fechada. Na 18, é a cópia da frota do jogador,
+  // e fica vazia até ele ter uma formação completa do Ouro.
+  repeated PecaDaLuta frota = 11;
+}
+
+message LutarLicaoPedido {
+  // UUID criado pelo jogo, um por luta.
+  string chave = 1;
+  // De 1 a 6.
+  int32 licao = 2;
+  // Como em OpcaoDaLicao.
+  int32 opcao = 3;
+}
+
+message LutarMissaoPedido {
+  // UUID criado pelo jogo, um por luta.
+  string chave = 1;
+  // De 1 a 18.
+  int32 missao = 2;
 }

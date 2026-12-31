@@ -54,9 +54,9 @@ server/
   crates/contrato/        .proto e código gerado. Recursos "servidor" e "cliente"
     proto/armada/v1/
   crates/api/             gRPC, regras do servidor, banco, lojas
-    migracoes/            0001_inicial.sql é a 0001.sql da referência. 0002 e 0003: times do computador e nomes deles, geradas
-    testes/               gerador e dados de teste dos times, e conferência de regras.json com o protótipo
-    dados/                campanha_e_academia.json
+    migracoes/            0001_inicial.sql é a 0001.sql da referência. 0002 e 0003: times do computador e nomes deles, geradas. 0004: lição ou missão da luta
+    testes/               gerador e dados de teste dos times, e conferência de regras.json e da campanha com o protótipo
+    dados/                campanha_e_academia.json, cópia do de doc_dev/ embutida no programa
 app/
   rust/
     Cargo.toml            workspace do cliente, separado do servidor
@@ -94,7 +94,7 @@ app/
 - **Vida e carga em `double`.** A maioria desses valores é quebrada, e `float` os arredondaria para economizar cerca de 0,9 KB por luta.
 - **Compressão gzip** na resposta da luta.
 - **Identificação:** metadado `authorization: Bearer <token>`, em tudo, menos criar conta e usar código. **Versão do app:** metadado `x-versao`.
-- **`chave` por luta:** repetir o pedido devolve a mesma luta, sem pagar de novo.
+- **`chave` por luta:** repetir o pedido devolve a mesma luta, sem pagar de novo. Vale entre `Lutar`, `LutarLicao` e `LutarMissao`: chave já usada devolve a luta dela.
 - **Prazo em todo pedido.** Só se repete sozinho o que é leitura ou tem `chave`.
 
 ### Das rotas da parte 16 para métodos
@@ -110,6 +110,7 @@ A parte 16 de `4_especificacao_tecnica.md` continua valendo em conteúdo: campos
 | 409 | `FAILED_PRECONDITION` | Moedas insuficientes |
 | 422 | `FAILED_PRECONDITION` | Formação ou evolução de peça que quebra uma regra |
 | — | `FAILED_PRECONDITION` | Acabaram as 10 lutas com prêmio do dia (`premios_do_dia_encerrados`): o app oferece o treino |
+| — | `FAILED_PRECONDITION` | Ainda fechado: Arena e treino antes da lição 1 (`arena_fechada`), lição ou missão antes da anterior (`licao_fechada`, `missao_fechada`) e missão acima do nível (`nivel_insuficiente`) |
 | — | `FAILED_PRECONDITION` | Luta repetida que o motor novo não refaz igual (`luta_sem_replay`). O prêmio já foi pago |
 | 426 | `FAILED_PRECONDITION` | App antigo demais |
 | 429 | `RESOURCE_EXHAUSTED` | Pedidos demais |
@@ -145,7 +146,7 @@ Só por variável de ambiente.
 | Limite | Valor | Fonte |
 | --- | --- | --- |
 | Pedidos por conta | 60 por minuto | Parte 18 |
-| Lutas por conta | 1 por segundo. Repetir a última `chave` é livre | Parte 18; a exceção é escolha técnica |
+| Lutas por conta | 1 por segundo, somados Arena, treino, lições e missões. Repetir a última `chave` é livre, e luta recusada não ocupa o segundo | Parte 18; as exceções são escolha técnica |
 | Contas novas por endereço | 5 por dia de Brasília. Em IPv6, por bloco /64 | Parte 18; o bloco é escolha técnica |
 | Token inválido | Não bloqueia. Aviso no registro, sem o endereço, a cada 30 falhas em um minuto do mesmo endereço | Decisão de 31/12/2026 |
 | Tamanho do pedido | 16 KiB | Escolha técnica |
@@ -165,6 +166,11 @@ pedir() { grpcurl -plaintext -import-path server/crates/contrato/proto -proto ar
 pedir CriarConta -d '{"apelido": "Bia Cometa", "plataforma": "PLATAFORMA_DEV"}'
 pedir VerEu -H 'authorization: Bearer <token>'
 pedir LiberarModelo -H 'authorization: Bearer <token>' -d '{"peca": "fi"}'
+pedir VerCampanha -H 'authorization: Bearer <token>'
+pedir LutarLicao -H 'authorization: Bearer <token>' \
+  -d '{"chave": "<UUID novo>", "licao": 1, "opcao": 1}'     # abre a Arena e o treino
+pedir LutarMissao -H 'authorization: Bearer <token>' \
+  -d '{"chave": "<UUID novo>", "missao": 1}'
 pedir Lutar -H 'authorization: Bearer <token>' \
   -d '{"chave": "<UUID novo>", "tipo": "TIPO_DE_LUTA_PREMIO"}'
 pedir Lutar -H 'authorization: Bearer <token>' \
@@ -236,3 +242,5 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Na S5, por delegação do Paulo: os 540 times do computador são as sementes e os pontos do protótipo 12 (`SEM`), gravados por migração gerada, e a frota é montada na hora pela regra dele (`frota`), com um nível por modelo, e não pelo simulador |
 | 31/12/2026 | Na S6, por delegação do Paulo: a 11ª luta com prêmio do dia é recusada, e o app pede treino; repetir a `chave` devolve a luta guardada, mesmo com outro tipo no pedido, e repetir a última é livre na regra de 1 luta por segundo; o time do treino varia em volta da posição da força, e o nome e o tema dos times vêm do protótipo 12 (`sparring` e `robo`); e a versão do motor é gravada na primeira luta depois de o servidor iniciar |
 | 31/12/2026 | Na S6, por delegação do Paulo: até a R4 criar a classificação, a pontuação do nível 9 fica em `jogador.pontos`, já com a conta do nível 9. Jogador real como rival, com a faixa de 0,25 e o prazo de 7 dias, fica para a R2, como na parte 19 |
+| 31/12/2026 | Na S7, por delegação do Paulo: a lição 1 abre a Arena e o treino também no servidor (`arena_fechada`); lição e missão ficam em `batalha`, com o número em `etapa`; a chegada à missão 18 é a primeira `VerCampanha` com ela aberta e a formação do Ouro completa, ou a primeira luta, se vier antes; e luta recusada deixa de ocupar o segundo da conta |
+| 31/12/2026 | Na S7, por delegação do Paulo: `Luta` ganha `estrelas`; nome e tema do rival das lições e missões vêm do protótipo 12, e o nível dele é o mínimo da missão, ou 1 na lição; e a campanha é embutida no programa, com a resposta certa sempre em primeiro lugar, para o app embaralhar |

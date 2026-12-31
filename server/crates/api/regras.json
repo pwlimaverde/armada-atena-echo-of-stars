@@ -18,6 +18,14 @@
     "dificil": { "posicao": 52, "diferenca_de_nivel_medio": 0.3 },
     "rodizio": { "salto": 7, "posicoes": 11, "recuo": 5 }
   },
+  "rivais_do_conteudo": {
+    "primeira_licao": "Piloto de treino",
+    "licao": "Rival da lição",
+    "tema_da_licao": "cin",
+    "patrulha": "Patrulha do Eco",
+    "guardiao": "Guardião",
+    "eco": "Eco"
+  },
   "conta_nova": {
     "modelos": [
       { "peca": "fc", "atributos": "L" },

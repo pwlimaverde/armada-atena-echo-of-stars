@@ -22,6 +22,7 @@ use tonic::Status;
 use tonic::codec::CompressionEncoding;
 use tonic::service::Routes;
 
+use crate::conteudo::Conteudo;
 use crate::erro::Erro;
 use crate::grpc::ServicoJogo;
 use crate::motor_ativo::MotorAtivo;
@@ -68,12 +69,15 @@ pub async fn servir(
             tracing::debug!(%erro, "não foi possível ligar o TCP_NODELAY");
         }
     });
-    let rotas = rotas(
-        banco,
+    let prazo = opcoes.prazo;
+    let jogo = ServicoJogo::novo(
+        banco.clone(),
         Regras::embutidas()?,
+        Conteudo::embutido().map_err(io::Error::other)?,
         MotorAtivo::ler(CONSTANTES).map_err(io::Error::other)?,
         opcoes,
     );
+    let rotas = rotas(banco, jogo, prazo);
     axum::serve(
         ouvinte,
         rotas.into_make_service_with_connect_info::<SocketAddr>(),
@@ -82,9 +86,8 @@ pub async fn servir(
     .await
 }
 
-fn rotas(banco: PgPool, regras: Regras, motor: MotorAtivo, opcoes: Opcoes) -> Router {
-    let prazo = opcoes.prazo;
-    let jogo = JogoServer::new(ServicoJogo::novo(banco.clone(), regras, motor, opcoes))
+fn rotas(banco: PgPool, jogo: ServicoJogo, prazo: Duration) -> Router {
+    let jogo = JogoServer::new(jogo)
         // Só para o app que diz aceitar. A resposta da luta cai a uma fração.
         .send_compressed(CompressionEncoding::Gzip)
         .max_decoding_message_size(MAIOR_MENSAGEM);

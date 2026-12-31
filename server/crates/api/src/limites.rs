@@ -84,6 +84,15 @@ impl UmaLutaPorSegundo {
         lutas.retain(|_, (quando, _)| agora.duration_since(*quando) < ENTRE_LUTAS);
         lutas.entry(conta).or_insert((agora, chave)).1 == chave
     }
+
+    /// Pedido recusado não ocupa o segundo: a 11ª luta do dia pode virar treino
+    /// na hora.
+    pub fn devolver(&self, conta: Uuid, chave: Uuid) {
+        let mut lutas = travar(&self.0);
+        if lutas.get(&conta).is_some_and(|(_, dela)| *dela == chave) {
+            lutas.remove(&conta);
+        }
+    }
 }
 
 /// Tokens inválidos por endereço. Só avisa: não bloqueia ninguém.
@@ -205,6 +214,21 @@ mod testes {
         assert!(!limite.permitir(conta, nova, inicio + Duration::from_millis(999)));
         assert!(limite.permitir(outra, nova, inicio));
         assert!(limite.permitir(conta, nova, inicio + ENTRE_LUTAS));
+    }
+
+    #[test]
+    fn luta_recusada_devolve_o_segundo_so_da_propria_chave() {
+        let limite = UmaLutaPorSegundo::default();
+        let conta = Uuid::from_u128(1);
+        let (recusada, nova) = (Uuid::from_u128(3), Uuid::from_u128(4));
+        let agora = Instant::now();
+        assert!(limite.permitir(conta, recusada, agora));
+
+        limite.devolver(conta, nova);
+        assert!(!limite.permitir(conta, nova, agora));
+
+        limite.devolver(conta, recusada);
+        assert!(limite.permitir(conta, nova, agora));
     }
 
     #[test]

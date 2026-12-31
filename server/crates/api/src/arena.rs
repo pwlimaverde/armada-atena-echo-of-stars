@@ -5,18 +5,18 @@
 
 use std::time::SystemTime;
 
-use motor::Peca;
-use motor::batalha::{Resultado, Vencedor};
-use sqlx::types::Json;
-use sqlx::{PgPool, PgTransaction};
+use motor::batalha::Vencedor;
+use sqlx::PgTransaction;
 use uuid::Uuid;
 
 use crate::banco::segundos;
 use crate::computador::{TimeDoComputador, montar_time};
 use crate::erro::{Erro, Motivo};
+use crate::luta::{self, Luta, Nova, Recursos, Rival, TipoGravado};
 use crate::motor_ativo::MotorAtivo;
+use crate::progresso::{self, Pagamento};
 use crate::regras::{Premio, Regras, Treino};
-use crate::{eu, formacoes, moedas, progresso, time};
+use crate::{eu, formacoes, moedas, time};
 
 /// Erro de conta em `f64`: 0,1 de diferença ainda vale.
 const FOLGA: f64 = 1e-9;
@@ -34,22 +34,6 @@ pub enum Tipo {
     Treino(Forca),
 }
 
-/// O banco não guarda a força do treino.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TipoGravado {
-    Premio,
-    Treino,
-}
-
-impl TipoGravado {
-    fn como_texto(self) -> &'static str {
-        match self {
-            Self::Premio => "premio",
-            Self::Treino => "treino",
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy)]
 pub struct Pedido {
     /// Do jogo, uma por luta: repetir devolve a luta guardada.
@@ -57,52 +41,23 @@ pub struct Pedido {
     pub tipo: Tipo,
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct Luta {
-    pub id: Uuid,
-    /// Versão do motor que calculou.
-    pub motor: i32,
-    pub tipo: TipoGravado,
-    pub rival: Rival,
-    pub time_a: Vec<Peca>,
-    pub time_b: Vec<Peca>,
-    pub resultado: Resultado,
-    pub ganhou: Premio,
-    pub eu: Placar,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Rival {
-    pub apelido: String,
-    pub nivel: i16,
-    pub nivel_medio: f64,
-    pub tema: String,
-}
-
-/// O jogador agora.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Placar {
-    pub nivel: i16,
-    pub xp: i32,
-    pub moedas: i32,
-    pub lutas_restantes: i32,
-}
-
 pub async fn lutar(
-    banco: &PgPool,
-    motor: &MotorAtivo,
-    regras: &Regras,
+    recursos: Recursos<'_>,
     jogador: Uuid,
     pedido: &Pedido,
     agora: SystemTime,
 ) -> Result<Luta, Erro> {
-    let versao = motor.versao(banco).await?;
-    let mut transacao = banco.begin().await?;
+    let Recursos { motor, regras, .. } = recursos;
+    let versao = motor.versao(recursos.banco).await?;
+    let mut transacao = recursos.banco.begin().await?;
     // Pedidos simultâneos do mesmo jogador esperam aqui, antes de contar as lutas.
     let saldo = moedas::travar(&mut transacao, jogador).await?;
-    if let Some(guardada) = guardada(&mut transacao, jogador, pedido.chave).await? {
-        return repetir(&mut transacao, motor, regras, jogador, guardada, agora).await;
+    if let Some(repetida) =
+        luta::repetir(&mut transacao, recursos, jogador, pedido.chave, agora).await?
+    {
+        return Ok(repetida);
     }
+    conferir_primeira_licao(&mut transacao, jogador).await?;
     let restam = eu::lutas_restantes(&mut transacao, regras, jogador, agora).await?;
     if pedido.tipo == Tipo::Premio && restam == 0 {
         return Err(Erro::recusa(
@@ -112,21 +67,15 @@ pub async fn lutar(
         ));
     }
 
-    let atacante = sqlx::query!(
-        r#"SELECT nivel_por_xp(xp) AS "nivel!", pontos FROM jogador WHERE id = $1"#,
-        jogador
-    )
-    .fetch_one(&mut *transacao)
-    .await?;
-    let nivel = u8::try_from(atacante.nivel).map_err(|erro| Erro::Interno(erro.to_string()))?;
+    let atacante = progresso::nivel_e_pontos(&mut transacao, jogador).await?;
     let k = motor.constantes();
-    let time_a = formacoes::time_ativo(&mut transacao, k, jogador, nivel).await?;
+    let time_a = formacoes::time_ativo(&mut transacao, k, jogador, atacante.nivel).await?;
     let medio = time::nivel_medio(&time_a);
     let escolha = Escolha {
         motor,
         regras,
         jogador,
-        nivel,
+        nivel: atacante.nivel,
         medio,
     };
     let (rival, time_b) = match pedido.tipo {
@@ -144,46 +93,15 @@ pub async fn lutar(
         (Tipo::Premio, Vencedor::A) => (TipoGravado::Premio, regras.arena.vitoria),
         (Tipo::Premio, _) => (TipoGravado::Premio, regras.arena.derrota_ou_empate),
     };
-    let passos = i16::try_from(resultado.passos).map_err(|e| Erro::Interno(e.to_string()))?;
-    let id = sqlx::query_scalar!(
-        "INSERT INTO batalha (tipo, chave, atacante_id, computador_id, nivel, time_a, time_b,
-                              motor, resultado, passos, xp_ganho, moedas_ganhas, dia, criada_em)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                 (to_timestamp($13) AT TIME ZONE 'America/Sao_Paulo')::date, to_timestamp($13))
-         RETURNING id",
-        tipo.como_texto(),
-        pedido.chave,
-        jogador,
-        rival.id,
-        atacante.nivel,
-        time::para_json(&time_a),
-        time::para_json(&time_b.pecas),
-        versao,
-        numero(resultado.vencedor),
-        passos,
-        ganhou.xp,
-        ganhou.moedas,
-        segundos(agora)
-    )
-    .fetch_one(&mut *transacao)
-    .await?;
-    if tipo == TipoGravado::Premio {
-        let regras = &regras.arena.pontuacao;
-        let vencedor = resultado.vencedor;
-        let pontos =
-            progresso::pontos_depois(regras, nivel, atacante.pontos, rival.pontos, vencedor);
-        progresso::premiar(&mut transacao, k, regras, saldo, ganhou, pontos, id).await?;
-    }
-    let eu = placar(&mut transacao, regras, jogador, agora).await?;
-    transacao.commit().await?;
-
-    Ok(Luta {
-        id,
+    let nova = Nova {
+        chave: pedido.chave,
         motor: versao,
         tipo,
+        computador: Some(rival.id),
+        etapa: None,
         rival: Rival {
             apelido: rival.apelido,
-            nivel: atacante.nivel,
+            nivel: atacante.nivel.into(),
             nivel_medio: time_b.nivel_medio,
             tema: rival.tema,
         },
@@ -191,17 +109,50 @@ pub async fn lutar(
         time_b: time_b.pecas,
         resultado,
         ganhou,
-        eu,
-    })
+    };
+    let id = luta::gravar(&mut transacao, jogador, &nova, agora).await?;
+    if tipo == TipoGravado::Premio {
+        let regras = &regras.arena.pontuacao;
+        let pontos = progresso::pontos_depois(
+            regras,
+            atacante.nivel,
+            atacante.pontos,
+            rival.pontos,
+            nova.resultado.vencedor,
+        );
+        let pagamento = Pagamento {
+            premio: ganhou,
+            pontos,
+            motivo: "batalha",
+            referencia: id.to_string(),
+        };
+        progresso::premiar(&mut transacao, k, regras, saldo, pagamento).await?;
+    }
+    let eu = luta::placar(&mut transacao, regras, jogador, agora).await?;
+    transacao.commit().await?;
+    Ok(nova.concluida(id, eu))
 }
 
-/// Como em `batalha.resultado`.
-fn numero(vencedor: Vencedor) -> i16 {
-    match vencedor {
-        Vencedor::A => 0,
-        Vencedor::B => 1,
-        Vencedor::Empate => 2,
+/// A primeira lição é a luta guiada: ela abre a Arena e o treino.
+async fn conferir_primeira_licao(
+    transacao: &mut PgTransaction<'_>,
+    jogador: Uuid,
+) -> Result<(), Erro> {
+    let feita = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM licao_feita
+                          WHERE jogador_id = $1 AND licao = 1) AS "feita!""#,
+        jogador
+    )
+    .fetch_one(&mut **transacao)
+    .await?;
+    if feita {
+        return Ok(());
     }
+    Err(Erro::recusa(
+        Motivo::CondicaoNaoAtendida,
+        "arena_fechada",
+        "Vença a primeira lição da Academia para abrir a Arena e o treino.",
+    ))
 }
 
 struct TimeGravado {
@@ -318,109 +269,6 @@ fn posicao_no_treino(regras: &Treino, forca: Forca, treinos: i64, times: usize) 
         posicao.min(times.saturating_sub(1)),
         da_forca.diferenca_de_nivel_medio,
     )
-}
-
-struct Guardada {
-    id: Uuid,
-    premio: bool,
-    nivel: i16,
-    time_a: Json<Vec<Peca>>,
-    time_b: Json<Vec<Peca>>,
-    motor: i32,
-    resultado: i16,
-    passos: i16,
-    xp_ganho: i16,
-    moedas_ganhas: i16,
-    apelido: String,
-    tema: String,
-}
-
-async fn guardada(
-    transacao: &mut PgTransaction<'_>,
-    jogador: Uuid,
-    chave: Uuid,
-) -> Result<Option<Guardada>, sqlx::Error> {
-    sqlx::query_as!(
-        Guardada,
-        r#"SELECT b.id, b.tipo = 'premio' AS "premio!", b.nivel,
-                  b.time_a AS "time_a: Json<Vec<Peca>>", b.time_b AS "time_b: Json<Vec<Peca>>",
-                  b.motor, b.resultado, b.passos, b.xp_ganho, b.moedas_ganhas, t.apelido, t.tema
-           FROM batalha b JOIN time_computador t ON t.id = b.computador_id
-           WHERE b.atacante_id = $1 AND b.chave = $2"#,
-        jogador,
-        chave
-    )
-    .fetch_optional(&mut **transacao)
-    .await
-}
-
-/// A mesma luta, sem pagar de novo. Os eventos não são guardados: o motor refaz.
-async fn repetir(
-    transacao: &mut PgTransaction<'_>,
-    motor: &MotorAtivo,
-    regras: &Regras,
-    jogador: Uuid,
-    guardada: Guardada,
-    agora: SystemTime,
-) -> Result<Luta, Erro> {
-    let (time_a, time_b) = (guardada.time_a.0, guardada.time_b.0);
-    let resultado = motor
-        .refazer(transacao, guardada.motor, &time_a, &time_b)
-        .await?;
-    // Só acontece se a lógica do motor mudou depois da luta.
-    if (numero(resultado.vencedor), resultado.passos)
-        != (guardada.resultado, guardada.passos.into())
-    {
-        return Err(Erro::recusa(
-            Motivo::CondicaoNaoAtendida,
-            "luta_sem_replay",
-            "Esta luta já foi paga, mas não pode mais ser exibida.",
-        ));
-    }
-    Ok(Luta {
-        id: guardada.id,
-        motor: guardada.motor,
-        tipo: if guardada.premio {
-            TipoGravado::Premio
-        } else {
-            TipoGravado::Treino
-        },
-        rival: Rival {
-            apelido: guardada.apelido,
-            nivel: guardada.nivel,
-            nivel_medio: time::nivel_medio(&time_b),
-            tema: guardada.tema,
-        },
-        time_a,
-        time_b,
-        resultado,
-        ganhou: Premio {
-            xp: guardada.xp_ganho,
-            moedas: guardada.moedas_ganhas,
-        },
-        eu: placar(transacao, regras, jogador, agora).await?,
-    })
-}
-
-async fn placar(
-    transacao: &mut PgTransaction<'_>,
-    regras: &Regras,
-    jogador: Uuid,
-    agora: SystemTime,
-) -> Result<Placar, sqlx::Error> {
-    let lutas_restantes = eu::lutas_restantes(transacao, regras, jogador, agora).await?;
-    let dados = sqlx::query!(
-        r#"SELECT nivel_por_xp(xp) AS "nivel!", xp, moedas FROM jogador WHERE id = $1"#,
-        jogador
-    )
-    .fetch_one(&mut **transacao)
-    .await?;
-    Ok(Placar {
-        nivel: dados.nivel,
-        xp: dados.xp,
-        moedas: dados.moedas,
-        lutas_restantes,
-    })
 }
 
 #[cfg(test)]

@@ -4,14 +4,17 @@
 
 pub mod arena;
 pub mod banco;
+pub mod campanha;
 pub mod computador;
 pub mod configuracao;
 pub mod conta;
+pub mod conteudo;
 pub mod erro;
 pub mod eu;
 pub mod formacoes;
 mod grpc;
 mod limites;
+pub mod luta;
 mod moedas;
 pub mod motor_ativo;
 pub mod pecas;
