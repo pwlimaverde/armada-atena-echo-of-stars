@@ -366,6 +366,8 @@ jobs:
             jogo.exemplo.test:8443 armada.v1.Jogo/LutarLicao | jq -e '.resultado == "RESULTADO_DA_LUTA_VITORIA"'
 
           echo "== abrir de novo: a conta continua, e o token vai nos pedidos"
+          # Uma luta por segundo por conta.
+          sleep 1.1
           abrir treino "--treinar=Bia Cometa" || true
           conferir treino
           grep -q "^CASO servidor " "$RUNNER_TEMP/treino.txt"
