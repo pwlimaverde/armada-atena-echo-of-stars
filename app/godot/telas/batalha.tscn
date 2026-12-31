@@ -3,27 +3,6 @@
 [ext_resource type="Script" path="res://telas/batalha.gd" id="1"]
 [ext_resource type="PackedScene" path="res://batalha/campo.tscn" id="2"]
 
-[sub_resource type="StyleBoxFlat" id="fundo_da_vida"]
-bg_color = Color(0.12, 0.12, 0.18, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="vida_do_jogador"]
-bg_color = Color(0.09, 0.5, 0.31, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="vida_do_rival"]
-bg_color = Color(0.72, 0.16, 0.2, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
 [node name="Batalha" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -42,19 +21,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_type_variation = &"MargemDaTela"
 
 [node name="Coluna" type="VBoxContainer" parent="Margem"]
 layout_mode = 2
-theme_override_constants/separation = 16
 
 [node name="Painel" type="HBoxContainer" parent="Margem/Coluna"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 24
 
 [node name="Jogador" type="VBoxContainer" parent="Margem/Coluna/Painel"]
 layout_mode = 2
@@ -62,15 +36,12 @@ size_flags_horizontal = 3
 
 [node name="Nome" type="Label" parent="Margem/Coluna/Painel/Jogador"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 text = "BATALHA_VOCE"
 text_overrun_behavior = 3
 
 [node name="Vida" type="ProgressBar" parent="Margem/Coluna/Painel/Jogador"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_styles/background = SubResource("fundo_da_vida")
-theme_override_styles/fill = SubResource("vida_do_jogador")
+theme_type_variation = &"VidaDoJogador"
 max_value = 1.0
 step = 0.001
 value = 1.0
@@ -88,15 +59,12 @@ size_flags_horizontal = 3
 [node name="Nome" type="Label" parent="Margem/Coluna/Painel/Rival"]
 auto_translate_mode = 2
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 horizontal_alignment = 2
 text_overrun_behavior = 3
 
 [node name="Vida" type="ProgressBar" parent="Margem/Coluna/Painel/Rival"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_styles/background = SubResource("fundo_da_vida")
-theme_override_styles/fill = SubResource("vida_do_rival")
+theme_type_variation = &"VidaDoRival"
 max_value = 1.0
 step = 0.001
 value = 1.0
@@ -108,15 +76,20 @@ mouse_filter = 2
 
 [node name="Aviso" type="Label" parent="Margem/Coluna"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 36
-theme_override_constants/outline_size = 12
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_type_variation = &"Aviso"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="Botao" type="Button" parent="Margem/Coluna"]
+[node name="Botoes" type="HBoxContainer" parent="Margem/Coluna"]
+layout_mode = 2
+alignment = 1
+
+[node name="Voltar" type="Button" parent="Margem/Coluna/Botoes"]
+custom_minimum_size = Vector2(200, 96)
+layout_mode = 2
+text = "BOTAO_VOLTAR"
+
+[node name="Lutar" type="Button" parent="Margem/Coluna/Botoes"]
 visible = false
 custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 28

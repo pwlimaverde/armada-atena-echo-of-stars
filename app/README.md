@@ -6,8 +6,9 @@ O jogo para Windows e Android. A lógica fica em `rust/`; as cenas, em `godot/`.
 | --- | --- |
 | `rust/crates/cliente_nucleo` | Rede gRPC, `chave` da luta e leitor de eventos. Não conhece o Godot nem o motor |
 | `rust/crates/cliente_godot` | Extensão: `ClienteDoJogo` (rede, no autoload `Servidor`) e `LeitorDaLuta` (sinais de uma luta) |
-| `godot/telas` | Uma cena por tela. `batalha.tscn` é a principal, por enquanto |
+| `godot/telas` | Uma cena por tela. `principal.tscn` abre o jogo e troca as telas; `inicio.tscn` é provisória |
 | `godot/batalha` | O campo em 3D, as peças e os tiros, em formas simples |
+| `godot/temas` | `interface.tres`: letra, margens e cores dos controles. Vale no jogo inteiro |
 | `godot/textos` | `pt_BR.csv`: todo texto de tela |
 | `godot/testes` | Conferência da luta pelo CI. Não entra no pacote do jogo (D5) |
 
@@ -23,7 +24,7 @@ gh run download <id> -n servidor-minimo-windows -D servidor-minimo
 
 1. Abra `servidor-minimo/servidor_minimo.exe` e deixe a janela aberta.
 2. No Godot, importe `app/godot/project.godot`. **Baixe a DLL antes:** sem ela, as cenas não abrem. Na primeira vez, erros sobre `pt_BR.translation` são esperados, porque ele ainda não foi gerado. Se o Godot fechar sozinho, abra de novo.
-3. Rode com F5. A luta tem 12 peças e termina em derrota, só com a nave-mãe rival viva, com 644 de vida na tela (643,44 no arquivo).
+3. Rode com F5 e toque em "Lutar". "Voltar" e Esc saem da luta. Ela tem 12 peças e termina em derrota, só com a nave-mãe rival viva, com 644 de vida na tela (643,44 no arquivo).
 
 **Outro servidor:** o endereço é `armada/servidor/endereco`, em `project.godot`. No jogo exportado, um `override.cfg` ao lado do executável troca o valor:
 
@@ -31,6 +32,14 @@ gh run download <id> -n servidor-minimo-windows -D servidor-minimo
 [armada]
 servidor/endereco="https://endereco.do.servidor"
 ```
+
+## Criar uma tela
+
+1. Cena e script em `godot/telas`, com o script herdando de `Tela`.
+2. O nome dela em `Tela.Nome`, e a cena em `Principal.CENAS`.
+3. Para trocar: `pediu_tela.emit(Nome.BATALHA)` ou `pediu_voltar.emit()`. Uma tela não conhece a outra.
+
+Tamanho de letra, margem e cor que se repetem vão para `temas/interface.tres`, como variação de tipo (`Titulo`, `Aviso`), e não para a cena.
 
 ## Conferir sem janela
 

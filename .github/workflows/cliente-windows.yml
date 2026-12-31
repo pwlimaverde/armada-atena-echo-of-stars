@@ -88,3 +88,61 @@ jobs:
           kill %1
           if grep -E "ERROR|WARNING" "$RUNNER_TEMP/luta.txt"; then exit 1; fi
           node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl 2
+      # O executor não tem placa de vídeo: o Mesa desenha por software, em Vulkan. Prova a janela, não o desempenho.
+      - name: Abrir o jogo em uma janela do Windows e assistir à luta
+        id: janela
+        continue-on-error: true
+        timeout-minutes: 8
+        working-directory: .
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Baixar($url, $hash, $destino) {
+            curl.exe --silent --show-error --fail --location --max-time 120 --retry 2 -o $destino $url
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $destino).Hash -ne $hash) { throw "download recusado: $url" }
+          }
+          $temp = $env:RUNNER_TEMP
+          Baixar https://sdk.lunarg.com/sdk/download/1.4.370.0/windows/vulkan-runtime-components.zip `
+            c6da9e9a9cd77302e93fa4d1c5e1bbe7587abad80108d5dbebebe0d9ee9dd82f "$temp/vulkan.zip"
+          Baixar https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z `
+            13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c "$temp/mesa.7z"
+          7z e -y "-o$temp/godot" "$temp/vulkan.zip" "*/x64/vulkan-1.dll" | Out-Null
+          7z x -y "-o$temp/mesa" "$temp/mesa.7z" x64 | Out-Null
+          # Pelo registro: o carregador do Vulkan ignora VK_DRIVER_FILES em processo de administrador.
+          $driver = (Get-ChildItem "$temp/mesa" -Recurse -Filter 'lvp_icd*.json')[0].FullName
+          New-Item -Force HKLM:/SOFTWARE/Khronos/Vulkan/Drivers | Out-Null
+          New-ItemProperty -Force HKLM:/SOFTWARE/Khronos/Vulkan/Drivers -Name $driver -Value 0 -PropertyType DWord | Out-Null
+
+          New-Item -ItemType Directory -Force "$temp/telas" | Out-Null
+          $servidor = Start-Process -PassThru -WindowStyle Hidden server/target/release/servidor_minimo.exe
+          $jogo = Start-Process -PassThru "$temp/godot/Godot_v4.7.2-stable_win64_console.exe" `
+            -RedirectStandardOutput "$temp/janela.txt" -RedirectStandardError "$temp/janela_erros.txt" `
+            -ArgumentList '--path app/godot --rendering-driver vulkan --audio-driver Dummy --fixed-fps 20',
+              'res://testes/conferir_luta.tscn --', '--casos=42', "--capturas=$($temp.Replace('\', '/'))/telas"
+          # A área de trabalho inteira, com a moldura da janela.
+          Start-Sleep -Seconds 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $foto = [System.Drawing.Bitmap]::new($area.Width, $area.Height)
+          [System.Drawing.Graphics]::FromImage($foto).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          $foto.Save("$temp/telas/area_de_trabalho.png")
+
+          $terminou = $jogo.WaitForExit(240000)
+          # Com /T: o executável de console abre o Godot em outro processo, que ficaria preso.
+          if (-not $terminou) { taskkill /F /T /PID $jogo.Id }
+          Stop-Process -Force $servidor
+          Get-Content "$temp/janela.txt", "$temp/janela_erros.txt"
+          if (-not $terminou) { throw 'o jogo não terminou a tempo' }
+          if (-not (Select-String -Quiet 'Vulkan .* llvmpipe' "$temp/janela.txt")) { throw 'não desenhou em Vulkan' }
+          if (Select-String -Quiet 'SCRIPT ERROR|conferência falhou' "$temp/janela.txt", "$temp/janela_erros.txt") { throw 'erro na luta' }
+          node app/godot/testes/conferir_vidas.js "$temp/janela.txt" server/crates/servidor_minimo/testes/vidas.jsonl 1
+          if ($LASTEXITCODE -ne 0) { throw 'a vida desenhada não é a do arquivo' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.janela.outcome != 'skipped'
+        with:
+          name: telas-da-luta-windows
+          path: |
+            ${{ runner.temp }}/telas
+            ${{ runner.temp }}/janela*.txt
+          if-no-files-found: warn
+          retention-days: 14

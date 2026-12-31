@@ -1,5 +1,6 @@
 extends Node
-## Assiste a lutas gravadas na tela de verdade e informa a vida desenhada no fim.
+## Vai da primeira tela à luta e volta, como o jogador. No caminho, assiste a lutas
+## gravadas e informa a vida desenhada no fim.
 ##
 ## Uso, com o servidor mínimo no ar:
 ## godot --headless --path app/godot res://testes/conferir_luta.tscn -- --casos=42,7
@@ -13,8 +14,9 @@ const SEGUNDOS_CAPTURADOS: Array[float] = [0.5, 8.0, 16.0, 24.0, 32.0]
 var _capturas: String = ""
 var _pular: bool = false
 var _acabou: bool = false
+var _tela: TelaDaBatalha
 
-@onready var _tela: TelaDaBatalha = $Batalha
+@onready var _principal: Principal = $Principal
 
 
 func _ready() -> void:
@@ -26,7 +28,6 @@ func _ready() -> void:
 			_capturas = argumento.trim_prefix("--capturas=")
 		elif argumento == "--pular":
 			_pular = true
-	_tela.luta_terminou.connect(func() -> void: _acabou = true)
 	_conferir(casos)
 
 
@@ -34,6 +35,10 @@ func _conferir(casos: PackedStringArray) -> void:
 	if tr("BATALHA_VOCE") == "BATALHA_VOCE":
 		_falhar("os textos não carregaram")
 		return
+	# Volta antes de a luta chegar e entra de novo: a resposta atrasada não pode atrapalhar.
+	if not await _entrar_na_luta() or not await _sair_da_luta() or not await _entrar_na_luta():
+		return
+	_tela.luta_terminou.connect(func() -> void: _acabou = true)
 	# A tela pede uma luta ao abrir: a primeira resposta é dela.
 	if not await _esperar(func() -> bool: return _tela.leitor() != null, "a primeira luta"):
 		return
@@ -46,8 +51,41 @@ func _conferir(casos: PackedStringArray) -> void:
 			return
 		if not await _assistir(caso):
 			return
+	if not await _sair_da_luta():
+		return
+	if _principal.voltar():
+		_falhar("a primeira tela não tem para onde voltar")
+		return
 	print("FIM DA CONFERENCIA")
 	get_tree().quit()
+
+
+func _entrar_na_luta() -> bool:
+	if not _principal.tela() is TelaDeInicio:
+		_falhar("o jogo não abriu na primeira tela")
+		return false
+	await get_tree().process_frame
+	if not _capturas.is_empty():
+		await _capturar("inicio")
+	_apertar(&"ui_accept")
+	if not await _esperar(func() -> bool: return _principal.tela() is TelaDaBatalha, "a tela da batalha"):
+		return false
+	_tela = _principal.tela()
+	return true
+
+
+func _sair_da_luta() -> bool:
+	await get_tree().process_frame
+	_apertar(&"ui_cancel")
+	return await _esperar(func() -> bool: return _principal.tela() is TelaDeInicio, "a volta à primeira tela")
+
+
+func _apertar(acao: StringName) -> void:
+	for apertada: bool in [true, false]:
+		var evento: InputEventAction = InputEventAction.new()
+		evento.action = acao
+		evento.pressed = apertada
+		get_viewport().push_input(evento)
 
 
 func _assistir(caso: String) -> bool:
