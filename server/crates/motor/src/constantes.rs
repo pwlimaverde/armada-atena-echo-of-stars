@@ -257,7 +257,7 @@ impl<T> PorNave<T> {
 }
 
 /// Código da nave: a primeira letra é a facção, e a segunda, a classe.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Nave {
     Fi,
@@ -303,7 +303,7 @@ pub enum Classe {
     Artilheiro,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
 pub enum Modulo {
     #[serde(rename = "br")]
     Reator,
