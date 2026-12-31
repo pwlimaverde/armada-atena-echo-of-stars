@@ -40,25 +40,33 @@ impl From<ForcaDoTreino> for v1::ForcaDoTreino {
 
 /// Guarda a `chave` até o servidor responder. Quem tenta de novo depois de uma
 /// falha de rede recebe a mesma luta, sem pagar duas vezes.
+///
+/// Há uma por escolha: treinar depois da falha não perde a luta da Arena, que pode já
+/// estar paga.
 #[derive(Debug, Default)]
-pub struct LutaPendente(Option<PedidoDeLuta>);
+pub struct LutaPendente(Vec<PedidoDeLuta>);
 
 impl LutaPendente {
     pub fn pedir(&mut self, escolha: Escolha) -> PedidoDeLuta {
-        match self.0 {
-            Some(pedido) if pedido.escolha == escolha => pedido,
-            _ => *self.0.insert(PedidoDeLuta {
-                chave: Uuid::new_v4(),
-                escolha,
-            }),
+        if let Some(pedido) = self.0.iter().find(|pedido| pedido.escolha == escolha) {
+            return *pedido;
         }
+        let pedido = PedidoDeLuta {
+            chave: Uuid::new_v4(),
+            escolha,
+        };
+        self.0.push(pedido);
+        pedido
+    }
+
+    pub fn tem(&self, escolha: Escolha) -> bool {
+        self.0.iter().any(|pedido| pedido.escolha == escolha)
     }
 
     /// `chave` é a do pedido respondido: a resposta de outra luta não solta a pendente.
     pub fn responder(&mut self, chave: Uuid, resposta: &Result<Luta, Erro>) {
-        let e_a_pendente = self.0.is_some_and(|pedido| pedido.chave == chave);
-        if e_a_pendente && !resposta.as_ref().is_err_and(Erro::deixa_duvida) {
-            self.0 = None;
+        if !resposta.as_ref().is_err_and(Erro::deixa_duvida) {
+            self.0.retain(|pedido| pedido.chave != chave);
         }
     }
 }
@@ -101,6 +109,24 @@ mod testes {
         pendente.responder(Uuid::new_v4(), &recusado("luta_sem_replay"));
 
         assert_eq!(pendente.pedir(TREINO), primeiro);
+    }
+
+    #[test]
+    fn treinar_depois_da_falha_nao_perde_a_luta_da_arena() {
+        let mut pendente = LutaPendente::default();
+        let arena = pendente.pedir(Escolha::Arena);
+        pendente.responder(arena.chave, &Err(Erro::SemConexao(String::new())));
+
+        let treino = pendente.pedir(TREINO);
+        pendente.responder(treino.chave, &recusado("luta_sem_replay"));
+
+        assert_ne!(treino.chave, arena.chave);
+        assert!(pendente.tem(Escolha::Arena) && !pendente.tem(TREINO));
+        assert_eq!(pendente.pedir(Escolha::Arena), arena);
+
+        pendente.responder(arena.chave, &recusado("luta_sem_replay"));
+        assert!(!pendente.tem(Escolha::Arena));
+        assert_ne!(pendente.pedir(Escolha::Arena), arena);
     }
 
     #[test]

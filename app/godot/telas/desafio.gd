@@ -42,9 +42,10 @@ func _lutar(na_arena: bool) -> void:
 func _ao_receber_jogador() -> void:
 	var restam: int = _servidor.lutas_restantes()
 	_tentar.hide()
-	_desafiar.disabled = restam <= 0
+	# A última do dia pode estar paga e ainda não vista: desafiar busca a mesma luta.
+	_desafiar.disabled = restam <= 0 and not _servidor.tem_luta_da_arena_pendente()
 	_aviso.text = tr("ARENA_RESTAM") % restam if restam > 0 else tr("ARENA_ENCERRADA")
-	(_desafiar if restam > 0 else _treinar).grab_focus()
+	(_treinar if _desafiar.disabled else _desafiar).grab_focus()
 
 
 func _ao_falhar_jogador(codigo: String, mensagem: String) -> void:

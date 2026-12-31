@@ -385,6 +385,12 @@ impl ClienteDoJogo {
         self.lutas_restantes.map_or(-1, i64::from)
     }
 
+    /// Verdadeiro se uma luta da Arena ficou sem resposta: pedir de novo busca a mesma.
+    #[func]
+    fn tem_luta_da_arena_pendente(&self) -> bool {
+        self.pendente.tem(Escolha::Arena)
+    }
+
     /// Guarda a luta para a tela de resultado, que vem depois da batalha.
     #[func]
     fn guardar_luta_vista(&mut self, leitor: Gd<LeitorDaLuta>) {
