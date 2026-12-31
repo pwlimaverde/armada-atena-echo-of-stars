@@ -64,7 +64,7 @@ Na primeira vez, o `rust-toolchain.toml` faz o rustup baixar a versão fixada.
 | Workflow | Quando | O quê |
 | --- | --- | --- |
 | `CI` | Todo PR, e push em `develop` e `main` | Confere a referência em JavaScript; formatação, clippy e testes de `server/` e `app/rust/`; aceite de 5.000 casos |
-| `Imagem do servidor` | Push na `develop` que mexe em `server/`, e tag `v*` | Constrói a imagem e a publica no GHCR |
+| `Imagem do servidor` | PR e push na `develop` que mexem em `server/`, e tag `v*` | Constrói a imagem e confere se ela sobe com um banco vazio. Fora de PR, publica no GHCR |
 | `Biblioteca do cliente no Windows` | PR que mexe no Rust do cliente | Entrega a DLL por 14 dias |
 
 Cada parte fica parada até o código dela existir. O check exigido para o merge é `verificacao`, que resume os jobs do `CI`. A publicação na VPS ainda não é automática.
