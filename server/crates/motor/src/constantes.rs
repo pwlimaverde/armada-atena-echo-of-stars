@@ -200,6 +200,31 @@ pub struct PorArma<T> {
     pub bomba: T,
 }
 
+impl<T> PorArma<T> {
+    pub fn da(&self, arma: Arma) -> &T {
+        match arma {
+            Arma::Laser => &self.laser,
+            Arma::Missil => &self.missil,
+            Arma::Bomba => &self.bomba,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum Arma {
+    #[serde(rename = "L")]
+    Laser,
+    #[serde(rename = "M")]
+    Missil,
+    #[serde(rename = "B")]
+    Bomba,
+}
+
+impl Arma {
+    /// Na ordem da referência, que desempata a arma principal.
+    pub const TODAS: [Self; 3] = [Self::Laser, Self::Missil, Self::Bomba];
+}
+
 /// Um valor para cada nave, pelo código dela.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -213,6 +238,37 @@ pub struct PorNave<T> {
     pub fa: T,
     pub sa: T,
     pub na: T,
+}
+
+impl<T> PorNave<T> {
+    pub fn da(&self, nave: Nave) -> &T {
+        match nave {
+            Nave::Fi => &self.fi,
+            Nave::Si => &self.si,
+            Nave::Ni => &self.ni,
+            Nave::Fc => &self.fc,
+            Nave::Sc => &self.sc,
+            Nave::Nc => &self.nc,
+            Nave::Fa => &self.fa,
+            Nave::Sa => &self.sa,
+            Nave::Na => &self.na,
+        }
+    }
+}
+
+/// Código da nave: a primeira letra é a facção, e a segunda, a classe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Nave {
+    Fi,
+    Si,
+    Ni,
+    Fc,
+    Sc,
+    Nc,
+    Fa,
+    Sa,
+    Na,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
