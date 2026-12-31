@@ -98,17 +98,7 @@ pub async fn ver(
     )
     .fetch_all(&mut *transacao)
     .await?;
-    let lutas_restantes = sqlx::query_scalar!(
-        r#"SELECT GREATEST($3::integer - count(*), 0)::integer AS "restam!"
-           FROM batalha
-           WHERE atacante_id = $1 AND tipo = 'premio'
-             AND dia = (to_timestamp($2) AT TIME ZONE 'America/Sao_Paulo')::date"#,
-        jogador,
-        segundos(agora),
-        regras.lutas_com_premio_por_dia
-    )
-    .fetch_one(&mut *transacao)
-    .await?;
+    let lutas_restantes = lutas_restantes(&mut transacao, regras, jogador, agora).await?;
     let temas = temas(&mut transacao, jogador).await?;
     transacao.commit().await?;
 
@@ -123,6 +113,26 @@ pub async fn ver(
         tema: dados.tema,
         temas,
     })
+}
+
+/// Lutas com prêmio que restam no dia de Brasília.
+pub(crate) async fn lutas_restantes(
+    transacao: &mut PgTransaction<'_>,
+    regras: &Regras,
+    jogador: Uuid,
+    agora: SystemTime,
+) -> Result<i32, sqlx::Error> {
+    sqlx::query_scalar!(
+        r#"SELECT GREATEST($3::integer - count(*), 0)::integer AS "restam!"
+           FROM batalha
+           WHERE atacante_id = $1 AND tipo = 'premio'
+             AND dia = (to_timestamp($2) AT TIME ZONE 'America/Sao_Paulo')::date"#,
+        jogador,
+        segundos(agora),
+        regras.lutas_com_premio_por_dia
+    )
+    .fetch_one(&mut **transacao)
+    .await
 }
 
 /// Troca tudo o que foi pedido, ou nada.

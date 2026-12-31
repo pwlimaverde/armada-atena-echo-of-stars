@@ -187,6 +187,59 @@ pub async fn ativar(banco: &PgPool, k: &Constantes, jogador: Uuid, vaga: Vaga) -
     Ok(())
 }
 
+/// O time com que o jogador luta no rank do nível dele, com os níveis de agora.
+/// Recusa a formação incompleta.
+pub(crate) async fn time_ativo(
+    transacao: &mut PgTransaction<'_>,
+    k: &Constantes,
+    jogador: Uuid,
+    nivel: u8,
+) -> Result<Vec<motor::Peca>, Erro> {
+    let ativa = sqlx::query!(
+        r#"SELECT naves AS "naves: Json<Vec<NaveSalva>>", modulos AS "modulos: Json<Vec<String>>"
+           FROM formacao WHERE jogador_id = $1 AND rank = $2 AND ativa"#,
+        jogador,
+        i16::from(limites(k, nivel)?.rank)
+    )
+    .fetch_optional(&mut **transacao)
+    .await?
+    .ok_or_else(|| {
+        Erro::recusa(
+            Motivo::CondicaoNaoAtendida,
+            "sem_formacao_ativa",
+            "Monte e ative uma formação para lutar.",
+        )
+    })?;
+    let montagem = Montagem::ler(ativa.naves.0, ativa.modulos.0)?;
+    let modelos = modelos(transacao, jogador).await?;
+    Ok(motor::montar(k, nivel, &montagem.lida, &modelos)?)
+}
+
+/// Ao chegar a um rank sem formação, começa com a cópia da ativa do anterior,
+/// que fica incompleta se o rank novo pede mais naves.
+pub(crate) async fn iniciar_rank(
+    transacao: &mut PgTransaction<'_>,
+    k: &Constantes,
+    jogador: Uuid,
+    nivel: u8,
+) -> Result<(), Erro> {
+    let limites = limites(k, nivel)?;
+    sqlx::query!(
+        "INSERT INTO formacao (jogador_id, rank, vaga, ativa, naves, modulos, completa, nivel_medio)
+         SELECT jogador_id, $2::smallint, 1, true, naves, modulos,
+                jsonb_array_length(naves) >= $3::integer, nivel_medio
+         FROM formacao
+         WHERE jogador_id = $1 AND rank = $2::smallint - 1 AND ativa
+           AND NOT EXISTS (SELECT 1 FROM formacao WHERE jogador_id = $1 AND rank = $2::smallint)",
+        jogador,
+        i16::from(limites.rank),
+        i32::from(limites.naves)
+    )
+    .execute(&mut **transacao)
+    .await?;
+    Ok(())
+}
+
 /// Média dos modelos usados em cada formação do jogador. Cada modelo conta uma
 /// vez, mesmo com dois módulos iguais ou vários defletores.
 pub(crate) async fn refazer_nivel_medio(

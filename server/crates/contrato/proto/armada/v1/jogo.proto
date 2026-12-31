@@ -25,6 +25,9 @@ service Jogo {
   rpc SalvarFormacao(SalvarFormacaoPedido) returns (Eu);
   // Escolhe a formação que ataca e defende no rank. Só aceita a completa.
   rpc AtivarFormacao(AtivarFormacaoPedido) returns (Eu);
+  // Escolhe o rival, calcula, paga e devolve a luta já decidida. Repetir a chave
+  // devolve a mesma luta, sem pagar de novo.
+  rpc Lutar(LutarPedido) returns (Luta);
 }
 
 enum Plataforma {
@@ -128,4 +131,144 @@ message NaveMontada {
   // Como "C1F": setor, coluna e linha.
   string quadrante = 2;
   bool defletor = 3;
+}
+
+enum TipoDeLuta {
+  TIPO_DE_LUTA_NAO_INFORMADO = 0;
+  // Arena. Até 10 por dia.
+  TIPO_DE_LUTA_PREMIO = 1;
+  // Contra o computador, sem limite e sem prêmio.
+  TIPO_DE_LUTA_TREINO = 2;
+}
+
+enum ForcaDoTreino {
+  FORCA_DO_TREINO_NAO_INFORMADA = 0;
+  FORCA_DO_TREINO_FACIL = 1;
+  FORCA_DO_TREINO_PARECIDO = 2;
+  FORCA_DO_TREINO_DIFICIL = 3;
+}
+
+message LutarPedido {
+  // UUID criado pelo jogo, um por luta.
+  string chave = 1;
+  TipoDeLuta tipo = 2;
+  // Obrigatória no treino.
+  ForcaDoTreino forca = 3;
+}
+
+// A única mensagem com a formação do rival. Só existe depois de a luta estar
+// decidida e paga.
+message Luta {
+  string id = 1;
+  // Versão do motor que calculou.
+  int32 motor = 2;
+  TipoDeLuta tipo = 3;
+  Rival rival = 4;
+  // Nave-mãe, naves e módulos, nesta ordem. O lado A é o jogador.
+  repeated PecaDaLuta time_a = 5;
+  repeated PecaDaLuta time_b = 6;
+  ResultadoDaLuta resultado = 7;
+  FimDaLuta como = 8;
+  // Um passo é 0,1 segundo.
+  int32 passos = 9;
+  EventosDaLuta eventos = 10;
+  Ganho ganhou = 11;
+  // O jogador agora. Ao repetir a chave, já conta o que veio depois.
+  Placar eu = 12;
+}
+
+message Rival {
+  string apelido = 1;
+  int32 nivel = 2;
+  double nivel_medio = 3;
+  bool computador = 4;
+  MotivoDoRival motivo = 5;
+  string tema = 6;
+}
+
+// Por que este rival. O texto fica no jogo.
+enum MotivoDoRival {
+  MOTIVO_DO_RIVAL_NAO_INFORMADO = 0;
+  MOTIVO_DO_RIVAL_PARECIDO = 1;
+  MOTIVO_DO_RIVAL_COMPUTADOR = 2;
+}
+
+message PecaDaLuta {
+  // Como em Modelo. A nave-mãe é "t".
+  string peca = 1;
+  // Setor de 0 a 2 e espaço de 0 a 8, da frente para trás, 3 por linha. Módulo
+  // não ocupa lugar: ignore os dois.
+  int32 setor = 2;
+  int32 espaco = 3;
+  int32 nivel = 4;
+  // Como em Modelo.
+  string atributos = 5;
+  // Nível do defletor da nave. 0 é sem defletor.
+  int32 defletor = 6;
+}
+
+enum ResultadoDaLuta {
+  RESULTADO_DA_LUTA_NAO_INFORMADO = 0;
+  RESULTADO_DA_LUTA_VITORIA = 1;
+  RESULTADO_DA_LUTA_DERROTA = 2;
+  RESULTADO_DA_LUTA_EMPATE = 3;
+}
+
+enum FimDaLuta {
+  FIM_DA_LUTA_NAO_INFORMADO = 0;
+  FIM_DA_LUTA_NAVE_MAE_DESTRUIDA = 1;
+  FIM_DA_LUTA_TEMPO = 2;
+}
+
+enum TipoDeEvento {
+  TIPO_DE_EVENTO_NAO_INFORMADO = 0;
+  // Usa celula.
+  TIPO_DE_EVENTO_AVANCO = 1;
+  // Usa alvo e disparo.
+  TIPO_DE_EVENTO_TIRO = 2;
+  // Valor é a vida que ficou.
+  TIPO_DE_EVENTO_DANO = 3;
+  // Valor é a vida que ficou.
+  TIPO_DE_EVENTO_CONSERTO = 4;
+  // Valor é a carga que sobrou.
+  TIPO_DE_EVENTO_DEFLETOR = 5;
+  // Caiu, mas ainda volta pelo Hangar.
+  TIPO_DE_EVENTO_QUEDA = 6;
+  // Usa celula, e valor é a vida.
+  TIPO_DE_EVENTO_VOLTA = 7;
+  TIPO_DE_EVENTO_DESTRUICAO = 8;
+}
+
+enum Disparo {
+  DISPARO_NAO_INFORMADO = 0;
+  DISPARO_LASER = 1;
+  DISPARO_MISSIL = 2;
+  DISPARO_BOMBA = 3;
+  // Da nave-mãe.
+  DISPARO_PULSO = 4;
+}
+
+// Em colunas: o evento i é o item i de cada lista, e todas têm o mesmo tamanho.
+// O campo que o tipo não usa vem zerado.
+message EventosDaLuta {
+  repeated int32 passos = 1;
+  repeated TipoDeEvento tipos = 2;
+  // Posição na luta: nave-mãe e naves do lado A, depois as do B, sem módulos.
+  repeated uint32 pecas = 3;
+  repeated uint32 alvos = 4;
+  repeated uint32 celulas = 5;
+  repeated Disparo disparos = 6;
+  repeated double valores = 7;
+}
+
+message Ganho {
+  int32 xp = 1;
+  int32 moedas = 2;
+}
+
+message Placar {
+  int32 nivel = 1;
+  int32 xp = 2;
+  int32 moedas = 3;
+  int32 lutas_restantes = 4;
 }

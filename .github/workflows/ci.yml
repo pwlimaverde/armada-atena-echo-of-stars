@@ -79,7 +79,10 @@ jobs:
         run: |
           gerar=server/crates/api/testes/gerar_times_do_computador.js
           node $gerar migracao | cmp - server/crates/api/migracoes/0002_times_do_computador.sql
+          node $gerar nomes | cmp - server/crates/api/migracoes/0003_nomes_dos_times.sql
           node $gerar frotas | cmp - server/crates/api/testes/frotas_do_computador.jsonl
+      - name: Números da Arena e do treino iguais aos do protótipo
+        run: node server/crates/api/testes/conferir_regras.js
 
   servidor:
     name: servidor (fmt, clippy, testes)
@@ -144,6 +147,9 @@ jobs:
           pedir VerEu -H "authorization: Bearer $token" | tee "$RUNNER_TEMP/eu.json"
           jq -e '.apelido == "Bia Cometa" and .nivel == 1 and .moedas == 40' "$RUNNER_TEMP/eu.json"
           pedir LiberarModelo -H "authorization: Bearer $token" -d '{"peca": "fi"}' | jq -e '.moedas == 10'
+          pedir Lutar -H "authorization: Bearer $token" \
+            -d '{"chave": "11111111-1111-4111-8111-111111111111", "tipo": "TIPO_DE_LUTA_PREMIO"}' > "$RUNNER_TEMP/luta.json"
+          jq -e '.rival.computador and (.timeB | length) > 2 and .ganhou.xp >= 10 and .eu.lutasRestantes == 9' "$RUNNER_TEMP/luta.json"
           pkill -TERM -x api
           wait "$servidor"
 

@@ -3,7 +3,9 @@
 //! Fontes, em `doc_dev/planejamento_inicial/`: lutas por dia, custos e modelos iniciais,
 //! em `docs/1_jogo_e_regras.md`; arma inicial de cada nave e primeira formação,
 //! que os textos não dizem, no `DEF` de `referencia/prototipo_12.html`. As 40
-//! moedas são o padrão da coluna `jogador.moedas`.
+//! moedas são o padrão da coluna `jogador.moedas`. Arena e treino vêm das partes
+//! 04 e 16, e as posições do treino, de `sparring`, no protótipo; o CI compara
+//! os dois com o protótipo, por `testes/conferir_regras.js`.
 
 use motor::constantes::{Constantes, ErroConstantes};
 use serde::Deserialize;
@@ -14,7 +16,66 @@ use serde_json::Value;
 pub struct Regras {
     pub lutas_com_premio_por_dia: i32,
     pub custos: Custos,
+    pub arena: Arena,
+    pub treino: Treino,
     pub conta_nova: ContaNova,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Arena {
+    pub vitoria: Premio,
+    pub derrota_ou_empate: Premio,
+    /// Quanto o nível médio do time do computador pode diferir do jogador.
+    pub diferenca_de_nivel_medio: f64,
+    pub dias_sem_repetir_rival: i32,
+    pub pontuacao: Pontuacao,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Premio {
+    pub xp: i16,
+    pub moedas: i16,
+}
+
+/// Pontuação oculta, que escolhe o rival.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pontuacao {
+    /// Volta a este valor a cada nível.
+    pub inicial: i32,
+    /// Níveis 1 a 8: soma na vitória e desconta na derrota.
+    pub por_luta: i32,
+    pub peso_no_nivel_9: f64,
+    pub escala_no_nivel_9: f64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Treino {
+    pub facil: ForcaDoTreino,
+    pub parecido: ForcaDoTreino,
+    pub dificil: ForcaDoTreino,
+    pub rodizio: Rodizio,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ForcaDoTreino {
+    /// Na lista do nível, da menor para a maior pontuação, a partir de 0.
+    pub posicao: i64,
+    pub diferenca_de_nivel_medio: f64,
+}
+
+/// Varia o time em volta da posição a cada treino:
+/// `treinos * salto % posicoes - recuo`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rodizio {
+    pub salto: i64,
+    pub posicoes: i64,
+    pub recuo: i64,
 }
 
 /// Em moedas ganhas jogando.
@@ -49,9 +110,11 @@ pub struct FormacaoInicial {
     pub modulos: Value,
 }
 
-/// Os números que o motor usa, embutidos no programa.
+/// O texto dos números que o motor usa, embutido no programa.
+pub const CONSTANTES: &str = include_str!("../../motor/constantes.json");
+
 pub fn constantes() -> Result<Constantes, ErroConstantes> {
-    Constantes::ler(include_str!("../../motor/constantes.json"))
+    Constantes::ler(CONSTANTES)
 }
 
 impl Regras {

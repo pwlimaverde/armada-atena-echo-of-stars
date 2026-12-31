@@ -2,6 +2,7 @@
 //!
 //! O código gRPC só converte e chama a regra. Regra e SQL não conhecem Protobuf.
 
+pub mod arena;
 pub mod banco;
 pub mod computador;
 pub mod configuracao;
@@ -12,8 +13,11 @@ pub mod formacoes;
 mod grpc;
 mod limites;
 mod moedas;
+pub mod motor_ativo;
 pub mod pecas;
+mod progresso;
 mod registro;
 pub mod regras;
 pub mod servidor;
+pub mod time;
 pub mod versao;
