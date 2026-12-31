@@ -1,0 +1,147 @@
+# Verificação de todo PR. Cada job só roda quando o código dele existe.
+# "verificacao" é o único check exigido na proteção das branches: não mude o nome.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  detectar:
+    name: detectar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      servidor: ${{ steps.pastas.outputs.servidor }}
+      cliente: ${{ steps.pastas.outputs.cliente }}
+      aceite: ${{ steps.pastas.outputs.aceite }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: pastas
+        run: |
+          existe() { if "${@:2}"; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"; }
+          existe servidor test -f server/Cargo.toml
+          existe cliente test -f app/rust/Cargo.toml
+          # O teste nasce na M4. Sem esta busca, o cargo passaria com zero testes.
+          existe aceite grep -rqs "fn motor_igual_ao_javascript" server/crates/motor
+
+  referencia:
+    name: referência em JavaScript
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Constantes e 200 casos iguais aos gerados
+        run: |
+          base=doc_dev/planejamento_inicial
+          node $base/referencia/gerar_casos_de_teste.js constantes > "$RUNNER_TEMP/constantes.json"
+          node $base/referencia/gerar_casos_de_teste.js 200 > "$RUNNER_TEMP/casos.jsonl"
+          tr -d '\r' < $base/motor/constantes.json | cmp - "$RUNNER_TEMP/constantes.json"
+          tr -d '\r' < $base/motor/testes/casos_200.jsonl | cmp - "$RUNNER_TEMP/casos.jsonl"
+          # A partir da M2: o arquivo do motor sai do gerador, nunca da mão.
+          if [ -f server/crates/motor/constantes.json ]; then
+            tr -d '\r' < server/crates/motor/constantes.json | cmp - "$RUNNER_TEMP/constantes.json"
+          fi
+
+  servidor:
+    name: servidor (fmt, clippy, testes)
+    needs: detectar
+    if: needs.detectar.outputs.servidor == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &rust
+        name: Instalar o Rust do rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: server
+      - &fmt
+        run: cargo fmt --all --check
+      - &clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - &testes
+        run: cargo test --workspace --locked
+
+  aceite:
+    name: aceite do motor (5.000 casos)
+    needs: detectar
+    if: needs.detectar.outputs.aceite == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - *checkout
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - *rust
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: server
+      - run: node doc_dev/planejamento_inicial/referencia/gerar_casos_de_teste.js 5000 > casos.jsonl
+      - run: cargo test --release --locked -p motor motor_igual_ao_javascript
+        working-directory: server
+
+  cliente:
+    name: cliente (fmt, clippy, testes)
+    needs: detectar
+    if: needs.detectar.outputs.cliente == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app/rust
+    steps:
+      - *checkout
+      - *rust
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: app/rust
+      - *fmt
+      - *clippy
+      - *testes
+
+  verificacao:
+    name: verificacao
+    if: always()
+    needs: [detectar, referencia, servidor, aceite, cliente]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Nenhum job falhou
+        env:
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTADOS"
+          # "skipped" é aceito só porque o código daquela parte ainda não existe.
+          if [[ "$RESULTADOS" =~ failure|cancelled ]]; then exit 1; fi

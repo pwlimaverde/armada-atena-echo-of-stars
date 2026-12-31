@@ -1,0 +1,13 @@
+# Só as actions. As versões de Rust e Godot são fixadas de propósito (docs/arquitetura.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    labels: ["dependências", "área: devops"]
+    commit-message:
+      prefix: "chore(ci)"

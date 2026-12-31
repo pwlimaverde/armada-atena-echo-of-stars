@@ -1,0 +1,36 @@
+name: Tarefa
+description: Trabalho com critério de pronto
+title: "[CÓDIGO] "
+labels: ["tipo: tarefa"]
+body:
+  - type: markdown
+    attributes:
+      value: O repositório é público. Não escreva segredo, dado pessoal nem detalhe da VPS. Acrescente o milestone e as labels de área e prioridade.
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto
+      description: Por que fazer, e o pedido que originou.
+  - type: textarea
+    id: pronta
+    attributes:
+      label: Pronta quando
+      description: O que dá para conferir por comando ou na tela.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: depende
+    attributes:
+      label: Depende de
+      description: Números das issues, ou "Nada".
+      value: "- #"
+    validations:
+      required: true
+  - type: input
+    id: fonte
+    attributes:
+      label: Fonte
+      description: Parte da especificação, ou "Critério novo".
+    validations:
+      required: true
