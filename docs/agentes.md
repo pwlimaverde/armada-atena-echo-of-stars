@@ -44,7 +44,7 @@ O modelo da tabela vale quando o agente é chamado sem modelo. Pelo roteador, va
 1. `/tarefa-do-jogo <código>` lê a issue, o critério e as dependências, e cria a branch com o número dela.
 2. O agente da área implementa, com as skills dela, e abre o PR em rascunho. O CI compila e testa.
 3. O `revisor` confere o que toca motor, moeda, segredo da Arena, conta ou compra.
-4. Paulo decide sobre o merge e qualquer proposta. O merge fecha a issue.
+4. O agente faz o merge com o critério provado, o CI verde e o revisor aprovando onde é exigido. Proposta, tag, versão e publicação são do Paulo. O merge fecha a issue. A norma completa está em [`doc_dev/`](../doc_dev/padrao_de_desenvolvimento.md).
 
 ## Quando mudar
 

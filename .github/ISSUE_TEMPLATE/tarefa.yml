@@ -11,6 +11,8 @@ body:
     attributes:
       label: Contexto
       description: Por que fazer, e o pedido que originou.
+    validations:
+      required: true
   - type: textarea
     id: pronta
     attributes:

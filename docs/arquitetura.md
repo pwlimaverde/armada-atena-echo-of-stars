@@ -210,7 +210,7 @@ pedir Lutar -H 'authorization: Bearer <token>' \
 
 ### Plano B
 
-Se o protótipo reprovar o gdext, o cliente passa a ser Godot só com GDScript, e o servidor troca tonic por ConnectRPC, com os mesmos `.proto`. **Ficam:** motor, regras, banco, contrato, cenas e arte. **Refaz-se:** a borda gRPC e o que existir de `app/rust`. Na ordem atual, a prova no Android vem depois das tarefas S e G, e esse custo cresce ([ordem](tarefas.md#ordem)). Bevy foi descartado: seu ponto fraco também é o Android, e não há plugin pronto de compras do Google.
+Se o protótipo reprovar o gdext, o cliente passa a ser Godot só com GDScript, e o servidor troca tonic por ConnectRPC, com os mesmos `.proto`. **Ficam:** motor, regras, banco, contrato, cenas e arte. **Refaz-se:** a borda gRPC e o que existir de `app/rust`. A prova no Android entra no teste 2, depois das tarefas S e de parte das G, e esse custo cresce ([ordem](tarefas.md#ordem)). Bevy foi descartado: seu ponto fraco também é o Android, e não há plugin pronto de compras do Google.
 
 ## Lojas
 
@@ -258,6 +258,8 @@ Na G13, no CI: o cliente passou pela entrada publicada, com certificado do `cert
 | 30/12/2026 | O cliente com gdext depende do protótipo P1 a P3. Se reprovar, vale o plano B |
 | 31/12/2026 | Paulo decidiu que os registros do roteador são de cada máquina. Em `.claude/roteador/`, vão para o Git só a configuração e as regras |
 | 31/12/2026 | Paulo definiu a ordem: motor, servidor, Docker na VPS, piloto Windows compatível com a Steam, ajustes e APK Android. As tarefas S e G deixam de esperar a P3. Antecipar só a P2 é recomendação sem resposta |
+| 31/12/2026 | Paulo mudou a ordem para três testes: motor e servidor em página web, depois o APK no celular e por último o Windows (#101). O aparelho de teste é um Galaxy S24 Ultra |
+| 31/12/2026 | Paulo aprovou a norma de trabalho (`doc_dev/padrao_de_desenvolvimento.md`): `doc_dev/` guarda padrões e planejamento, `docs/` o que foi implementado, e o agente mescla com critério provado, CI verde e revisor onde exigido; tag, versão e publicação continuam só com ele |
 | 31/12/2026 | Paulo decidiu que o Rust não é compilado no PC nem na VPS, só no GitHub Actions, e que o trabalho é organizado em issues e PRs, igual em qualquer máquina |
 | 31/12/2026 | Por delegação do Paulo (DEC5), a referência viva do motor fica em server/crates/motor/referencia/, com os números do jogo exportados para constantes.json; dimensões do mapa e folga 1e-9 são constantes técnicas, no código; doc_dev/ guarda a original |
 | 31/12/2026 | Na S1, por delegação do Paulo: um serviço gRPC só, `armada.v1.Jogo`; migração aplicada ao iniciar o servidor; e o `query!` conferido no PostgreSQL do CI, sem versionar `.sqlx` |

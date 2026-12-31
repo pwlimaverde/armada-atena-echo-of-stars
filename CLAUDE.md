@@ -15,12 +15,14 @@ Monólito em um repositório, com duas pastas de código:
 | `server/` | Workspace Rust: `motor`, `contrato` (Protobuf, usado também pelo app) e `api` |
 | `app/rust/` | Workspace Rust do cliente: `cliente_nucleo` (sem Godot) e `cliente_godot` (gdext) |
 | `app/godot/` | Projeto Godot: cenas, shaders, sons e GDScript de apresentação |
-| `docs/` | Documentação de desenvolvimento |
-| `doc_dev/` | Especificações iniciais, **somente referência: não editar e não pôr código** |
+| `docs/` | Documentação do que foi implementado |
+| `doc_dev/` | Padrões e planejamento de desenvolvimento, sem código. `doc_dev/planejamento_inicial/` são as especificações iniciais: **somente referência, não editar** |
 
-Existem os workspaces de `server/` e `app/rust/` e o projeto Godot, com a luta em formas simples ([como abrir](app/README.md)). As tarefas são as [issues](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues) do GitHub; a ordem está em `docs/tarefas.md`.
+**Norma de trabalho:** [`doc_dev/padrao_de_desenvolvimento.md`](doc_dev/padrao_de_desenvolvimento.md). Leia antes de criar issue (inclusive por linha de comando), branch ou PR.
 
-**Em conflito:** sobre pilha, comunicação e estrutura, vale `docs/arquitetura.md`; sobre regras do jogo, vale `doc_dev/`; sobre os números da batalha, a referência em `server/crates/motor/referencia/`. Onde `doc_dev/` diz `motor/` ou `servidor/`, entenda `server/`; onde diz `jogo/`, entenda `app/godot/`; onde traz rota REST `/v1`, entenda o método gRPC equivalente.
+Existem os workspaces de `server/` e `app/rust/` e o projeto Godot, com a luta em formas simples ([como abrir](app/README.md)). As tarefas são as [issues](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues) do GitHub; a ordem está na issue #101, e o que mudou nas tarefas, em `docs/tarefas.md`.
+
+**Em conflito:** sobre pilha, comunicação e estrutura, vale `docs/arquitetura.md`; sobre regras do jogo, vale `doc_dev/planejamento_inicial/`; sobre os números da batalha, a referência em `server/crates/motor/referencia/`. Onde `doc_dev/` diz `motor/` ou `servidor/`, entenda `server/`; onde diz `jogo/`, entenda `app/godot/`; onde traz rota REST `/v1`, entenda o método gRPC equivalente.
 
 ## Regras
 - Responda em português do Brasil, direto. Nomes e textos do projeto em português; textos de tela ficam em `app/godot/textos`.
@@ -62,7 +64,7 @@ gh run view <id> --log-failed
 O CI roda formatação, clippy e testes dos dois workspaces, sempre.
 
 ## Git Flow
-`main` (versões com tag) e `develop` (integração). `develop` é a padrão, e as duas só recebem PR com o CI verde. Trabalho em `feature/<número da issue>-<código>-<assunto>` a partir de `develop`; `release/*` vai para `main` e `develop`; `hotfix/*` sai de `main`.
+`main` (versões com tag) e `develop` (integração). `develop` é a padrão, e as duas só recebem PR com o CI verde. Trabalho em `feature/<número da issue>-<código>-<assunto>` a partir de `develop`; `release/*` e `hotfix/*` só quando houver versão pública. O agente faz o merge com critério provado, CI verde e revisor onde exigido; tag, versão e publicação, só o Paulo.
 
 ## Sessão principal
 - A sessão principal só coordena: decide, confere e responde. Toda execução vai para um subagente, novo ou já aberto, com o `model` indicado pelo roteador.
