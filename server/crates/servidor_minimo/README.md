@@ -22,6 +22,7 @@ Entrega por gRPC uma luta de `casos_200.jsonl`, para provar o cliente antes do j
 
 A resposta é uma `Luta`, com o formato explicado no [contrato](../contrato/proto/armada/v1/jogo.proto):
 
+- **`id`:** diferente da `chave` do pedido, como no servidor do jogo. A mesma `chave` traz o mesmo `id`.
 - **`eventos`:** em colunas. O evento `i` é o item `i` de cada lista.
 - **Numeração das peças:** nave-mãe e naves de `time_a`, depois as de `time_b`, sem os módulos.
 - **`vidas`:** a vida cheia de cada peça, nessa numeração.

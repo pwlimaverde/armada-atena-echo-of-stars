@@ -78,16 +78,21 @@ impl INode for ClienteDoJogo {
             if let Some(chave) = resposta.chave {
                 self.pendente.responder(chave, &resposta.luta);
             }
+            let chave = resposta.chave.map_or_else(GString::new, |chave| {
+                GString::from(chave.to_string().as_str())
+            });
             match resposta.luta {
                 Ok(luta) => {
-                    let leitor = LeitorDaLuta::novo(Leitor::novo(luta));
+                    let leitor = LeitorDaLuta::novo(Leitor::novo(luta), chave);
                     self.signals().luta_recebida().emit(&leitor);
                 }
                 Err(erro) => {
                     godot_print!("pedido de luta: {erro}");
                     let codigo = GString::from(erro.codigo());
                     let mensagem = GString::from(erro.mensagem().unwrap_or_default());
-                    self.signals().luta_falhou().emit(&codigo, &mensagem);
+                    self.signals()
+                        .luta_falhou()
+                        .emit(&chave, &codigo, &mensagem);
                 }
             }
         }
@@ -106,18 +111,32 @@ impl ClienteDoJogo {
     #[signal]
     pub fn luta_recebida(leitor: Gd<LeitorDaLuta>);
 
-    /// `mensagem` é a frase do servidor. Vazia, o texto é o do app, pelo `codigo`.
+    /// `chave` é a do pedido, ou vazia se ele não chegou a ter uma. `mensagem` é a frase
+    /// do servidor. Vazia, o texto é o do app, pelo `codigo`.
     #[signal]
-    pub fn luta_falhou(codigo: GString, mensagem: GString);
+    pub fn luta_falhou(chave: GString, codigo: GString, mensagem: GString);
+
+    /// Os próximos pedidos são em nome do dono deste token.
+    #[func]
+    fn entrar(&mut self, token: GString) {
+        let Some(rede) = &mut self.rede else {
+            return;
+        };
+        match rede.conexao.clone().com_token(&token.to_string()) {
+            Ok(conexao) => rede.conexao = conexao,
+            Err(erro) => godot_error!("{erro}"),
+        }
+    }
 
     /// Pede uma luta de treino contra um rival parecido. Depois de falha de rede,
-    /// chamar de novo busca a mesma luta.
+    /// chamar de novo busca a mesma luta. Devolve a `chave` do pedido.
     #[func]
-    fn treinar(&mut self) {
+    fn treinar(&mut self) -> GString {
         let pedido = self
             .pendente
             .pedir(Escolha::Treino(ForcaDoTreino::Parecido));
         self.enviar(pedido);
+        GString::from(pedido.chave.to_string().as_str())
     }
 
     /// Busca de novo a luta de treino que já tem esta `chave`.

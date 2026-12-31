@@ -1,10 +1,13 @@
 class_name TelaDaBatalha
-extends Control
+extends Tela
 ## Pede uma luta, mostra o campo e o resultado que o servidor mandou.
 
 signal luta_terminou
 
 var _leitor: LeitorDaLuta
+var _esperando: bool = false
+## A do pedido desta tela. Resposta de outro pedido não serve.
+var _chave_esperada: String = ""
 
 @onready var _servidor: ClienteDoJogo = Servidor
 @onready var _campo: Campo = $Campo
@@ -14,7 +17,8 @@ var _leitor: LeitorDaLuta
 @onready var _nome_do_rival: Label = $Margem/Coluna/Painel/Rival/Nome
 @onready var _tempo: Label = $Margem/Coluna/Painel/Tempo
 @onready var _aviso: Label = $Margem/Coluna/Aviso
-@onready var _botao: Button = $Margem/Coluna/Botao
+@onready var _voltar: Button = $Margem/Coluna/Botoes/Voltar
+@onready var _lutar: Button = $Margem/Coluna/Botoes/Lutar
 
 
 func _ready() -> void:
@@ -22,7 +26,8 @@ func _ready() -> void:
 	_servidor.luta_falhou.connect(_ao_falhar)
 	_campo.vida_da_nave_mae_mudou.connect(_ao_mudar_nave_mae)
 	_campo.terminou.connect(_ao_terminar)
-	_botao.pressed.connect(pedir_luta)
+	_lutar.pressed.connect(pedir_luta)
+	_voltar.pressed.connect(pediu_voltar.emit)
 	pedir_luta()
 
 
@@ -31,13 +36,12 @@ func _process(_delta: float) -> void:
 
 
 func pedir_luta() -> void:
-	_esperar()
-	_servidor.treinar()
+	_esperar(_servidor.treinar())
 
 
 ## Assiste de novo à luta que tem esta chave.
 func repetir_luta(chave: String) -> void:
-	_esperar()
+	_esperar(chave)
 	_servidor.repetir_luta(chave)
 
 
@@ -45,30 +49,45 @@ func campo() -> Campo:
 	return _campo
 
 
+func aviso() -> String:
+	return _aviso.text
+
+
 func leitor() -> LeitorDaLuta:
 	return _leitor
 
 
-func _esperar() -> void:
+func _esperar(chave: String) -> void:
+	_esperando = true
+	_chave_esperada = chave
 	set_process(false)
 	_campo.parar()
 	_painel.hide()
-	_botao.hide()
+	_lutar.hide()
 	_aviso.text = tr("BATALHA_PROCURANDO")
 
 
 func _ao_receber_luta(leitor_novo: LeitorDaLuta) -> void:
+	# Resposta atrasada, de um pedido feito antes de sair da tela, não toma o lugar da luta nova.
+	if not _esperando or leitor_novo.chave() != _chave_esperada:
+		return
+	_esperando = false
 	_leitor = leitor_novo
 	_nome_do_rival.text = "%s: %s" % [tr("BATALHA_RIVAL"), leitor_novo.apelido_do_rival()]
 	_vida_do_jogador.value = 1.0
 	_vida_do_rival.value = 1.0
 	_aviso.text = ""
+	# A falha atrasada de outro pedido pode ter mostrado o botão.
+	_lutar.hide()
 	_painel.show()
 	_campo.assistir(leitor_novo)
 	set_process(true)
 
 
-func _ao_falhar(codigo: String, mensagem: String) -> void:
+func _ao_falhar(chave: String, codigo: String, mensagem: String) -> void:
+	# Sem chave, o pedido nem saiu do app.
+	if not _esperando or (not chave.is_empty() and chave != _chave_esperada):
+		return
 	_aviso.text = mensagem if not mensagem.is_empty() else tr("ERRO_" + codigo.to_upper())
 	_mostrar_botao("BATALHA_TENTAR_DE_NOVO")
 
@@ -85,6 +104,6 @@ func _ao_terminar() -> void:
 
 
 func _mostrar_botao(texto: String) -> void:
-	_botao.text = tr(texto)
-	_botao.show()
-	_botao.grab_focus()
+	_lutar.text = tr(texto)
+	_lutar.show()
+	_lutar.grab_focus()

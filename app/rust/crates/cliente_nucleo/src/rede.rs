@@ -1,15 +1,17 @@
 use std::time::Duration;
 
+use contrato::v1;
 use contrato::v1::jogo_client::JogoClient;
 use tokio::time::{sleep, timeout};
 use tonic::codec::CompressionEncoding;
 use tonic::metadata::{Ascii, MetadataValue};
 use tonic::transport::{Channel, ClientTlsConfig, Endpoint};
 use tonic::{Request, Response, Status};
+use uuid::Uuid;
 
 use crate::erro::Erro;
 use crate::luta::Luta;
-use crate::pedido::PedidoDeLuta;
+use crate::pedido::{Escolha, PedidoDeLuta};
 
 const PRAZO_DA_CONEXAO: Duration = Duration::from_secs(5);
 /// Um pouco mais que o do servidor, que é de 10 s: quem desiste primeiro é ele.
@@ -20,11 +22,20 @@ const ESPERA_ENTRE_TENTATIVAS: Duration = Duration::from_millis(500);
 /// segundo plano cai antes do prazo do pedido, e a repetição já abre outra.
 const CONFERIR_CONEXAO: Duration = Duration::from_secs(4);
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Plataforma {
+    Android,
+    Steam,
+    /// Fora das lojas.
+    Dev,
+}
+
 /// O canal do app com o servidor: um só, reaproveitado, que reconecta sozinho.
 #[derive(Debug, Clone)]
 pub struct Conexao {
     cliente: JogoClient<Channel>,
     versao: MetadataValue<Ascii>,
+    autorizacao: Option<MetadataValue<Ascii>>,
     prazo: Duration,
 }
 
@@ -52,6 +63,7 @@ impl Conexao {
             cliente: JogoClient::new(ponto.connect_lazy())
                 .accept_compressed(CompressionEncoding::Gzip),
             versao,
+            autorizacao: None,
             prazo: PRAZO_DO_PEDIDO,
         })
     }
@@ -60,16 +72,79 @@ impl Conexao {
         Self { prazo, ..self }
     }
 
+    /// O mesmo canal, com os pedidos em nome do dono do token.
+    pub fn com_token(self, token: &str) -> Result<Self, Erro> {
+        // O motivo não leva o token: ele iria para o registro.
+        let mut autorizacao = MetadataValue::try_from(format!("Bearer {token}"))
+            .map_err(|_| Erro::Configuracao("token malformado".to_owned()))?;
+        autorizacao.set_sensitive(true);
+        Ok(Self {
+            autorizacao: Some(autorizacao),
+            ..self
+        })
+    }
+
+    /// Devolve o token, que o servidor só mostra esta vez. Não se repete sozinho:
+    /// sem `chave`, a repetição poderia criar outra conta.
+    pub async fn criar_conta(&self, apelido: &str, plataforma: Plataforma) -> Result<String, Erro> {
+        let plataforma = match plataforma {
+            Plataforma::Android => v1::Plataforma::Android,
+            Plataforma::Steam => v1::Plataforma::Steam,
+            Plataforma::Dev => v1::Plataforma::Dev,
+        };
+        let pedido = self.montar(v1::CriarContaPedido {
+            apelido: apelido.to_owned(),
+            plataforma: plataforma.into(),
+        });
+        let mut cliente = self.cliente.clone();
+        let resposta = self.esperar(cliente.criar_conta(pedido)).await?;
+        Ok(resposta.token)
+    }
+
     /// Repete sozinho quando a rede falha: a `chave` impede pagar duas vezes.
     pub async fn lutar(&self, pedido: PedidoDeLuta) -> Result<Luta, Erro> {
-        let resposta = self
-            .repetir(|| {
-                let mut cliente = self.cliente.clone();
-                let pedido = self.montar(pedido.into());
-                async move { cliente.lutar(pedido).await }
-            })
-            .await?;
+        let resposta = match pedido.escolha {
+            Escolha::Arena => {
+                let forca = v1::ForcaDoTreino::NaoInformada;
+                self.pedir_luta(pedido.chave, v1::TipoDeLuta::Premio, forca)
+                    .await?
+            }
+            Escolha::Treino(forca) => {
+                self.pedir_luta(pedido.chave, v1::TipoDeLuta::Treino, forca.into())
+                    .await?
+            }
+            Escolha::Licao { licao, opcao } => {
+                self.repetir(|| {
+                    let mut cliente = self.cliente.clone();
+                    let pedido = self.montar(v1::LutarLicaoPedido {
+                        chave: pedido.chave.to_string(),
+                        licao,
+                        opcao,
+                    });
+                    async move { cliente.lutar_licao(pedido).await }
+                })
+                .await?
+            }
+        };
         Ok(Luta::try_from(resposta)?)
+    }
+
+    async fn pedir_luta(
+        &self,
+        chave: Uuid,
+        tipo: v1::TipoDeLuta,
+        forca: v1::ForcaDoTreino,
+    ) -> Result<v1::Luta, Erro> {
+        self.repetir(|| {
+            let mut cliente = self.cliente.clone();
+            let pedido = self.montar(v1::LutarPedido {
+                chave: chave.to_string(),
+                tipo: tipo.into(),
+                forca: forca.into(),
+            });
+            async move { cliente.lutar(pedido).await }
+        })
+        .await
     }
 
     fn montar<T>(&self, corpo: T) -> Request<T> {
@@ -77,7 +152,23 @@ impl Conexao {
         pedido
             .metadata_mut()
             .insert("x-versao", self.versao.clone());
+        if let Some(autorizacao) = &self.autorizacao {
+            pedido
+                .metadata_mut()
+                .insert("authorization", autorizacao.clone());
+        }
         pedido
+    }
+
+    async fn esperar<T>(
+        &self,
+        resposta: impl Future<Output = Result<Response<T>, Status>>,
+    ) -> Result<T, Erro> {
+        match timeout(self.prazo, resposta).await {
+            Ok(Ok(resposta)) => Ok(resposta.into_inner()),
+            Ok(Err(status)) => Err(status.into()),
+            Err(_) => Err(Erro::Prazo),
+        }
     }
 
     /// Só para leitura ou pedido com `chave`.
@@ -87,10 +178,9 @@ impl Conexao {
     {
         let mut tentativa = 1;
         loop {
-            let erro = match timeout(self.prazo, chamar()).await {
-                Ok(Ok(resposta)) => return Ok(resposta.into_inner()),
-                Ok(Err(status)) => Erro::from(status),
-                Err(_) => Erro::Prazo,
+            let erro = match self.esperar(chamar()).await {
+                Ok(resposta) => return Ok(resposta),
+                Err(erro) => erro,
             };
             if tentativa == TENTATIVAS || !erro.vale_repetir() {
                 return Err(erro);

@@ -6,7 +6,10 @@ config_version=5
 
 config/name="Armada Atena: Eco das Estrelas"
 config/version="0.1.0"
-run/main_scene="res://telas/batalha.tscn"
+run/main_scene="res://telas/principal.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Armada Atena"
+config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.03, 0.03, 0.08, 1)
 boot_splash/show_image=false
@@ -33,6 +36,10 @@ window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=6
+
+[gui]
+
+theme/custom="res://temas/interface.tres"
 
 [internationalization]
 

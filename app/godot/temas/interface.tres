@@ -1,0 +1,45 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="fundo_da_vida"]
+bg_color = Color(0.12, 0.12, 0.18, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="vida_do_jogador"]
+bg_color = Color(0.09, 0.5, 0.31, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="vida_do_rival"]
+bg_color = Color(0.72, 0.16, 0.2, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[resource]
+default_font_size = 24
+Aviso/base_type = &"Label"
+Aviso/colors/font_outline_color = Color(0, 0, 0, 1)
+Aviso/constants/outline_size = 12
+Aviso/font_sizes/font_size = 36
+Button/font_sizes/font_size = 28
+MargemDaTela/base_type = &"MarginContainer"
+MargemDaTela/constants/margin_bottom = 24
+MargemDaTela/constants/margin_left = 24
+MargemDaTela/constants/margin_right = 24
+MargemDaTela/constants/margin_top = 24
+ProgressBar/font_sizes/font_size = 20
+ProgressBar/styles/background = SubResource("fundo_da_vida")
+Titulo/base_type = &"Label"
+Titulo/font_sizes/font_size = 56
+VBoxContainer/constants/separation = 16
+HBoxContainer/constants/separation = 24
+VidaDoJogador/base_type = &"ProgressBar"
+VidaDoJogador/styles/fill = SubResource("vida_do_jogador")
+VidaDoRival/base_type = &"ProgressBar"
+VidaDoRival/styles/fill = SubResource("vida_do_rival")

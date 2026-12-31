@@ -99,7 +99,7 @@ jobs:
     defaults:
       run:
         working-directory: server
-    services:
+    services: &servicos
       # Banco vazio, que some com o job. Sem senha: só existe dentro dele.
       postgres:
         image: postgres:16
@@ -107,7 +107,7 @@ jobs:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports: ["127.0.0.1:5432:5432"]
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
+    env: &banco
       # O query! do sqlx confere o SQL neste banco ao compilar, e cada teste cria o seu a partir dele.
       DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
     steps:
@@ -123,7 +123,9 @@ jobs:
           workspaces: server
       - &fmt
         run: cargo fmt --all --check
-      - name: Criar as tabelas que o query! confere
+      - &tabelas
+        name: Criar as tabelas que o query! confere
+        working-directory: server
         run: |
           for migracao in crates/api/migracoes/*.sql; do
             psql "$DATABASE_URL" --quiet --single-transaction -v ON_ERROR_STOP=1 -f "$migracao"
@@ -132,7 +134,8 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - &testes
         run: cargo test --workspace --locked
-      - name: Instalar o grpcurl
+      - &grpcurl
+        name: Instalar o grpcurl
         run: |
           curl --silent --show-error --fail --location --max-time 60 --retry 3 -o "$RUNNER_TEMP/grpcurl.tar.gz" \
             https://github.com/fullstorydev/grpcurl/releases/download/v1.9.4/grpcurl_1.9.4_linux_x86_64.tar.gz
@@ -242,6 +245,8 @@ jobs:
     if: needs.detectar.outputs.jogo == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    services: *servicos
+    env: *banco
     steps:
       - *checkout
       - *rust
@@ -253,10 +258,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Compilar a extensão e o servidor mínimo
+      - *tabelas
+      - name: Compilar a extensão e os dois servidores
         run: |
           (cd app/rust && cargo build --locked -p cliente_godot)
-          (cd server && cargo build --locked -p servidor_minimo)
+          (cd server && cargo build --locked -p servidor_minimo -p api)
           mkdir -p app/godot/bin
           cp app/rust/target/debug/libcliente_godot.so app/godot/bin/
       - name: Instalar o Godot 4.7.2
@@ -292,6 +298,35 @@ jobs:
           assistir godot --headless $conferir --casos=42,7 --pular
           comparar 2
           kill %1
+      - *grpcurl
+      # O programa da imagem, com um banco vazio. O servidor mínimo não tem conta, prêmio nem limite.
+      - name: O núcleo e o jogo contra o servidor de verdade
+        run: |
+          psql "$DATABASE_URL" -c 'CREATE DATABASE jogo'
+          DATABASE_URL=postgres://postgres@127.0.0.1:5432/jogo ENDERECO=127.0.0.1:50051 timeout 900 server/target/debug/api &
+          curl --silent --show-error --fail --max-time 5 --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:50051/saude
+
+          (cd app/rust && SERVIDOR_DO_JOGO=http://127.0.0.1:50051 timeout 600 \
+            cargo test --locked -p cliente_nucleo --test servidor_do_jogo -- --ignored) | tee "$RUNNER_TEMP/nucleo.txt"
+          grep -q "1 passed" "$RUNNER_TEMP/nucleo.txt"
+
+          # O jogo ainda não cria conta (G7): ela vem da linha de comando, com a lição 1 vencida, que abre o treino.
+          pedir() {
+            "$RUNNER_TEMP/grpcurl" -plaintext -max-time 10 -import-path server/crates/contrato/proto -proto armada/v1/jogo.proto \
+              -H 'x-versao: 0.1.0' "${@:2}" 127.0.0.1:50051 "armada.v1.Jogo/$1"
+          }
+          token=$(pedir CriarConta -d '{"apelido": "Bia Cometa", "plataforma": "PLATAFORMA_DEV"}' | jq -er .token)
+          pedir LutarLicao -H "authorization: Bearer $token" \
+            -d '{"chave": "22222222-2222-4222-8222-222222222222", "licao": 1, "opcao": 1}' | jq -e '.resultado == "RESULTADO_DA_LUTA_VITORIA"'
+          # Uma luta por segundo por conta.
+          sleep 1.1
+          timeout 600 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn -- "--token=$token" \
+            2>&1 | tee "$RUNNER_TEMP/luta.txt"
+          if grep -E "ERROR|WARNING" "$RUNNER_TEMP/luta.txt"; then exit 1; fi
+          grep -q "^CASO servidor " "$RUNNER_TEMP/luta.txt"
+          grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/luta.txt"
+          pkill -TERM -x api
+          wait
       # Sem placa de vídeo: o Mesa desenha por software. Prova a aparência, não o desempenho.
       - name: Capturar as telas da luta, deitada e em pé
         run: |

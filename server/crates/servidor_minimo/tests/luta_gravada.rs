@@ -68,7 +68,7 @@ async fn vida_final_das_200_lutas_e_a_do_arquivo() {
         let chave = chave_do_caso(esperada.id);
         let luta = cliente.lutar(pedido(&chave)).await.unwrap().into_inner();
 
-        assert_eq!(luta.id, chave);
+        assert_ne!(luta.id, chave);
         assert_eq!(luta.vidas, esperada.cheias, "caso {}", esperada.id);
         assert_eq!(vidas_finais(&luta), esperada.finais, "caso {}", esperada.id);
     }
