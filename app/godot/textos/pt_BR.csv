@@ -262,10 +262,10 @@ CODIGO_MANTER,Manter a conta
 CODIGO_TROCAR,Trocar de conta
 TREINO_TITULO,Treino
 TREINO_SOBRE,"Contra um time do computador, sem limite e sem prêmio. A formação dele é secreta até a luta começar."
-TREINO_FACIL,"Fácil: rival mais fraco, com peças abaixo das suas"
-TREINO_PARECIDO,"Parecido: rival e peças como os seus"
-TREINO_DIFICIL,"Difícil: rival mais forte, com peças acima das suas"
-TREINO_PROVAS,"Campo de provas: suas frotas, uma contra a outra"
+TREINO_FACIL,Fácil: rival mais fraco
+TREINO_PARECIDO,Parecido: rival da sua força
+TREINO_DIFICIL,Difícil: rival mais forte
+TREINO_PROVAS,Campo de provas: frota contra frota
 PROVAS_TITULO,Campo de provas
 PROVAS_SOBRE,"Duas frotas suas, uma contra a outra, sem prêmio e sem gastar luta do dia. Valem as frotas salvas."
 PROVAS_SUA,A sua frota
