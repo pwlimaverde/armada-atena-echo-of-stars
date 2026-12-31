@@ -104,6 +104,7 @@ A parte 16 de `4_especificacao_tecnica.md` continua valendo em conteúdo: campos
 | --- | --- | --- |
 | 400 | `INVALID_ARGUMENT` | Pedido malformado |
 | 401 | `UNAUTHENTICATED` | Token inválido |
+| — | `PERMISSION_DENIED` | Conta suspensa (`conta_suspensa`), em todo método autenticado, menos apagar a conta |
 | 409 | `ALREADY_EXISTS` | Apelido em uso |
 | 409 | `FAILED_PRECONDITION` | Moedas insuficientes |
 | 422 | `FAILED_PRECONDITION` | Formação que quebra uma regra |
@@ -132,7 +133,33 @@ Só por variável de ambiente.
 | --- | --- |
 | `DATABASE_URL` | Obrigatória. `postgres://usuario:senha@endereco:porta/banco` |
 | `ENDERECO` | Onde escutar. Padrão: `127.0.0.1:8080`, só a própria máquina. No Docker, `0.0.0.0:8080` |
+| `VERSAO_MINIMA` | App mais antigo recebe `versao_antiga`. Três números, como `1.2.3`. Padrão: `0.1.0` |
+| `ATRAS_DE_PROXY` | `sim` atrás do Caddy: o endereço do jogador vem do último `x-forwarded-for`. Padrão: `nao`. Sem proxy, `sim` deixa o jogador inventar o endereço |
 | `RUST_LOG` | Nível dos registros. Padrão: `info` |
+
+### Limites
+
+| Limite | Valor | Fonte |
+| --- | --- | --- |
+| Pedidos por conta | 60 por minuto | Parte 18 |
+| Contas novas por endereço | 5 por dia de Brasília. Em IPv6, por bloco /64 | Parte 18; o bloco é escolha técnica |
+| Token inválido | Não bloqueia. Aviso no registro, sem o endereço, a cada 30 falhas em um minuto do mesmo endereço | Decisão de 31/12/2026 |
+| Tamanho do pedido | 16 KiB | Escolha técnica |
+| Prazo do pedido | 10 s, e a transação é desfeita | Escolha técnica |
+
+As contagens ficam na memória: o endereço do jogador não vai para o banco, e reiniciar o servidor zera tudo. "1 luta por segundo" entra na S6.
+
+### Pela linha de comando
+
+Com o [grpcurl](https://github.com/fullstorydev/grpcurl) e o servidor no ar, a partir da raiz, em Bash:
+
+```sh
+pedir() { grpcurl -plaintext -import-path server/crates/contrato/proto -proto armada/v1/jogo.proto \
+  -H 'x-versao: 0.1.0' "${@:2}" 127.0.0.1:8080 "armada.v1.Jogo/$1"; }
+
+pedir CriarConta -d '{"apelido": "Bia Cometa", "plataforma": "PLATAFORMA_DEV"}'
+pedir VerEu -H 'authorization: Bearer <token>'
+```
 
 ## Cliente
 
@@ -190,3 +217,7 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Paulo decidiu que o Rust não é compilado no PC nem na VPS, só no GitHub Actions, e que o trabalho é organizado em issues e PRs, igual em qualquer máquina |
 | 31/12/2026 | Por delegação do Paulo (DEC5), a referência viva do motor fica em server/crates/motor/referencia/, com os números do jogo exportados para constantes.json; dimensões do mapa e folga 1e-9 são constantes técnicas, no código; doc_dev/ guarda a original |
 | 31/12/2026 | Na S1, por delegação do Paulo: um serviço gRPC só, `armada.v1.Jogo`; migração aplicada ao iniciar o servidor; e o `query!` conferido no PostgreSQL do CI, sem versionar `.sqlx` |
+| 31/12/2026 | Na S2, por delegação do Paulo: números que o motor não usa ficam em `server/crates/api/regras.json`; a arma inicial das naves e a primeira formação seguem o protótipo 12, porque os textos não dizem; e os limites de pedidos e contas ficam na memória do servidor |
+| 31/12/2026 | Por delegação do Paulo, conta suspensa recebe `conta_suspensa` em todo método autenticado, menos apagar a conta; token inválido gera aviso no registro, sem bloqueio; `visto_em` e `usada_em` são gravados no máximo 1 vez por hora; e `VERSAO_MINIMA` começa em 0.1.0 |
+| 31/12/2026 | Por delegação do Paulo, o apelido tem de 3 a 16 caracteres, só com A–Z, a–z, 0–9, letras de U+00C0 a U+00FF (sem × e ÷), espaço, `-`, `_` e `'`, e ao menos 3 letras ou números |
+| 31/12/2026 | Por delegação do Paulo, as regras de conta que não saem do motor ficam em `server/crates/api/regras.json`, como exceção a `constantes.json`. Armas e formação iniciais confirmadas como no protótipo 12 |

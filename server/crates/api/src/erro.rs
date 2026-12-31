@@ -19,12 +19,28 @@ pub enum Erro {
     /// Falha do servidor. O detalhe fica no registro e não chega ao app.
     #[error("falha no banco: {0}")]
     Banco(#[from] sqlx::Error),
+    /// Outra falha do servidor, também só no registro.
+    #[error("falha interna: {0}")]
+    Interno(String),
+    #[error("o pedido passou do prazo")]
+    Prazo,
+}
+
+impl Erro {
+    pub fn recusa(motivo: Motivo, codigo: &'static str, mensagem: impl Into<String>) -> Self {
+        Self::Recusa {
+            motivo,
+            codigo,
+            mensagem: mensagem.into(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Motivo {
     PedidoMalformado,
     TokenInvalido,
+    ContaSuspensa,
     /// Já existe, como um apelido em uso.
     EmUso,
     /// Moedas insuficientes, formação que quebra uma regra ou app antigo demais.
@@ -37,6 +53,7 @@ impl From<Motivo> for Code {
         match motivo {
             Motivo::PedidoMalformado => Self::InvalidArgument,
             Motivo::TokenInvalido => Self::Unauthenticated,
+            Motivo::ContaSuspensa => Self::PermissionDenied,
             Motivo::EmUso => Self::AlreadyExists,
             Motivo::CondicaoNaoAtendida => Self::FailedPrecondition,
             Motivo::PedidosDemais => Self::ResourceExhausted,
@@ -52,8 +69,13 @@ impl From<Erro> for Status {
                 codigo,
                 mensagem,
             } => (motivo.into(), codigo, mensagem),
-            Erro::Banco(causa) => {
-                tracing::error!(%causa, "falha no banco");
+            Erro::Prazo => (
+                Code::DeadlineExceeded,
+                "prazo_esgotado",
+                "O servidor demorou demais. Tente de novo.".to_owned(),
+            ),
+            falha @ (Erro::Banco(_) | Erro::Interno(_)) => {
+                tracing::error!(%falha, "o servidor falhou");
                 (
                     Code::Internal,
                     "interno",
@@ -80,15 +102,16 @@ mod testes {
         for (motivo, esperado) in [
             (Motivo::PedidoMalformado, Code::InvalidArgument),
             (Motivo::TokenInvalido, Code::Unauthenticated),
+            (Motivo::ContaSuspensa, Code::PermissionDenied),
             (Motivo::EmUso, Code::AlreadyExists),
             (Motivo::CondicaoNaoAtendida, Code::FailedPrecondition),
             (Motivo::PedidosDemais, Code::ResourceExhausted),
         ] {
-            let status = Status::from(Erro::Recusa {
+            let status = Status::from(Erro::recusa(
                 motivo,
-                codigo: "encaixes_demais",
-                mensagem: "A formação usa 6 encaixes.".to_owned(),
-            });
+                "encaixes_demais",
+                "A formação usa 6 encaixes.",
+            ));
 
             assert_eq!(status.code(), esperado);
             assert_eq!(codigo_curto(&status), Some("encaixes_demais"));

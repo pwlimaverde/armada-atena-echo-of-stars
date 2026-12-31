@@ -5,5 +5,82 @@ syntax = "proto3";
 package armada.v1;
 
 // Cada rota da parte 16 da especificação técnica vira um método aqui, na tarefa
-// dela. A S1 só abre o serviço; o primeiro método é da S2.
-service Jogo {}
+// dela.
+//
+// Metadados: "x-versao" (como 1.2.3) em todo pedido, e "authorization: Bearer
+// <token>" em todos, menos CriarConta.
+service Jogo {
+  // Cria a conta e devolve o token, uma única vez.
+  rpc CriarConta(CriarContaPedido) returns (CriarContaResposta);
+  rpc VerEu(VerEuPedido) returns (Eu);
+  // Troca o apelido, o tema ou os dois. Campo ausente fica como está.
+  rpc AlterarEu(AlterarEuPedido) returns (Eu);
+}
+
+enum Plataforma {
+  PLATAFORMA_NAO_INFORMADA = 0;
+  PLATAFORMA_ANDROID = 1;
+  PLATAFORMA_STEAM = 2;
+  // Fora das lojas: linha de comando e versões de teste.
+  PLATAFORMA_DEV = 3;
+}
+
+message CriarContaPedido {
+  string apelido = 1;
+  Plataforma plataforma = 2;
+}
+
+message CriarContaResposta {
+  // Guarde no aparelho. O servidor não consegue mostrar de novo.
+  string token = 1;
+}
+
+message VerEuPedido {}
+
+message AlterarEuPedido {
+  optional string apelido = 1;
+  optional string tema = 2;
+}
+
+// O próprio jogador. Nunca sai em resposta a outro.
+message Eu {
+  string apelido = 1;
+  int32 nivel = 2;
+  int32 xp = 3;
+  int32 moedas = 4;
+  // Só os liberados.
+  repeated Modelo modelos = 5;
+  repeated Formacao formacoes = 6;
+  // Lutas com prêmio que restam hoje. O dia vira à meia-noite de Brasília.
+  int32 lutas_restantes = 7;
+  // Tema em uso.
+  string tema = 8;
+  // Temas que o jogador pode usar.
+  repeated string temas = 9;
+}
+
+message Modelo {
+  // Código da peça, como "fc" ou "al". O Defletor é "m".
+  string peca = 1;
+  int32 nivel = 2;
+  // Só naves: uma letra por atributo escolhido. Maiúscula é arma, minúscula é
+  // escudo, e a primeira é a arma principal.
+  string atributos = 3;
+}
+
+message Formacao {
+  // 0 Bronze, 1 Prata, 2 Ouro.
+  int32 rank = 1;
+  // De 1 a 3.
+  int32 vaga = 2;
+  bool ativa = 3;
+  repeated NaveMontada naves = 4;
+  repeated string modulos = 5;
+}
+
+message NaveMontada {
+  string peca = 1;
+  // Como "C1F": setor, coluna e linha.
+  string quadrante = 2;
+  bool defletor = 3;
+}
