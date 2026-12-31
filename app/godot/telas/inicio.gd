@@ -1,18 +1,111 @@
 class_name TelaDeInicio
 extends Tela
-## Porta de entrada provisória. A abertura (G7) e a Base (G12) tomam o lugar dela.
+## Porta de entrada provisória: cria a conta, uma vez, e abre a luta.
+## A abertura (G7) e a Base (G12) tomam o lugar dela.
 
+## Sem conta que sirva, o jogador só segue criando outra.
+const SEM_CONTA: Array[String] = ["token_invalido", "conta_nao_lida"]
+
+@onready var _servidor: ClienteDoJogo = Servidor
+@onready var _comandante: Label = $Margem/Coluna/Comandante
+@onready var _aviso: Label = $Margem/Coluna/Aviso
+@onready var _conta: Control = $Margem/Coluna/Conta
+@onready var _apelido: LineEdit = $Margem/Coluna/Conta/Apelido
+@onready var _criar: Button = $Margem/Coluna/Conta/Criar
+@onready var _tentar: Button = $Margem/Coluna/Tentar
 @onready var _lutar: Button = $Margem/Coluna/Lutar
 
 
 func _ready() -> void:
+	_servidor.conta_criada.connect(_ao_criar_conta)
+	_servidor.conta_falhou.connect(_ao_falhar_conta)
+	_servidor.jogador_recebido.connect(_ao_receber_jogador)
+	_servidor.jogador_falhou.connect(_ao_falhar_jogador)
 	_lutar.pressed.connect(pediu_tela.emit.bind(Nome.BATALHA))
-	_lutar.grab_focus()
+	_criar.pressed.connect(_criar_conta)
+	_apelido.text_submitted.connect(_criar_conta.unbind(1))
+	_tentar.pressed.connect(_ver_jogador)
+	_mostrar_conta(_servidor.tem_conta())
+	if _servidor.tem_conta():
+		_servidor.ver_jogador()
 
 
 ## Se o botão perdeu o foco, a tecla de confirmar ainda abre a luta.
 func _unhandled_input(evento: InputEvent) -> void:
 	var sem_foco: bool = get_viewport().gui_get_focus_owner() == null
-	if sem_foco and is_visible_in_tree() and evento.is_action_pressed(&"ui_accept"):
+	if sem_foco and _lutar.is_visible_in_tree() and evento.is_action_pressed(&"ui_accept"):
 		get_viewport().set_input_as_handled()
 		_lutar.pressed.emit()
+
+
+func aviso() -> String:
+	return _aviso.text
+
+
+func comandante() -> String:
+	return _comandante.text
+
+
+func _mostrar_conta(tem: bool) -> void:
+	_conta.visible = not tem
+	_lutar.visible = tem
+	_tentar.hide()
+	if tem:
+		_lutar.grab_focus()
+	else:
+		_apelido.grab_focus()
+
+
+func _criar_conta() -> void:
+	# Enter no campo não passa pelo botão. Um segundo pedido poderia criar outra conta.
+	if _criar.disabled:
+		return
+	_ocupar(true)
+	_avisar(tr("CONTA_CRIANDO"))
+	_servidor.criar_conta(_apelido.text)
+
+
+func _ocupar(ocupado: bool) -> void:
+	_criar.disabled = ocupado
+	_apelido.editable = not ocupado
+
+
+func _ver_jogador() -> void:
+	_tentar.hide()
+	_lutar.grab_focus()
+	_avisar("")
+	_servidor.ver_jogador()
+
+
+func _ao_criar_conta() -> void:
+	_ocupar(false)
+	_avisar("")
+	_mostrar_conta(true)
+	_servidor.ver_jogador()
+
+
+func _ao_falhar_conta(codigo: String, mensagem: String) -> void:
+	_ocupar(false)
+	_avisar(_texto_da_falha(codigo, mensagem))
+	_apelido.grab_focus()
+
+
+func _ao_receber_jogador(apelido: String) -> void:
+	_comandante.text = tr("INICIO_COMANDANTE") % apelido
+	_comandante.show()
+	_tentar.hide()
+	_avisar("")
+
+
+func _ao_falhar_jogador(codigo: String, mensagem: String) -> void:
+	_avisar(_texto_da_falha(codigo, mensagem))
+	if codigo in SEM_CONTA:
+		_comandante.hide()
+		_mostrar_conta(false)
+	else:
+		_tentar.show()
+
+
+func _avisar(texto: String) -> void:
+	_aviso.text = texto
+	_aviso.visible = not texto.is_empty()

@@ -24,3 +24,5 @@ app/godot/bin/
 *.aab
 # Gerado do .csv ao importar
 app/godot/**/*.translation
+# Endereço de teste de cada máquina
+/app/godot/override.cfg

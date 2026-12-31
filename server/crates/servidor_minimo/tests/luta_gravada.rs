@@ -122,7 +122,10 @@ async fn chave_malformada_e_caso_que_nao_existe_sao_recusados() {
 async fn os_outros_metodos_nao_existem_aqui() {
     let mut cliente = conectar().await;
 
-    let status = cliente.ver_eu(v1::VerEuPedido {}).await.unwrap_err();
+    let status = cliente
+        .ver_campanha(v1::VerCampanhaPedido {})
+        .await
+        .unwrap_err();
 
     assert_eq!(status.code(), Code::Unimplemented);
 }

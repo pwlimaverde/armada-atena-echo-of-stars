@@ -18,12 +18,15 @@ fn pedido(escolha: Escolha) -> PedidoDeLuta {
 #[ignore = "precisa do servidor api no ar, no endereço de SERVIDOR_DO_JOGO"]
 async fn conta_nova_vence_a_licao_1_e_treina() {
     let endereco = std::env::var("SERVIDOR_DO_JOGO").unwrap();
-    let conexao = Conexao::nova(&endereco, "0.1.0").unwrap();
+    let autoridade = std::env::var("AUTORIDADE").ok();
+    let conexao = Conexao::nova(&endereco, autoridade.as_deref(), "0.1.0").unwrap();
     let token = conexao
         .criar_conta("Eco do Núcleo", Plataforma::Dev)
         .await
         .unwrap();
     let conexao = conexao.com_token(&token).unwrap();
+    let jogador = conexao.ver_jogador().await.unwrap();
+    assert_eq!(jogador.apelido, "Eco do Núcleo");
 
     let licao = Escolha::Licao { licao: 1, opcao: 1 };
     let vencida = conexao.lutar(pedido(licao)).await.unwrap();

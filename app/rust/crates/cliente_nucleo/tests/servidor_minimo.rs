@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use cliente_nucleo::{
     Acao, Celula, Conexao, Disparo, Erro, Escolha, Evento, ForcaDoTreino, Leitor, Luta,
-    PedidoDeLuta, Resultado,
+    PedidoDeLuta, Plataforma, Resultado,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -39,7 +39,7 @@ async fn subir(endereco: &str) -> (SocketAddr, JoinHandle<()>) {
 }
 
 fn conectar(endereco: SocketAddr) -> Conexao {
-    Conexao::nova(&format!("http://{endereco}"), "0.1.0").unwrap()
+    Conexao::nova(&format!("http://{endereco}"), None, "0.1.0").unwrap()
 }
 
 fn caso(numero: usize) -> PedidoDeLuta {
@@ -272,8 +272,29 @@ async fn conexao_que_morreu_calada_e_trocada_sem_novo_toque() {
 #[tokio::test]
 async fn endereco_errado_e_falha_de_configuracao() {
     for endereco in ["", "127.0.0.1:50051", "ftp://127.0.0.1"] {
-        let erro = Conexao::nova(endereco, "0.1.0").unwrap_err();
+        let erro = Conexao::nova(endereco, None, "0.1.0").unwrap_err();
         assert_eq!(erro.codigo(), "configuracao_invalida", "{endereco}: {erro}");
     }
-    assert!(Conexao::nova("https://exemplo.invalid", "0.1.0").is_ok());
+}
+
+#[tokio::test]
+async fn https_sem_a_autoridade_do_jogo_nem_abre() {
+    for autoridade in [None, Some(""), Some("não é um certificado")] {
+        let erro = Conexao::nova("https://exemplo.invalid", autoridade, "0.1.0").unwrap_err();
+        assert_eq!(erro.codigo(), "configuracao_invalida", "{erro}");
+    }
+}
+
+#[tokio::test]
+async fn cria_a_conta_e_o_token_vai_nos_pedidos() {
+    let (endereco, _servidor) = subir("127.0.0.1:0").await;
+    let conexao = conectar(endereco);
+    let sem_conta = conexao.ver_jogador().await.unwrap_err();
+    assert_eq!(sem_conta.codigo(), "token_invalido");
+
+    let token = conexao.criar_conta("Bia", Plataforma::Dev).await.unwrap();
+    let conexao = conexao.com_token(&token).unwrap();
+
+    let jogador = conexao.ver_jogador().await.unwrap();
+    assert_eq!(jogador.apelido, "Luta gravada");
 }

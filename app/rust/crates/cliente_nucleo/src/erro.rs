@@ -17,6 +17,10 @@ pub enum Erro {
     RespostaInvalida(String),
     #[error("configuração inválida: {0}")]
     Configuracao(String),
+    #[error("a conta guardada não abriu: {0}")]
+    ContaNaoLida(String),
+    #[error("o aparelho não guardou a conta: {0}")]
+    ContaNaoGuardada(String),
     #[error("falha do app: {0}")]
     Interno(String),
 }
@@ -30,6 +34,8 @@ impl Erro {
             Self::Recusado { codigo, .. } => codigo,
             Self::RespostaInvalida(_) => "resposta_invalida",
             Self::Configuracao(_) => "configuracao_invalida",
+            Self::ContaNaoLida(_) => "conta_nao_lida",
+            Self::ContaNaoGuardada(_) => "conta_nao_guardada",
             Self::Interno(_) => "falha_do_app",
         }
     }
@@ -51,7 +57,10 @@ impl Erro {
         match self {
             Self::SemConexao(_) | Self::Prazo | Self::Interno(_) => true,
             Self::Recusado { codigo, .. } => codigo == "interno" || codigo == "prazo_esgotado",
-            Self::RespostaInvalida(_) | Self::Configuracao(_) => false,
+            Self::RespostaInvalida(_)
+            | Self::Configuracao(_)
+            | Self::ContaNaoLida(_)
+            | Self::ContaNaoGuardada(_) => false,
         }
     }
 }

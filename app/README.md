@@ -4,7 +4,7 @@ O jogo para Windows e Android. A lógica fica em `rust/`; as cenas, em `godot/`.
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `rust/crates/cliente_nucleo` | Rede gRPC, `chave` da luta e leitor de eventos. Não conhece o Godot nem o motor |
+| `rust/crates/cliente_nucleo` | Rede gRPC, conta do aparelho, `chave` da luta e leitor de eventos. Não conhece o Godot nem o motor |
 | `rust/crates/cliente_godot` | Extensão: `ClienteDoJogo` (rede, no autoload `Servidor`) e `LeitorDaLuta` (sinais de uma luta) |
 | `godot/telas` | Uma cena por tela. `principal.tscn` abre o jogo e troca as telas; `inicio.tscn` é provisória |
 | `godot/batalha` | O campo em 3D, as peças e os tiros, em formas simples |
@@ -24,14 +24,28 @@ gh run download <id> -n servidor-minimo-windows -D servidor-minimo
 
 1. Abra `servidor-minimo/servidor_minimo.exe` e deixe a janela aberta.
 2. No Godot, importe `app/godot/project.godot`. **Baixe a DLL antes:** sem ela, as cenas não abrem. Na primeira vez, erros sobre `pt_BR.translation` são esperados, porque ele ainda não foi gerado. Se o Godot fechar sozinho, abra de novo.
-3. Rode com F5 e toque em "Lutar". "Voltar" e Esc saem da luta. Ela tem 12 peças e termina em derrota, só com a nave-mãe rival viva, com 644 de vida na tela (643,44 no arquivo).
+3. Rode com F5, escolha qualquer nome, crie a conta e toque em "Lutar". "Voltar" e Esc saem da luta. Ela tem 12 peças e termina em derrota, só com a nave-mãe rival viva, com 644 de vida na tela (643,44 no arquivo).
 
-**Outro servidor:** o endereço é `armada/servidor/endereco`, em `project.godot`. No jogo exportado, um `override.cfg` ao lado do executável troca o valor:
+## Servidor e conta
+
+Vale o primeiro endereço que existir:
+
+| Onde | Para quê | Arquivo da conta |
+| --- | --- | --- |
+| `override.cfg`, em `app/godot` ou ao lado do executável | Teste no PC com outra máquina | `conta_de_teste.token` |
+| `ARMADA_ENDERECO_DO_SERVIDOR`, ao compilar | O jogo de verdade. Só `https://` | `conta.token` |
+| `http://127.0.0.1:50051` | Servidor mínimo | `conta_de_teste.token` |
 
 ```ini
 [armada]
-servidor/endereco="https://endereco.do.servidor"
+servidor/endereco="http://127.0.0.1:8480"
 ```
+
+- **No celular,** não há `override.cfg` ao lado do app: o APK de teste preenche `servidor/endereco` em `project.godot` antes de exportar (D6). Não testado.
+- **Certificado:** em `https://`, o app só confia na autoridade de `ARMADA_CERTIFICADO_DA_AUTORIDADE`, o PEM embutido ao compilar. Sem ela, não conecta. Nenhuma autoridade pública vale.
+- **De onde vêm:** dos secrets `ENDERECO_DO_SERVIDOR` e `CERTIFICADO_DA_AUTORIDADE`. **Os artefatos dos PRs não os levam:** quem os usa é a exportação do jogo (D5). Compilar sem eles não dá erro, e o jogo procura a própria máquina: a D5 precisa conferir.
+- **Conta:** o token fica em `user://` (no Windows, `%APPDATA%/Armada Atena`). Apagar o arquivo perde a conta. Se trocar de servidor de teste, apague `conta_de_teste.token` ou crie outra conta quando o jogo pedir.
+- **Treino fechado:** no servidor de verdade, conta nova só luta depois da lição 1, que entra no app na G7. Até lá, "Lutar" mostra a frase do servidor.
 
 ## Como cada evento aparece
 
@@ -72,5 +86,7 @@ godot --headless --path app/godot --import
 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn -- --casos=42,7 > luta.txt
 node app/godot/testes/conferir_vidas.js luta.txt server/crates/servidor_minimo/testes/vidas.jsonl 2
 ```
+
+Contra o servidor de verdade, o CI cria a conta pela tela, abre o jogo de novo, treina, derruba o HTTPS e tenta outra vez com a mesma `chave`. As opções estão no começo de `conferir_luta.gd`.
 
 O CI faz isso em todo PR e guarda as telas da luta no artefato `telas-da-luta`. No Windows, o workflow `Biblioteca do cliente no Windows` abre o jogo em uma janela e guarda `telas-da-luta-windows`. Script ou recurso novo gera `.uid` ou `.import`: versione junto. Se faltar algum, o CI falha e os entrega no artefato `arquivos-da-importacao`.

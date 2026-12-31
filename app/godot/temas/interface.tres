@@ -28,6 +28,7 @@ Aviso/colors/font_outline_color = Color(0, 0, 0, 1)
 Aviso/constants/outline_size = 12
 Aviso/font_sizes/font_size = 36
 Button/font_sizes/font_size = 28
+LineEdit/font_sizes/font_size = 28
 MargemDaTela/base_type = &"MarginContainer"
 MargemDaTela/constants/margin_bottom = 24
 MargemDaTela/constants/margin_left = 24

@@ -5,7 +5,10 @@ extends Node
 ## Uso, com o servidor mínimo no ar:
 ## godot --headless --path app/godot res://testes/conferir_luta.tscn -- --casos=42,7
 ## Opções: --capturas=<pasta>, que exige janela, e --pular, que aperta o botão de pular.
-## Com --token=<token>, no servidor do jogo, assiste só a um treino novo dessa conta.
+## No servidor do jogo, as três etapas da conta, uma por vez, cada uma abrindo o jogo de novo:
+## --criar-conta=<apelido> cria a conta pela tela e sai;
+## --sem-rede=<arquivo> começa sem servidor, espera o arquivo aparecer e tenta de novo;
+## --treinar=<apelido> assiste a um treino novo da conta que ficou no aparelho.
 ## A saída vai para testes/conferir_vidas.js, que compara vidas e eventos com o arquivo.
 
 const PREFIXO_DA_CHAVE: String = "00000000-0000-4000-8000-"
@@ -18,7 +21,10 @@ const SEGUNDOS_DO_REPOUSO: float = 1.0
 
 var _capturas: String = ""
 var _pular: bool = false
-var _token: String = ""
+var _criar_conta: String = ""
+var _sem_rede: String = ""
+var _treinar: String = ""
+var _chave_que_falhou: String = ""
 var _acabou: bool = false
 var _tela: TelaDaBatalha
 var _observada: LeitorDaLuta
@@ -43,8 +49,12 @@ func _ready() -> void:
 			casos = argumento.trim_prefix("--casos=").split(",")
 		elif argumento.begins_with("--capturas="):
 			_capturas = argumento.trim_prefix("--capturas=")
-		elif argumento.begins_with("--token="):
-			_token = argumento.trim_prefix("--token=")
+		elif argumento.begins_with("--criar-conta="):
+			_criar_conta = argumento.trim_prefix("--criar-conta=")
+		elif argumento.begins_with("--sem-rede="):
+			_sem_rede = argumento.trim_prefix("--sem-rede=")
+		elif argumento.begins_with("--treinar="):
+			_treinar = argumento.trim_prefix("--treinar=")
 		elif argumento == "--pular":
 			_pular = true
 	_conferir(casos)
@@ -80,8 +90,13 @@ func _conferir(casos: PackedStringArray) -> void:
 	if tr("BATALHA_VOCE") == "BATALHA_VOCE":
 		_falhar("os textos não carregaram")
 		return
-	if not _token.is_empty():
-		await _conferir_no_servidor_do_jogo()
+	var no_servidor_do_jogo: bool = not (_criar_conta + _sem_rede + _treinar).is_empty()
+	if no_servidor_do_jogo:
+		if await _conferir_no_servidor_do_jogo():
+			print("FIM DA CONFERENCIA")
+			get_tree().quit()
+		return
+	if not Servidor.tem_conta() and not await _criar_pela_tela("Luta gravada"):
 		return
 	# Volta antes de a luta chegar e entra de novo: a resposta atrasada não pode atrapalhar.
 	if not await _entrar_na_luta() or not await _sair_da_luta() or not await _entrar_na_luta():
@@ -110,17 +125,102 @@ func _conferir(casos: PackedStringArray) -> void:
 	get_tree().quit()
 
 
-func _conferir_no_servidor_do_jogo() -> void:
-	Servidor.entrar(_token)
-	if not await _entrar_na_luta():
-		return
+func _conferir_no_servidor_do_jogo() -> bool:
+	if not _criar_conta.is_empty():
+		# O servidor recusa, a tela mostra a frase dele, e dá para corrigir.
+		return await _apelido_recusado("!") and await _criar_pela_tela(_criar_conta)
+	if not Servidor.tem_conta():
+		_falhar("a conta não ficou no aparelho")
+		return false
+	if not _sem_rede.is_empty():
+		return await _tentar_de_novo()
+	if not await _saudou(_treinar) or not await _entrar_na_luta():
+		return false
+	return await _assistir_ao_treino()
+
+
+func _assistir_ao_treino() -> bool:
 	_tela.luta_terminou.connect(func() -> void: _acabou = true)
 	if not await _esperar(func() -> bool: return _tela.leitor() != null, "a luta do servidor do jogo"):
-		return
-	if not await _assistir("servidor") or not await _sair_da_luta():
-		return
-	print("FIM DA CONFERENCIA")
-	get_tree().quit()
+		return false
+	return await _assistir("servidor") and await _sair_da_luta()
+
+
+## Sem servidor, as duas telas avisam. Quando ele volta, o botão busca a luta da mesma chave.
+func _tentar_de_novo() -> bool:
+	var inicio: TelaDeInicio = _principal.tela()
+	var tentar: Button = inicio.get_node("Margem/Coluna/Tentar")
+	if not await _esperar(tentar.is_visible_in_tree, "o aviso na primeira tela"):
+		return false
+	if inicio.aviso() != tr("ERRO_SEM_CONEXAO"):
+		_falhar("sem servidor, a primeira tela mostra: %s" % inicio.aviso())
+		return false
+	Servidor.luta_falhou.connect(func(chave: String, _codigo: String, _frase: String) -> void: _chave_que_falhou = chave)
+	if not await _entrar_na_luta():
+		return false
+	var lutar: Button = _tela.get_node("Margem/Coluna/Botoes/Lutar")
+	if not await _esperar(lutar.is_visible_in_tree, "o botão de tentar de novo"):
+		return false
+	if _tela.aviso() != tr("ERRO_SEM_CONEXAO") or lutar.text != tr("BATALHA_TENTAR_DE_NOVO") or _chave_que_falhou.is_empty():
+		_falhar("sem servidor, a luta mostra: %s" % _tela.aviso())
+		return false
+	print("SEM REDE")
+	if not await _esperar(func() -> bool: return FileAccess.file_exists(_sem_rede), "o servidor voltar"):
+		return false
+	_apertar_botao(lutar)
+	if not await _assistir_ao_treino():
+		return false
+	if _observada.chave() != _chave_que_falhou:
+		_falhar("tentar de novo pediu outra luta")
+		return false
+	print("MESMA CHAVE")
+	return true
+
+
+## Cria a conta como o jogador: escreve o nome e confirma no campo.
+func _criar_pela_tela(apelido: String) -> bool:
+	await get_tree().process_frame
+	var inicio: TelaDeInicio = _principal.tela()
+	var lutar: Button = inicio.get_node("Margem/Coluna/Lutar")
+	if lutar.visible:
+		_falhar("sem conta, a primeira tela já deixa lutar")
+		return false
+	if not _capturas.is_empty():
+		await _capturar("conta")
+	_escrever(apelido)
+	if not await _esperar(lutar.is_visible_in_tree, "a conta nova"):
+		return false
+	return await _saudou(apelido)
+
+
+func _apelido_recusado(apelido: String) -> bool:
+	await get_tree().process_frame
+	var inicio: TelaDeInicio = _principal.tela()
+	var criar: Button = inicio.get_node("Margem/Coluna/Conta/Criar")
+	_escrever(apelido)
+	if not criar.disabled:
+		_falhar("dá para pedir duas contas ao mesmo tempo")
+		return false
+	if not await _esperar(func() -> bool: return not criar.disabled, "a recusa do nome"):
+		return false
+	print("RECUSA %s" % inicio.aviso())
+	if Servidor.tem_conta() or not inicio.aviso().begins_with("Use de 3 a 16"):
+		_falhar("o nome recusado mostra: %s" % inicio.aviso())
+		return false
+	return true
+
+
+func _escrever(apelido: String) -> void:
+	var campo: LineEdit = _principal.tela().get_node("Margem/Coluna/Conta/Apelido")
+	campo.text = apelido
+	campo.text_submitted.emit(apelido)
+
+
+## O nome vem do servidor, que reconheceu o token guardado.
+func _saudou(apelido: String) -> bool:
+	var inicio: TelaDeInicio = _principal.tela()
+	var nome: String = tr("INICIO_COMANDANTE") % apelido
+	return await _esperar(func() -> bool: return inicio.comandante() == nome, "o nome %s na tela" % apelido)
 
 
 ## Repete a resposta e a falha da luta anterior enquanto a tela espera a nova.

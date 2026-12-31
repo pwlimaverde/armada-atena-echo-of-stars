@@ -16,7 +16,7 @@ boot_splash/show_image=false
 
 [armada]
 
-servidor/endereco="http://127.0.0.1:50051"
+servidor/endereco=""
 
 [autoload]
 
