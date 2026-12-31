@@ -19,6 +19,7 @@ mod moedas;
 pub mod motor_ativo;
 pub mod pecas;
 mod progresso;
+pub mod provas;
 mod registro;
 pub mod regras;
 pub mod resumo;

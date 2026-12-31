@@ -219,6 +219,51 @@ pub(crate) async fn time_ativo(
     Ok(motor::montar(k, nivel, &montagem.lida, &modelos)?)
 }
 
+/// Os times de duas vagas do mesmo rank, com as peças de agora, e o nível cujos
+/// limites valem nele. Recusa vaga vazia e formação incompleta.
+pub(crate) async fn times_das_vagas(
+    transacao: &mut PgTransaction<'_>,
+    k: &Constantes,
+    jogador: Uuid,
+    vagas: [Vaga; 2],
+) -> Result<(u8, [Vec<motor::Peca>; 2]), Erro> {
+    let [a, b] = vagas;
+    let nivel = nivel_da_formacao(transacao, k, jogador, a.rank).await?;
+    // Lidos uma vez: os dois times saem com os mesmos níveis.
+    let modelos = modelos(transacao, jogador).await?;
+    let a = time_da_vaga(transacao, k, jogador, a, nivel, &modelos).await?;
+    let b = time_da_vaga(transacao, k, jogador, b, nivel, &modelos).await?;
+    Ok((nivel, [a, b]))
+}
+
+async fn time_da_vaga(
+    transacao: &mut PgTransaction<'_>,
+    k: &Constantes,
+    jogador: Uuid,
+    vaga: Vaga,
+    nivel: u8,
+    modelos: &Modelos,
+) -> Result<Vec<motor::Peca>, Erro> {
+    let salva = sqlx::query!(
+        r#"SELECT naves AS "naves: Json<Vec<NaveSalva>>", modulos AS "modulos: Json<Vec<String>>"
+           FROM formacao WHERE jogador_id = $1 AND rank = $2 AND vaga = $3"#,
+        jogador,
+        i16::from(vaga.rank),
+        i16::from(vaga.numero)
+    )
+    .fetch_optional(&mut **transacao)
+    .await?
+    .ok_or_else(|| {
+        Erro::recusa(
+            Motivo::CondicaoNaoAtendida,
+            "vaga_vazia",
+            format!("Salve uma formação na vaga {} para lutar.", vaga.numero),
+        )
+    })?;
+    let montagem = Montagem::ler(salva.naves.0, salva.modulos.0)?;
+    Ok(motor::montar(k, nivel, &montagem.lida, modelos)?)
+}
+
 /// Ao chegar a um rank sem formação, começa com a cópia da ativa do anterior,
 /// que fica incompleta se o rank novo pede mais naves.
 pub(crate) async fn iniciar_rank(

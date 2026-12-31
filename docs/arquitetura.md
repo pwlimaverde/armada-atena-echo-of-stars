@@ -157,7 +157,7 @@ Só por variável de ambiente.
 | Limite | Valor | Fonte |
 | --- | --- | --- |
 | Pedidos por conta | 60 por minuto | Parte 18 |
-| Lutas por conta | 1 por segundo, somados Arena, treino, lições e missões. Repetir a última `chave` é livre, e pedido recusado não ocupa o segundo, a não ser que outro com a mesma `chave` tenha lutado ou esteja em andamento | Parte 18; as exceções são escolha técnica |
+| Lutas por conta | 1 por segundo, somados Arena, treino, lições, missões e campo de provas, que conta uma pelas duas. Repetir a última `chave` é livre, e pedido recusado não ocupa o segundo, a não ser que outro com a mesma `chave` tenha lutado ou esteja em andamento | Parte 18; as exceções são escolha técnica |
 | Contas novas por endereço | 5 por dia de Brasília. Em IPv6, por bloco /64 | Parte 18; o bloco é escolha técnica |
 | Códigos de outro aparelho errados, por endereço | 5 em 10 minutos. Código certo não conta | Parte 18; contar por endereço é escolha técnica: o código errado não diz de que conta é |
 | Aparelhos por conta | 20. Passou, sai o que está parado há mais tempo. Protege o disco | Escolha técnica |
@@ -294,3 +294,4 @@ Na G13, no CI: o cliente passou pela entrada publicada, com certificado do `cert
 | 31/12/2026 | Na G8, por delegação do Paulo: o tema Nebulosa é todo feito por código (céu por shader, malhas e sons), sem arquivo de terceiro e sem custo. Ele entra antes da medida da RQ01 em celular, porque o Android ficou por último: modelos de arte final continuam esperando a A1. Som e clarões reduzidos (RQ06) são botões da primeira tela até existir a tela de Ajustes, e a escolha fica no aparelho |
 | 31/12/2026 | Na G9, por delegação do Paulo: as 5 tentativas do código contam por endereço, em 10 minutos, porque o código errado não aponta a conta; o código não usa I, O, 0 e 1, que se confundem; entrar em outro aparelho não desconecta os demais; e a conta guarda até 20 aparelhos |
 | 31/12/2026 | Na G9, por delegação do Paulo: trazer uma conta por código passa por cima da que está no aparelho, e por isso o app pergunta antes, com "Manter a conta" já escolhido. O token antigo não fica guardado: para não perder a conta, o jogador a leva antes a outro aparelho |
+| 31/12/2026 | Na G10, por delegação do Paulo: `LutarProvas` devolve a luta pedida e a de lados trocados em uma resposta só; não tem `chave`, porque nada fica gravado; e a condição do mês fica de fora até existir no servidor |
