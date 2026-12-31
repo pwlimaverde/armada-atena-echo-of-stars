@@ -555,6 +555,8 @@ jobs:
               "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/desafio_na_tela.txt"
             if grep "SCRIPT ERROR" "$RUNNER_TEMP/desafio_na_tela.txt"; then exit 1; fi
             grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/desafio_na_tela.txt"
+            # O servidor aceita 60 pedidos por minuto por conta.
+            sleep 60
             academia_na_tela "$tela"
             codigo_na_tela "$tela" --gerar
             codigo_na_tela "$tela" "--entrar=$(sed -n 's/^CODIGO //p' "$RUNNER_TEMP/codigo_na_tela.txt")" "--comandante=Tela ${tela%%:*}"
