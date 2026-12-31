@@ -12,15 +12,21 @@ use crate::regras::ContaNova;
 pub struct Apelido(String);
 
 impl Apelido {
-    /// De 3 a 16 letras, como na tabela. O filtro de palavras é da R5.
+    /// De 3 a 16 caracteres, com 3 letras ou números. A lista fechada deixa de
+    /// fora letras de outros alfabetos que imitam as nossas e caracteres
+    /// invisíveis. O filtro de palavras é da R5.
     pub fn ler(texto: &str) -> Result<Self, Erro> {
-        let apelido = texto.split_whitespace().collect::<Vec<_>>().join(" ");
-        let letras = apelido.chars().count();
-        if !(3..=16).contains(&letras) || apelido.chars().any(char::is_control) {
+        let partes = texto.split(' ').filter(|parte| !parte.is_empty());
+        let apelido = partes.collect::<Vec<_>>().join(" ");
+        let tamanho = apelido.chars().count();
+        let letras = apelido.chars().filter(|c| letra_ou_numero(*c)).count();
+        let permitido = |c| letra_ou_numero(c) || matches!(c, ' ' | '-' | '_' | '\'');
+        if tamanho > 16 || letras < 3 || !apelido.chars().all(permitido) {
             return Err(Erro::recusa(
                 Motivo::PedidoMalformado,
                 "apelido_invalido",
-                "O apelido precisa ter de 3 a 16 letras.",
+                "Use de 3 a 16 caracteres, com pelo menos 3 letras ou números. \
+                 Também valem espaço, hífen, sublinhado e apóstrofo.",
             ));
         }
         Ok(Self(apelido))
@@ -46,6 +52,11 @@ impl Plataforma {
             Self::Dev => "dev",
         }
     }
+}
+
+/// A–Z, a–z, 0–9 e as letras acentuadas de U+00C0 a U+00FF.
+fn letra_ou_numero(c: char) -> bool {
+    c.is_ascii_alphanumeric() || (matches!(c, 'À'..='ÿ') && !matches!(c, '×' | '÷'))
 }
 
 /// Segredo do aparelho. Sem `Debug`, de propósito: não pode ir para o registro.
@@ -147,7 +158,8 @@ pub async fn criar(
     Ok(token)
 }
 
-/// Devolve o jogador dono do token.
+/// Devolve o jogador dono do token. Conta suspensa é recusada em todo método.
+/// Apagar a conta, quando existir, será a exceção.
 pub async fn autenticar(banco: &PgPool, token: Option<&str>) -> Result<Uuid, Erro> {
     // A mesma resposta para token ausente, malformado ou desconhecido.
     let recusa = || {
@@ -157,14 +169,44 @@ pub async fn autenticar(banco: &PgPool, token: Option<&str>) -> Result<Uuid, Err
             "Entre de novo na sua conta.",
         )
     };
-    let token = token.and_then(Token::ler).ok_or_else(recusa)?;
-    sqlx::query_scalar!(
-        "SELECT jogador_id FROM sessao WHERE token_hash = $1",
-        &token.hash()[..]
+    let hash = token.and_then(Token::ler).ok_or_else(recusa)?.hash();
+    let sessao = sqlx::query!(
+        r#"SELECT s.jogador_id, j.situacao = 'suspenso' AS "suspenso!",
+                  s.usada_em < now() - interval '1 hour' AS "parada!"
+           FROM sessao s JOIN jogador j ON j.id = s.jogador_id
+           WHERE s.token_hash = $1"#,
+        &hash[..]
     )
     .fetch_optional(banco)
     .await?
-    .ok_or_else(recusa)
+    .ok_or_else(recusa)?;
+    if sessao.suspenso {
+        return Err(Erro::recusa(
+            Motivo::ContaSuspensa,
+            "conta_suspensa",
+            "Sua conta está suspensa.",
+        ));
+    }
+    if sessao.parada {
+        registrar_uso(banco, &hash).await?;
+    }
+    Ok(sessao.jogador_id)
+}
+
+/// No máximo uma vez por hora: gravar a cada pedido custaria uma escrita por leitura.
+async fn registrar_uso(banco: &PgPool, hash: &[u8; 32]) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "WITH usada AS (
+           UPDATE sessao SET usada_em = now()
+           WHERE token_hash = $1 AND usada_em < now() - interval '1 hour'
+           RETURNING jogador_id
+         )
+         UPDATE jogador SET visto_em = now() FROM usada WHERE jogador.id = usada.jogador_id",
+        &hash[..]
+    )
+    .execute(banco)
+    .await?;
+    Ok(())
 }
 
 /// O índice único decide: conferir antes deixaria passar dois pedidos simultâneos.
@@ -197,8 +239,32 @@ mod testes {
     }
 
     #[test]
-    fn apelido_curto_longo_ou_com_caractere_de_controle_e_recusado() {
-        for texto in ["", "ab", "  ab  ", "   ", &"a".repeat(17), "abc\0def"] {
+    fn apelido_aceita_acento_numero_e_os_quatro_sinais() {
+        for texto in ["abc", "Zoë-9_d'Ávila", "a b c", "123", "ÀÖØöøÿ"] {
+            assert!(Apelido::ler(texto).is_ok(), "{texto}");
+        }
+    }
+
+    #[test]
+    fn apelido_curto_longo_ou_com_outro_caractere_e_recusado() {
+        for texto in [
+            "",
+            "ab",
+            "  ab  ",
+            "   ",
+            "a-b",
+            "---",
+            &"a".repeat(17),
+            "abc\0def",
+            "abc\tdef",
+            "abc×",
+            "abc÷",
+            "abc.",
+            "abc\u{200b}",
+            "Соmеta",
+            "abcĀ",
+            "abc😀",
+        ] {
             assert!(Apelido::ler(texto).is_err(), "{texto:?}");
         }
     }

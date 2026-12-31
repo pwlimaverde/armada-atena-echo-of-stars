@@ -5,6 +5,9 @@
 pub struct Versao([u32; 3]);
 
 impl Versao {
+    /// Mínima aceita enquanto `VERSAO_MINIMA` não for definida.
+    pub const INICIAL: Self = Self([0, 1, 0]);
+
     pub fn ler(texto: &str) -> Option<Self> {
         let mut partes = texto.split('.').map(|parte| {
             // O parse aceitaria "+1".

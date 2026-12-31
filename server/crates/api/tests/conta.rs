@@ -194,7 +194,7 @@ async fn sem_token_valido_nao_consulta_nem_altera(banco: PgPool) {
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn versao_ausente_ou_antiga_e_recusada(banco: PgPool) {
     let minima = |texto| Opcoes {
-        versao_minima: Versao::ler(texto),
+        versao_minima: Versao::ler(texto).unwrap(),
         ..Opcoes::default()
     };
     let mut igual = conectar(&banco, minima("1.2.3")).await;
@@ -427,4 +427,88 @@ async fn lutas_restantes_viram_a_meia_noite_de_brasilia(banco: PgPool) {
 
     assert_eq!(restantes(virada - Duration::from_secs(1)).await, 0);
     assert_eq!(restantes(virada).await, 7);
+}
+
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn conta_suspensa_e_recusada_em_todo_metodo_autenticado(banco: PgPool) {
+    let mut cliente = conectar(&banco, Opcoes::default()).await;
+    let token = criar(&mut cliente, "Cometa").await;
+    let outra = criar(&mut cliente, "Quasar").await;
+    sqlx::query!("UPDATE jogador SET situacao = 'suspenso' WHERE apelido = 'Cometa'")
+        .execute(&banco)
+        .await
+        .unwrap();
+
+    let ver = cliente.ver_eu(com_token(VerEuPedido {}, &token)).await;
+    conferir_recusa(&ver.unwrap_err(), Code::PermissionDenied, "conta_suspensa");
+    let troca = AlterarEuPedido {
+        apelido: Some("Pulsar".to_owned()),
+        tema: None,
+    };
+    let alterar = cliente.alterar_eu(com_token(troca, &token)).await;
+    conferir_recusa(
+        &alterar.unwrap_err(),
+        Code::PermissionDenied,
+        "conta_suspensa",
+    );
+
+    let pulsar =
+        sqlx::query_scalar!(r#"SELECT count(*) AS "total!" FROM jogador WHERE apelido = 'Pulsar'"#);
+    assert_eq!(pulsar.fetch_one(&banco).await.unwrap(), 0);
+    cliente
+        .ver_eu(com_token(VerEuPedido {}, &outra))
+        .await
+        .unwrap();
+}
+
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn token_invalido_repetido_nao_bloqueia_o_endereco(banco: PgPool) {
+    let mut cliente = conectar(&banco, Opcoes::default()).await;
+    let token = criar(&mut cliente, "Cometa").await;
+
+    for _ in 0..70 {
+        let status = cliente.ver_eu(com_token(VerEuPedido {}, "abc")).await;
+        conferir_recusa(
+            &status.unwrap_err(),
+            Code::Unauthenticated,
+            "token_invalido",
+        );
+    }
+
+    cliente
+        .ver_eu(com_token(VerEuPedido {}, &token))
+        .await
+        .unwrap();
+}
+
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn uso_so_e_gravado_depois_de_uma_hora(banco: PgPool) {
+    let mut cliente = conectar(&banco, Opcoes::default()).await;
+    let token = criar(&mut cliente, "Cometa").await;
+
+    for (minutos, grava) in [(59, false), (61, true)] {
+        sqlx::query!(
+            "WITH s AS (UPDATE sessao SET usada_em = now() - make_interval(mins => $1))
+             UPDATE jogador SET visto_em = now() - make_interval(mins => $1)",
+            minutos
+        )
+        .execute(&banco)
+        .await
+        .unwrap();
+
+        cliente
+            .ver_eu(com_token(VerEuPedido {}, &token))
+            .await
+            .unwrap();
+
+        let uso = sqlx::query!(
+            r#"SELECT usada_em > now() - interval '1 minute' AS "usada!",
+                      visto_em > now() - interval '1 minute' AS "visto!"
+               FROM sessao JOIN jogador ON jogador.id = jogador_id"#
+        )
+        .fetch_one(&banco)
+        .await
+        .unwrap();
+        assert_eq!((uso.usada, uso.visto), (grava, grava), "{minutos} minutos");
+    }
 }

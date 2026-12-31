@@ -4,6 +4,7 @@
 //! para o banco. Reiniciar o servidor zera a contagem.
 
 use std::collections::{HashMap, VecDeque};
+use std::hash::Hash;
 use std::net::{IpAddr, Ipv6Addr};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -11,6 +12,7 @@ use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 const PEDIDOS_POR_MINUTO: usize = 60;
+const FALHAS_PARA_AVISAR: usize = 30;
 const CONTAS_POR_DIA: u32 = 5;
 const MINUTO: Duration = Duration::from_secs(60);
 
@@ -19,39 +21,73 @@ fn travar<T>(dados: &Mutex<T>) -> MutexGuard<'_, T> {
     dados.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// No máximo 60 pedidos aceitos por conta em qualquer intervalo de um minuto.
-#[derive(Default)]
-pub struct PorMinuto(Mutex<Pedidos>);
-
-#[derive(Default)]
-struct Pedidos {
-    por_conta: HashMap<Uuid, VecDeque<Instant>>,
+/// Quando cada chave apareceu no último minuto.
+struct UltimoMinuto<K> {
+    por_chave: HashMap<K, VecDeque<Instant>>,
     limpeza: Option<Instant>,
 }
+
+impl<K> Default for UltimoMinuto<K> {
+    fn default() -> Self {
+        Self {
+            por_chave: HashMap::new(),
+            limpeza: None,
+        }
+    }
+}
+
+impl<K: Eq + Hash> UltimoMinuto<K> {
+    fn da_chave(&mut self, chave: K, agora: Instant) -> &mut VecDeque<Instant> {
+        let recente = |quando: &Instant| agora.duration_since(*quando) < MINUTO;
+
+        // Sem isto, quem saiu do jogo ocuparia memória até o servidor reiniciar.
+        if !self.limpeza.as_ref().is_some_and(recente) {
+            self.por_chave
+                .retain(|_, quando| quando.back().is_some_and(recente));
+            self.limpeza = Some(agora);
+        }
+
+        let da_chave = self.por_chave.entry(chave).or_default();
+        while da_chave.front().is_some_and(|quando| !recente(quando)) {
+            da_chave.pop_front();
+        }
+        da_chave
+    }
+}
+
+/// No máximo 60 pedidos aceitos por conta em qualquer intervalo de um minuto.
+#[derive(Default)]
+pub struct PorMinuto(Mutex<UltimoMinuto<Uuid>>);
 
 impl PorMinuto {
     /// Pedido recusado não conta.
     pub fn permitir(&self, conta: Uuid, agora: Instant) -> bool {
-        let recente = |quando: &Instant| agora.duration_since(*quando) < MINUTO;
         let mut pedidos = travar(&self.0);
-
-        // Sem isto, quem saiu do jogo ocuparia memória até o servidor reiniciar.
-        if !pedidos.limpeza.as_ref().is_some_and(recente) {
-            pedidos
-                .por_conta
-                .retain(|_, quando| quando.back().is_some_and(recente));
-            pedidos.limpeza = Some(agora);
-        }
-
-        let da_conta = pedidos.por_conta.entry(conta).or_default();
-        while da_conta.front().is_some_and(|quando| !recente(quando)) {
-            da_conta.pop_front();
-        }
+        let da_conta = pedidos.da_chave(conta, agora);
         if da_conta.len() >= PEDIDOS_POR_MINUTO {
             return false;
         }
         da_conta.push_back(agora);
         true
+    }
+}
+
+/// Tokens inválidos por endereço. Só avisa: não bloqueia ninguém.
+#[derive(Default)]
+pub struct FalhasDeToken(Mutex<UltimoMinuto<IpAddr>>);
+
+impl FalhasDeToken {
+    /// Diz se é hora de avisar: a cada 30 falhas do endereço em um minuto. A
+    /// contagem recomeça depois, para uma enxurrada não encher o registro.
+    pub fn avisar(&self, endereco: IpAddr, agora: Instant) -> bool {
+        let mut falhas = travar(&self.0);
+        let do_endereco = falhas.da_chave(agrupar(endereco), agora);
+        do_endereco.push_back(agora);
+        let avisar = do_endereco.len() >= FALHAS_PARA_AVISAR;
+        if avisar {
+            do_endereco.clear();
+        }
+        avisar
     }
 }
 
@@ -151,7 +187,31 @@ mod testes {
 
         limite.permitir(Uuid::from_u128(2), inicio + MINUTO);
 
-        assert_eq!(travar(&limite.0).por_conta.len(), 1);
+        assert_eq!(travar(&limite.0).por_chave.len(), 1);
+    }
+
+    #[test]
+    fn aviso_sai_na_falha_30_do_endereco_no_mesmo_minuto() {
+        let falhas = FalhasDeToken::default();
+        let inicio = Instant::now();
+        let (um, outro) = ([192, 0, 2, 1].into(), [192, 0, 2, 2].into());
+        for _ in 0..29 {
+            assert!(!falhas.avisar(um, inicio));
+        }
+
+        assert!(!falhas.avisar(outro, inicio));
+        assert!(falhas.avisar(um, inicio));
+        assert!(!falhas.avisar(um, inicio), "um aviso a cada 30 falhas");
+    }
+
+    #[test]
+    fn falhas_espalhadas_por_mais_de_um_minuto_nao_avisam() {
+        let falhas = FalhasDeToken::default();
+        let inicio = Instant::now();
+        for i in 0..60 {
+            let agora = inicio + Duration::from_secs(i * 3);
+            assert!(!falhas.avisar([192, 0, 2, 1].into(), agora));
+        }
     }
 
     fn criar(contas: &ContasPorDia, endereco: &str, dia: i32) -> bool {

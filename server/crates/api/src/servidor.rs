@@ -34,8 +34,8 @@ const MAIOR_MENSAGEM: usize = 16 * 1024;
 
 #[derive(Debug, Clone)]
 pub struct Opcoes {
-    /// App mais antigo que isto recebe `versao_antiga`. Vazia, aceita qualquer versão.
-    pub versao_minima: Option<Versao>,
+    /// App mais antigo que isto recebe `versao_antiga`.
+    pub versao_minima: Versao,
     /// Ligada, o endereço do jogador vem do `x-forwarded-for`. Só ligue se o
     /// servidor estiver mesmo atrás de um proxy: sem ele, o jogador inventa o endereço.
     pub atras_de_proxy: bool,
@@ -46,7 +46,7 @@ pub struct Opcoes {
 impl Default for Opcoes {
     fn default() -> Self {
         Self {
-            versao_minima: None,
+            versao_minima: Versao::INICIAL,
             atras_de_proxy: false,
             prazo: Duration::from_secs(10),
         }

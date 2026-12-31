@@ -9,13 +9,13 @@ use contrato::v1;
 use contrato::v1::jogo_server::Jogo;
 use sqlx::PgPool;
 use tonic::metadata::MetadataMap;
-use tonic::{Request, Response, Status};
+use tonic::{Extensions, Request, Response, Status};
 use uuid::Uuid;
 
 use crate::conta::{Apelido, Plataforma};
 use crate::erro::{Erro, Motivo};
 use crate::eu::{Eu, Troca};
-use crate::limites::{ContasPorDia, PorMinuto};
+use crate::limites::{ContasPorDia, FalhasDeToken, PorMinuto};
 use crate::regras::Regras;
 use crate::servidor::Opcoes;
 use crate::versao::Versao;
@@ -26,6 +26,7 @@ pub struct ServicoJogo {
     regras: Regras,
     opcoes: Opcoes,
     por_minuto: PorMinuto,
+    falhas_de_token: FalhasDeToken,
     contas_por_dia: ContasPorDia,
 }
 
@@ -36,6 +37,7 @@ impl ServicoJogo {
             regras,
             opcoes,
             por_minuto: PorMinuto::default(),
+            falhas_de_token: FalhasDeToken::default(),
             contas_por_dia: ContasPorDia::default(),
         }
     }
@@ -51,11 +53,7 @@ impl ServicoJogo {
                     "O jogo não informou a versão dele.",
                 )
             })?;
-        if self
-            .opcoes
-            .versao_minima
-            .is_some_and(|minima| versao < minima)
-        {
+        if versao < self.opcoes.versao_minima {
             return Err(Erro::recusa(
                 Motivo::CondicaoNaoAtendida,
                 "versao_antiga",
@@ -66,11 +64,17 @@ impl ServicoJogo {
     }
 
     /// Confere versão, token e limite de pedidos, e devolve o jogador.
-    async fn identificar(&self, metadados: &MetadataMap) -> Result<Uuid, Erro> {
+    async fn identificar(
+        &self,
+        metadados: &MetadataMap,
+        extensoes: &Extensions,
+    ) -> Result<Uuid, Erro> {
         self.conferir_versao(metadados)?;
         let token =
             texto(metadados, "authorization").and_then(|valor| valor.strip_prefix("Bearer "));
-        let jogador = conta::autenticar(&self.banco, token).await?;
+        let jogador = conta::autenticar(&self.banco, token)
+            .await
+            .inspect_err(|erro| self.contar_falha(erro, metadados, extensoes))?;
         if !self.por_minuto.permitir(jogador, Instant::now()) {
             return Err(Erro::recusa(
                 Motivo::PedidosDemais,
@@ -81,11 +85,27 @@ impl ServicoJogo {
         Ok(jogador)
     }
 
-    fn endereco<T>(&self, pedido: &Request<T>) -> Result<IpAddr, Erro> {
+    fn contar_falha(&self, erro: &Erro, metadados: &MetadataMap, extensoes: &Extensions) {
+        let token_invalido = matches!(
+            erro,
+            Erro::Recusa {
+                motivo: Motivo::TokenInvalido,
+                ..
+            }
+        );
+        if token_invalido
+            && let Ok(endereco) = self.endereco(metadados, extensoes)
+            && self.falhas_de_token.avisar(endereco, Instant::now())
+        {
+            // O endereço é dado pessoal: fica fora do registro.
+            tracing::warn!("30 tokens inválidos em um minuto, do mesmo endereço");
+        }
+    }
+
+    fn endereco(&self, metadados: &MetadataMap, extensoes: &Extensions) -> Result<IpAddr, Erro> {
         if self.opcoes.atras_de_proxy {
             // O último é o que o nosso proxy viu. Os anteriores, o jogador pode inventar.
-            let informado = pedido
-                .metadata()
+            let informado = metadados
                 .get_all("x-forwarded-for")
                 .iter()
                 .next_back()
@@ -95,8 +115,7 @@ impl ServicoJogo {
             return informado
                 .ok_or_else(|| Erro::Interno("o proxy não enviou x-forwarded-for".to_owned()));
         }
-        pedido
-            .extensions()
+        extensoes
             .get::<ConnectInfo<SocketAddr>>()
             .map(|ConnectInfo(endereco)| endereco.ip())
             .ok_or_else(|| Erro::Interno("conexão sem endereço".to_owned()))
@@ -119,7 +138,7 @@ impl Jogo for ServicoJogo {
         pedido: Request<v1::CriarContaPedido>,
     ) -> Result<Response<v1::CriarContaResposta>, Status> {
         self.conferir_versao(pedido.metadata())?;
-        let endereco = self.endereco(&pedido)?;
+        let endereco = self.endereco(pedido.metadata(), pedido.extensions())?;
         let mensagem = pedido.into_inner();
         let plataforma = plataforma(mensagem.plataforma())?;
         let apelido = Apelido::ler(&mensagem.apelido)?;
@@ -143,7 +162,9 @@ impl Jogo for ServicoJogo {
     }
 
     async fn ver_eu(&self, pedido: Request<v1::VerEuPedido>) -> Result<Response<v1::Eu>, Status> {
-        let jogador = self.identificar(pedido.metadata()).await?;
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
         self.eu(jogador).await
     }
 
@@ -151,7 +172,9 @@ impl Jogo for ServicoJogo {
         &self,
         pedido: Request<v1::AlterarEuPedido>,
     ) -> Result<Response<v1::Eu>, Status> {
-        let jogador = self.identificar(pedido.metadata()).await?;
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
         let mensagem = pedido.into_inner();
         let troca = Troca {
             apelido: mensagem.apelido.as_deref().map(Apelido::ler).transpose()?,

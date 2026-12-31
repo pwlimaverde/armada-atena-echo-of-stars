@@ -48,9 +48,10 @@ impl Configuracao {
                 .map_err(|_| ErroConfiguracao::EnderecoInvalido)?,
             None => SocketAddr::from((Ipv4Addr::LOCALHOST, 8080)),
         };
-        let versao_minima = variavel("VERSAO_MINIMA")
-            .map(|texto| Versao::ler(&texto).ok_or(ErroConfiguracao::VersaoInvalida))
-            .transpose()?;
+        let versao_minima = match variavel("VERSAO_MINIMA") {
+            Some(texto) => Versao::ler(&texto).ok_or(ErroConfiguracao::VersaoInvalida)?,
+            None => Versao::INICIAL,
+        };
         let atras_de_proxy = match variavel("ATRAS_DE_PROXY").as_deref() {
             None | Some("nao") => false,
             Some("sim") => true,
@@ -126,10 +127,11 @@ mod testes {
     #[test]
     fn versao_minima_e_proxy_vem_do_ambiente() {
         let padrao = opcoes("OUTRA", "").unwrap();
-        assert_eq!((padrao.versao_minima, padrao.atras_de_proxy), (None, false));
+        assert_eq!(Some(padrao.versao_minima), Versao::ler("0.1.0"));
+        assert!(!padrao.atras_de_proxy);
 
         let versao = opcoes("VERSAO_MINIMA", "1.2.3").unwrap().versao_minima;
-        assert_eq!(versao, Versao::ler("1.2.3"));
+        assert_eq!(Some(versao), Versao::ler("1.2.3"));
         assert!(opcoes("ATRAS_DE_PROXY", "sim").unwrap().atras_de_proxy);
 
         assert_eq!(

@@ -40,6 +40,7 @@ impl Erro {
 pub enum Motivo {
     PedidoMalformado,
     TokenInvalido,
+    ContaSuspensa,
     /// Já existe, como um apelido em uso.
     EmUso,
     /// Moedas insuficientes, formação que quebra uma regra ou app antigo demais.
@@ -52,6 +53,7 @@ impl From<Motivo> for Code {
         match motivo {
             Motivo::PedidoMalformado => Self::InvalidArgument,
             Motivo::TokenInvalido => Self::Unauthenticated,
+            Motivo::ContaSuspensa => Self::PermissionDenied,
             Motivo::EmUso => Self::AlreadyExists,
             Motivo::CondicaoNaoAtendida => Self::FailedPrecondition,
             Motivo::PedidosDemais => Self::ResourceExhausted,
@@ -100,6 +102,7 @@ mod testes {
         for (motivo, esperado) in [
             (Motivo::PedidoMalformado, Code::InvalidArgument),
             (Motivo::TokenInvalido, Code::Unauthenticated),
+            (Motivo::ContaSuspensa, Code::PermissionDenied),
             (Motivo::EmUso, Code::AlreadyExists),
             (Motivo::CondicaoNaoAtendida, Code::FailedPrecondition),
             (Motivo::PedidosDemais, Code::ResourceExhausted),
