@@ -13,7 +13,8 @@ pub struct LutaInvalida(String);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Luta {
-    pub chave: String,
+    /// Do servidor. Não é a `chave` do pedido.
+    pub id: String,
     pub rival: Rival,
     /// Na numeração dos eventos: nave-mãe e naves do jogador, depois as do rival.
     pub pecas: Vec<Peca>,
@@ -140,7 +141,7 @@ impl TryFrom<v1::Luta> for Luta {
             pecas.len(),
         )?;
         Ok(Self {
-            chave: luta.id,
+            id: luta.id,
             rival: Rival {
                 apelido: rival.apelido,
                 nivel: rival.nivel,

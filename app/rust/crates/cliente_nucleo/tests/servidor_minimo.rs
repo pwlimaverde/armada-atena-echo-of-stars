@@ -109,7 +109,7 @@ async fn chave_nova_traz_a_luta_de_12_pecas() {
 
     let luta = conectar(endereco).lutar(pedido).await.unwrap();
 
-    assert_eq!(luta.chave, pedido.chave.to_string());
+    assert_ne!(luta.id, pedido.chave.to_string());
     assert_eq!(luta.pecas.len(), 12);
     assert_eq!(luta.pecas.iter().filter(|peca| peca.nave_mae()).count(), 2);
     assert_eq!((luta.passos, luta.eventos.len()), (365, 1134));
@@ -138,7 +138,7 @@ async fn servidor_que_demora_a_subir_e_alcancado_sem_novo_toque() {
         subir(&endereco.to_string()).await
     });
 
-    assert_eq!(luta.unwrap().chave, caso(7).chave.to_string());
+    assert_eq!(luta.unwrap().rival.apelido, "Luta gravada 7");
 }
 
 #[tokio::test]
@@ -193,7 +193,7 @@ async fn conexao_que_morreu_calada_e_trocada_sem_novo_toque() {
     calar.notify_waiters();
     let luta = conexao.lutar(caso(42)).await.unwrap();
 
-    assert_eq!(luta.chave, caso(42).chave.to_string());
+    assert_eq!(luta.rival.apelido, "Luta gravada 42");
 }
 
 #[tokio::test]

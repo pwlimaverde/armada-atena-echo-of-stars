@@ -8,6 +8,11 @@ use crate::luta::Luta;
 pub enum Escolha {
     Arena,
     Treino(ForcaDoTreino),
+    /// Os números são os do contrato.
+    Licao {
+        licao: i32,
+        opcao: i32,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,23 +28,12 @@ pub struct PedidoDeLuta {
     pub escolha: Escolha,
 }
 
-impl From<PedidoDeLuta> for v1::LutarPedido {
-    fn from(pedido: PedidoDeLuta) -> Self {
-        let (tipo, forca) = match pedido.escolha {
-            Escolha::Arena => (v1::TipoDeLuta::Premio, v1::ForcaDoTreino::NaoInformada),
-            Escolha::Treino(forca) => (
-                v1::TipoDeLuta::Treino,
-                match forca {
-                    ForcaDoTreino::Facil => v1::ForcaDoTreino::Facil,
-                    ForcaDoTreino::Parecido => v1::ForcaDoTreino::Parecido,
-                    ForcaDoTreino::Dificil => v1::ForcaDoTreino::Dificil,
-                },
-            ),
-        };
-        Self {
-            chave: pedido.chave.to_string(),
-            tipo: tipo.into(),
-            forca: forca.into(),
+impl From<ForcaDoTreino> for v1::ForcaDoTreino {
+    fn from(forca: ForcaDoTreino) -> Self {
+        match forca {
+            ForcaDoTreino::Facil => Self::Facil,
+            ForcaDoTreino::Parecido => Self::Parecido,
+            ForcaDoTreino::Dificil => Self::Dificil,
         }
     }
 }

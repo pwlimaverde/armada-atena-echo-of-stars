@@ -9,14 +9,16 @@ use godot::prelude::*;
 #[class(no_init, base = RefCounted)]
 pub struct LeitorDaLuta {
     leitor: Leitor,
+    chave: GString,
     avisou_o_fim: bool,
     base: Base<RefCounted>,
 }
 
 impl LeitorDaLuta {
-    pub fn novo(leitor: Leitor) -> Gd<Self> {
+    pub fn novo(leitor: Leitor, chave: GString) -> Gd<Self> {
         Gd::from_init_fn(|base| Self {
             leitor,
+            chave,
             avisou_o_fim: false,
             base,
         })
@@ -128,9 +130,10 @@ impl LeitorDaLuta {
         self.leitor.segundos()
     }
 
+    /// A do pedido, e não o `id` que o servidor deu à luta.
     #[func]
     fn chave(&self) -> GString {
-        GString::from(self.leitor.luta().chave.as_str())
+        self.chave.clone()
     }
 
     /// `vitoria`, `derrota` ou `empate`, decidido pelo servidor.

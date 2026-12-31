@@ -49,6 +49,10 @@ func campo() -> Campo:
 	return _campo
 
 
+func aviso() -> String:
+	return _aviso.text
+
+
 func leitor() -> LeitorDaLuta:
 	return _leitor
 

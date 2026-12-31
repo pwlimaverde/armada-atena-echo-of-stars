@@ -22,9 +22,8 @@ impl LutaGravada {
 
     fn luta(&self, chave: &str) -> Result<v1::Luta, Status> {
         let chave = Uuid::parse_str(chave)
-            .map_err(|_| recusa("chave_invalida", "O jogo não identificou a luta."))?
-            .to_string();
-        let caso = match chave.strip_prefix(ESCOLHE_O_CASO) {
+            .map_err(|_| recusa("chave_invalida", "O jogo não identificou a luta."))?;
+        let caso = match chave.to_string().strip_prefix(ESCOLHE_O_CASO) {
             Some(numero) => numero.parse().ok(),
             None => Some(CASO_PADRAO),
         };
@@ -32,7 +31,8 @@ impl LutaGravada {
             .and_then(|caso: usize| self.lutas.get(caso))
             .ok_or_else(|| recusa("caso_invalido", "Esta luta gravada não existe."))?;
         Ok(v1::Luta {
-            id: chave,
+            // Como no servidor do jogo: não é a chave, e a mesma chave traz o mesmo id.
+            id: Uuid::from_u128(!chave.as_u128()).to_string(),
             ..gravada.clone()
         })
     }

@@ -88,7 +88,7 @@ fn luta(caso: Caso, vidas: Vec<f64>) -> Result<v1::Luta, String> {
         outro => return Err(format!("fim {outro}")),
     };
     Ok(v1::Luta {
-        // Quem responde põe a chave do pedido.
+        // Quem responde põe o id.
         id: String::new(),
         motor: 1,
         tipo: v1::TipoDeLuta::Treino.into(),
