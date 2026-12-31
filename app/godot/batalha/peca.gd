@@ -31,6 +31,8 @@ var desvio_da_placa: Vector2 = Vector2.ZERO
 var _vida_cheia: float = 1.0
 var _vida: float = 1.0
 var _tem_carga: bool = false
+## Do defletor, no último evento. Antes do primeiro, está cheio.
+var _carga: float = INF
 var _material: StandardMaterial3D
 var _escudo: ShaderMaterial = ShaderMaterial.new()
 var _fogo: ShaderMaterial = ShaderMaterial.new()
@@ -129,8 +131,11 @@ func consertar(vida: float) -> void:
 	_piscar(Color("50ff90"), 0.2)
 
 
-## Acende a bolha, com uma onda a partir de `lado`, de onde veio o tiro. Sem carga, ela estilhaça.
+## Acende a bolha. Se perdeu carga, com uma onda a partir de `lado`, de onde veio o tiro.
+## Sem carga, ela estilhaça.
 func mudar_defletor(carga: float, lado: Vector3) -> void:
+	var atingido: bool = carga < _carga and lado.length() > 0.05
+	_carga = carga
 	_tem_carga = carga > 0.0
 	_bolha.visible = _tem_carga
 	_parar(_bolha_acesa)
@@ -140,7 +145,9 @@ func mudar_defletor(carga: float, lado: Vector3) -> void:
 	_bolha_acesa = _animar()
 	var aceso: float = 0.45 if Ajustes.reduzir_claroes else 0.7
 	_bolha_acesa.tween_property(_escudo, "shader_parameter/brilho", BRILHO_DO_ESCUDO, 0.3).from(aceso)
-	if lado.length() > 0.05:
+	# A animação parada no meio deixaria o anel aceso.
+	_escudo.set_shader_parameter(&"onda", 1.0)
+	if atingido:
 		_escudo.set_shader_parameter(&"impacto", lado.normalized())
 		_bolha_acesa.parallel().tween_property(_escudo, "shader_parameter/onda", 1.0, 0.5).from(0.0)
 
