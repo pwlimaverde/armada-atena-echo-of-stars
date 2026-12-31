@@ -1,0 +1,3 @@
+# Modelo: o "publicar.sh agendar" troca @PASTA@ pela pasta do jogo e grava em /etc/cron.d.
+MAILTO=""
+17 6 * * * root "@PASTA@/publicar.sh" manutencao > "@PASTA@/manutencao.log" 2>&1 || logger -p user.err -t armada-atena "a manutencao falhou: veja manutencao.log na pasta do jogo"
