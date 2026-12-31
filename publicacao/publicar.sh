@@ -52,17 +52,35 @@ limpar_copias() {
   done
 }
 
-# Restaura ao lado e só então troca: uma cópia ruim não apaga o banco.
+# Restaura ao lado e só então troca: uma cópia ruim não apaga o banco. Sempre existe
+# um banco "armada" inteiro, e repetir depois de uma interrupção funciona.
 restaurar() {
   local atual
-  compor exec -T banco dropdb -U armada --if-exists armada_nova
+  # Sobras de uma tentativa interrompida.
+  compor exec -T banco dropdb -U armada --if-exists --force armada_nova
+  compor exec -T banco dropdb -U armada --if-exists --force armada_velha
   compor exec -T banco createdb -U armada armada_nova
   compor exec -T banco pg_restore -U armada -d armada_nova --single-transaction --exit-on-error < "$1"
   compor stop servidor
   atual=$(copiar antes-de-voltar)
   echo "cópia do estado atual: $atual"
-  compor exec -T banco dropdb -U armada --force armada
-  compor exec -T banco psql -U armada -d postgres -qc 'ALTER DATABASE armada_nova RENAME TO armada'
+  # Conexão aberta impede a troca de nome. As duas trocas valem juntas ou nenhuma vale.
+  compor exec -T banco psql -U armada -d postgres -qAt -v ON_ERROR_STOP=1 -o /dev/null \
+    -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN ('armada', 'armada_nova')"
+  compor exec -T banco psql -U armada -d postgres -q -v ON_ERROR_STOP=1 --single-transaction \
+    -c 'ALTER DATABASE armada RENAME TO armada_velha' -c 'ALTER DATABASE armada_nova RENAME TO armada'
+  compor exec -T banco dropdb -U armada --force armada_velha
+}
+
+# A entrada que acabou de iniciar demora um instante para aceitar o comando.
+recarregar_entrada() {
+  local tentativa saida
+  for tentativa in {1..15}; do
+    if saida=$(compor exec -T entrada caddy reload --config /etc/caddy/Caddyfile 2>&1); then return 0; fi
+    [ "$tentativa" = 15 ] || sleep 1
+  done
+  echo "a entrada não aceitou a configuração do Caddy: $saida" >&2
+  return 1
 }
 
 conferir() {
@@ -85,8 +103,7 @@ conferir() {
 
 subir() {
   compor up --detach || return 1
-  compor exec -T entrada caddy reload --config /etc/caddy/Caddyfile 2>/dev/null ||
-    { echo "a entrada recusou a configuração do Caddy" >&2; return 1; }
+  recarregar_entrada || return 1
   conferir
 }
 

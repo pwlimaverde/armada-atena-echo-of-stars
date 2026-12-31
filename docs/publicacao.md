@@ -72,7 +72,7 @@ Termina com `VOLTOU`, e o banco fica como está. Para avançar de novo, publique
 ./publicar.sh voltar --com-banco
 ```
 
-**Isto perde o que os jogadores fizeram depois da publicação:** o banco volta à cópia tirada logo antes dela. O estado atual é copiado antes, em `copias/…-antes-de-voltar.dump`.
+**Isto perde o que os jogadores fizeram depois da publicação:** o banco volta à cópia tirada logo antes dela. O estado atual é copiado antes, em `copias/…-antes-de-voltar.dump`. Se o comando for interrompido, repita-o.
 
 Só há uma versão anterior registrada. Para ir mais longe, publique o digest antigo; se as tabelas mudaram no caminho, ele não inicia.
 

@@ -30,6 +30,11 @@ jobs:
         with:
           persist-credentials: false
       - run: shellcheck publicacao/publicar.sh
+      - name: O que o publicar.sh gera fica fora do Git
+        run: |
+          for gerado in .env copias/x.dump copias/x.dump.parte versao.env versao.env.novo .trava publicacoes.log; do
+            git check-ignore "publicacao/$gerado"
+          done
       - name: Publicar, trocar, voltar e restaurar o banco
         run: |
           digest() { docker buildx imagetools inspect "ghcr.io/pwlimaverde/armada-atena-servidor$1" --format '{{.Manifest.Digest}}'; }
@@ -49,7 +54,14 @@ jobs:
           # Uma migração que a versão anterior não conhece: só volta com a cópia do banco.
           sql "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) VALUES (9999, 'simulada', true, '', 0)"
           if ./publicar.sh voltar; then exit 1; fi
+          # Interrompida logo depois da troca dos bancos, antes de apagar o velho: repetir funciona.
+          sed '/dropdb -U armada --force armada_velha/i kill -KILL $$' publicar.sh > interrompido.sh
+          chmod +x interrompido.sh
+          if ./interrompido.sh voltar --com-banco; then exit 1; fi
+          test "$(sql "SELECT count(*) FROM pg_database WHERE datname = 'armada_velha'")" = 1
+          sql 'CREATE DATABASE armada_nova'
           ./publicar.sh voltar --com-banco
+          test "$(sql "SELECT count(*) FROM pg_database WHERE datname LIKE 'armada\_%'")" = 0
           test "$(sql 'SELECT count(*) FROM _sqlx_migrations WHERE version = 9999')" = 0
           # A imagem mais nova da develop também sobe por este roteiro.
           ./publicar.sh publicar "$(digest :develop)"
