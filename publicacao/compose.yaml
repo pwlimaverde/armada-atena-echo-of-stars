@@ -21,12 +21,16 @@ services:
     # A mesma variante (Debian) do PostgreSQL 16 dos testes do CI. Trocar a versão
     # maior exige copiar e restaurar o banco.
     image: postgres:16.16-trixie@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
-    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=30]
+    # As duas últimas: um erro não leva ao registro o valor recusado, como um apelido.
+    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=30, -c, log_error_verbosity=terse, -c, log_min_error_statement=panic]
     environment:
       POSTGRES_USER: armada
       POSTGRES_DB: armada
       POSTGRES_PASSWORD: ${SENHA_BANCO:?defina SENHA_BANCO no arquivo .env}
-    volumes: ["banco:/var/lib/postgresql/data"]
+      SENHA_API: ${SENHA_API:?defina SENHA_API no arquivo .env}
+    # "armada" administra o banco e não sai daqui. O servidor entra como "armada_api", que
+    # publicacao/banco/ cria.
+    volumes: ["banco:/var/lib/postgresql/data", "./banco:/docker-entrypoint-initdb.d:ro"]
     networks: [interna]
     # O programa inicia como root, acerta o dono da pasta e troca para "postgres".
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
@@ -47,7 +51,7 @@ services:
     <<: *comum
     image: ${IMAGEM_SERVIDOR:?defina IMAGEM_SERVIDOR, com o digest}
     environment:
-      DATABASE_URL: postgres://armada:${SENHA_BANCO:?defina SENHA_BANCO no arquivo .env}@banco:5432/armada
+      DATABASE_URL: postgres://armada_api:${SENHA_API:?defina SENHA_API no arquivo .env}@banco:5432/armada
       ATRAS_DE_PROXY: "sim"
       VERSAO_MINIMA: ${VERSAO_MINIMA:-0.1.0}
       NO_COLOR: "1"
@@ -69,6 +73,9 @@ services:
     volumes: ["./caddy:/etc/caddy:ro", "entrada:/data"]
     networks: [interna, externa]
     ports: ["127.0.0.1:${PORTA_LOCAL:-8480}:8080"]
+    environment:
+      # O Go recolhe memória antes de bater no teto do contêiner.
+      GOMEMLIMIT: 100MiB
     read_only: true
     # O programa da imagem tem esta permissão gravada e não abre sem ela.
     cap_add: [NET_BIND_SERVICE]
@@ -89,6 +96,9 @@ networks:
   interna:
     internal: true
   externa:
+    driver_opts:
+      # Nome fixo: é por ele que o firewall.sh acha só o tráfego do jogo.
+      com.docker.network.bridge.name: armada0
 
 volumes:
   banco:

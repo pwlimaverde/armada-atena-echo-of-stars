@@ -1,5 +1,5 @@
-# Segue o roteiro de docs/publicacao.md em uma máquina vazia e constrói a entrada com
-# o módulo do DuckDNS. Não publica o jogo em lugar nenhum: isso é feito na máquina dele.
+# Segue o roteiro de docs/publicacao.md em máquinas vazias: atualiza uma instalação antiga e
+# faz uma nova, com HTTPS e firewall. Não publica o jogo em lugar nenhum.
 name: Publicação
 
 on:
@@ -29,24 +29,55 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: shellcheck publicacao/publicar.sh
-      - name: O que o publicar.sh gera fica fora do Git
+      # Como estava instalado antes de o servidor ter usuário próprio no banco.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: a1f367f2a690446f9c59b8e9eac519f66a537306
+          path: antiga
+          sparse-checkout: publicacao
+      - run: shellcheck publicacao/*.sh publicacao/banco/*.sh
+      - name: O que os scripts geram fica fora do Git
         run: |
-          for gerado in .env copias/x.dump copias/x.dump.parte versao.env versao.env.novo .trava publicacoes.log; do
+          for gerado in .env .env.novo copias/x.dump copias/x.dump.parte versao.env versao.env.novo .trava publicacoes.log \
+            ca/ca.key ca/ca.pem certificado/folha.pem; do
             git check-ignore "publicacao/$gerado"
           done
-      - name: Publicar, trocar, voltar e restaurar o banco
+      - name: Publicar, atualizar, trocar, voltar e restaurar o banco
         run: |
           digest() { docker buildx imagetools inspect "ghcr.io/pwlimaverde/armada-atena-servidor$1" --format '{{.Manifest.Digest}}'; }
           sql() { docker compose -p armada-atena exec -T banco psql -U armada -d armada -v ON_ERROR_STOP=1 -Atc "$1"; }
+          # O servidor entra sem superpoder e é dono de tudo o que usa.
+          conferir_usuario() {
+            test "$(sql "SELECT rolsuper OR rolcreatedb OR rolcreaterole FROM pg_roles WHERE rolname = 'armada_api'")" = f
+            test "$(sql "SELECT DISTINCT usename FROM pg_stat_activity WHERE datname = 'armada' AND client_addr IS NOT NULL")" = armada_api
+            test "$(sql "SELECT count(*) FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relowner <> 'armada_api'::regrole")" = 0
+            test "$(sql "SELECT count(*) FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proowner <> 'armada_api'::regrole")" = 0
+            test "$(sql "SELECT datdba::regrole FROM pg_database WHERE datname = 'armada'")" = armada_api
+          }
           # As duas primeiras imagens publicadas. A segunda é a primeira construída de novo.
           primeira=sha256:1bd806de3b19b8ef08c9c4e68fcb9c7fa44d5304e81af5fb890ae3f783721bdb
           segunda=sha256:8e08863697294c027515a7851e381348593b79f8d85c4f93a1e634b20a0a9344
-          cp -r publicacao "$RUNNER_TEMP/jogo"
+          cp -r antiga/publicacao "$RUNNER_TEMP/jogo"
+          novos=$PWD/publicacao
           cd "$RUNNER_TEMP/jogo"
           ./publicar.sh iniciar
           test "$(stat -c %a .env)" = 600
           ./publicar.sh publicar "$primeira"
+          sql "INSERT INTO jogador (apelido) VALUES ('Antiga')"
+
+          echo "== atualizar a instalação antiga"
+          cp -r "$novos/." .
+          # O executor tem pouco disco.
+          echo DISCO_MINIMO_GB=1 >> .env
+          ./publicar.sh publicar "$primeira"
+          conferir_usuario
+          test "$(stat -c %a .env)" = 600
+          test "$(grep -c '^SENHA_API=.' .env)" = 1
+          test "$(sql "SELECT count(*) FROM jogador WHERE apelido = 'Antiga'")" = 1
+          ip link show armada0
+
+          echo "== trocar e voltar"
           ./publicar.sh publicar "$segunda"
           ./publicar.sh voltar
           grep -qx "ATUAL=$primeira" versao.env
@@ -63,6 +94,36 @@ jobs:
           ./publicar.sh voltar --com-banco
           test "$(sql "SELECT count(*) FROM pg_database WHERE datname LIKE 'armada\_%'")" = 0
           test "$(sql 'SELECT count(*) FROM _sqlx_migrations WHERE version = 9999')" = 0
+          conferir_usuario
+
+          echo "== sem disco, avisa e não copia nem publica"
+          cp .env com-folga
+          echo DISCO_MINIMO_GB=1000000 >> .env
+          antes=$(ls copias)
+          if ./publicar.sh copiar; then exit 1; fi
+          if ./publicar.sh publicar "$segunda"; then exit 1; fi
+          if ./publicar.sh manutencao; then exit 1; fi
+          test "$(ls copias)" = "$antes"
+          mv com-folga .env
+          ./publicar.sh manutencao
+
+          echo "== só o jogo e /saude passam pela entrada, e o registro não leva texto de quem pede"
+          codigo() { curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 "$@"; }
+          base=http://127.0.0.1:8480
+          grpc=(-X POST -H 'content-type: application/grpc' -H 'x-invasor: INVASOR')
+          test "$(codigo $base/INVASOR)" = 404
+          test "$(codigo $base/armada.v1.Jogo/VerEu)" = 404
+          test "$(codigo "${grpc[@]}" $base/armada.v1.Jogo/VerEu/INVASOR)" = 404
+          docker compose -p armada-atena stop servidor
+          test "$(codigo "${grpc[@]}" $base/armada.v1.Jogo/INVASOR)" = 502
+          docker compose -p armada-atena logs entrada > entrada.txt
+          grep -q '"status":502' entrada.txt
+          if grep INVASOR entrada.txt; then exit 1; fi
+          if sql "INSERT INTO jogador (apelido) VALUES ('Antiga')"; then exit 1; fi
+          docker compose -p armada-atena logs banco > banco.txt
+          grep -q 'duplicate key' banco.txt
+          if grep Antiga banco.txt; then exit 1; fi
+
           # A imagem mais nova da develop também sobe por este roteiro.
           ./publicar.sh publicar "$(digest :develop)"
           # Nada escuta fora da própria máquina.
@@ -70,46 +131,174 @@ jobs:
       - if: failure()
         run: docker compose -p armada-atena logs --tail 100
 
-  entrada:
+  https:
+    name: instalação nova, com firewall e HTTPS
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
+    timeout-minutes: 15
+    defaults:
+      run:
+        # O firewall pede root, como na máquina do jogo.
+        shell: sudo -E bash -euo pipefail {0}
     env:
-      IMAGEM: ghcr.io/${{ github.repository_owner }}/armada-atena-entrada
-      # Em PR e em outra branch, só constrói e confere.
-      PUBLICAR: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/develop' }}
+      CADDY: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: publicacao/entrada
-          platforms: linux/amd64
-          load: true
-          tags: |
-            ${{ env.IMAGEM }}:develop
-            ${{ env.IMAGEM }}:sha-${{ github.sha }}
-          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-      - name: A configuração com HTTPS é aceita
-        working-directory: publicacao
+      - name: Instalação nova
         run: |
-          docker run --rm "$IMAGEM:develop" caddy list-modules | grep -x dns.providers.duckdns
-          docker run --rm -v "$PWD/caddy:/etc/caddy:ro" -v "$PWD/caddy-https:/etc/caddy-https:ro" \
-            -e DOMINIO=exemplo.duckdns.org -e DUCKDNS_TOKEN=00000000-0000-0000-0000-000000000000 \
-            "$IMAGEM:develop" caddy validate --config /etc/caddy/Caddyfile
-          SENHA_BANCO=x IMAGEM_SERVIDOR=x IMAGEM_ENTRADA=x DOMINIO=exemplo.duckdns.org DUCKDNS_TOKEN=x ENDERECO_PUBLICO=192.0.2.1 \
-            docker compose -f compose.yaml -f compose.https.yaml config --format json |
-            jq -e '[.services.entrada.ports[] | "\(.host_ip):\(.published)"] == ["127.0.0.1:8480", "192.0.2.1:8443"]'
-      - if: env.PUBLICAR == 'true'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
-      - if: env.PUBLICAR == 'true'
-        name: Publicar no GHCR
-        run: docker push --all-tags "$IMAGEM"
+          (umask 077; cp -r publicacao /opt/jogo)
+          chmod 700 /opt/jogo
+          cd /opt/jogo
+          ./publicar.sh iniciar
+          sed -i 's/^DISCO_MINIMO_GB=.*/DISCO_MINIMO_GB=1/' .env
+          ./publicar.sh publicar "$(docker buildx imagetools inspect ghcr.io/pwlimaverde/armada-atena-servidor:develop --format '{{.Manifest.Digest}}')"
+          test "$(docker compose -p armada-atena exec -T banco psql -U armada -d armada -Atc \
+            "SELECT DISTINCT usename FROM pg_stat_activity WHERE datname = 'armada' AND client_addr IS NOT NULL")" = armada_api
+      - name: A entrada só responde, e as regras não tocam em mais nada
+        run: |
+          cd /opt/jogo
+          docker run --detach --name vizinho --publish 9998:80 "$CADDY" caddy respond --listen :80 vizinho
+          python3 -m http.server 9999 --bind 0.0.0.0 > /dev/null 2>&1 &
+          portao=$(docker network inspect armada-atena_externa --format '{{(index .IPAM.Config 0).Gateway}}')
+          tentar() { docker run --rm --network "$1" "$CADDY" nc -z -w 3 "$2" "$3"; }
+          sleep 2
+          tentar armada-atena_externa "$portao" 9999
+          tentar armada-atena_externa 172.17.0.1 9998
+
+          iptables -S > antes.txt; ip6tables -S > antes6.txt
+          ./firewall.sh aplicar
+          iptables -S > uma.txt
+          ./firewall.sh aplicar
+          iptables -S | cmp - uma.txt
+          # Só entraram linhas, e todas da ponte do jogo.
+          (diff antes.txt uma.txt || true) | grep '^[<>]' | tee novas.txt
+          test "$(grep -c '^> .*armada0' novas.txt)" = 3
+          test "$(wc -l < novas.txt)" = 3
+
+          if tentar armada-atena_externa "$portao" 9999; then exit 1; fi
+          if tentar armada-atena_externa 172.17.0.1 9998; then exit 1; fi
+          if tentar armada-atena_externa 1.1.1.1 443; then exit 1; fi
+          # O vizinho continua como estava.
+          tentar bridge 172.17.0.1 9998
+          tentar bridge "$portao" 9999
+          ./publicar.sh conferir
+
+          ./firewall.sh remover
+          iptables -S | cmp - antes.txt
+          ip6tables -S | cmp - antes6.txt
+      - name: A porta pública não abre sem autoridade nem sem firewall
+        run: |
+          cd /opt/jogo
+          atual=$(sed -n 's/^ATUAL=//p' versao.env)
+          ip=$(hostname -I | awk '{ print $1 }')
+          sed -i -e 's/^HTTPS_PUBLICO=.*/HTTPS_PUBLICO=sim/' -e 's/^DOMINIO=.*/DOMINIO=jogo.exemplo.test/' \
+            -e "s/^ENDERECO_PUBLICO=.*/ENDERECO_PUBLICO=$ip/" .env
+          if ./publicar.sh publicar "$atual"; then exit 1; fi
+          ./certificado.sh ca
+          if ./publicar.sh publicar "$atual"; then exit 1; fi
+          test -z "$(ss -ltnH 'sport = :8443')"
+          # Trocar a autoridade sem querer deixaria todos os apps de fora.
+          if ./certificado.sh ca; then exit 1; fi
+      - name: HTTPS com a autoridade própria
+        run: |
+          cd /opt/jogo
+          ./firewall.sh instalar
+          ./publicar.sh publicar "$(sed -n 's/^ATUAL=//p' versao.env)"
+          ip=$(sed -n 's/^ENDERECO_PUBLICO=//p' .env)
+          # Só IPv4, e só no endereço dado.
+          test "$(ss -ltnH 'sport = :8443' | awk '{ print $4 }')" = "$ip:8443"
+
+          pedir() { curl --silent --output /dev/null --write-out '%{http_code} %{http_version}\n' --max-time 10 --resolve "*:8443:$ip" "$@"; }
+          test "$(pedir --cacert ca/ca.pem https://jogo.exemplo.test:8443/)" = "404 2"
+          # Recusas do lado do app: outra autoridade, as públicas, outro nome e o IP.
+          mkdir outra
+          cp certificado.sh .env outra
+          outra/certificado.sh ca
+          if pedir --cacert outra/ca/ca.pem https://jogo.exemplo.test:8443/; then exit 1; fi
+          if pedir https://jogo.exemplo.test:8443/; then exit 1; fi
+          if pedir --cacert ca/ca.pem https://loja.exemplo.test:8443/; then exit 1; fi
+          if pedir --cacert ca/ca.pem "https://$ip:8443/"; then exit 1; fi
+
+          # A autoridade não emite para outro nome, nem com a chave na mão.
+          cp .env guardado
+          sed -i 's/^DOMINIO=.*/DOMINIO=loja.exemplo.test/' .env
+          if ./certificado.sh folha --forcar; then exit 1; fi
+          mv guardado .env
+          openssl x509 -in ca/ca.pem -noout -ext nameConstraints | grep critical
+          openssl x509 -in certificado/folha.pem -noout -checkend $((88 * 86400))
+          if openssl x509 -in certificado/folha.pem -noout -checkend $((90 * 86400)); then exit 1; fi
+
+          # A chave da autoridade é só do root e não entra no contêiner.
+          test "$(stat -c '%a %U' ca ca/ca.key certificado/folha.pem | tr '\n' ' ')" = "700 root 600 root 600 root "
+          test -z "$(docker compose -p armada-atena exec -T entrada find / -name 'ca.*' -not -path '/proc/*' -not -path '/sys/*' -path '*ca/ca.*')"
+          docker inspect "$(docker compose -p armada-atena ps -q entrada)" --format '{{range .Mounts}}{{println .Source}}{{end}}' | tee montadas.txt
+          if grep -E '/jogo(/ca)?$' montadas.txt; then exit 1; fi
+      - name: Certificado renovado entra no ar sem reiniciar
+        run: |
+          cd /opt/jogo
+          no_ar() { openssl s_client -connect "$(sed -n 's/^ENDERECO_PUBLICO=//p' .env):8443" -servername jogo.exemplo.test < /dev/null 2> /dev/null | openssl x509 -noout -serial; }
+          contenedor=$(docker compose -p armada-atena ps -q entrada)
+          antigo=$(no_ar)
+          ./certificado.sh folha
+          test "$(no_ar)" = "$antigo"
+          ./certificado.sh folha --forcar
+          if ./publicar.sh conferir; then exit 1; fi
+          # Como o cron chama.
+          env -i HOME=/root PATH=/usr/bin:/bin /opt/jogo/publicar.sh manutencao
+          test "$(no_ar)" != "$antigo"
+          test "$(no_ar)" = "$(openssl x509 -in certificado/folha.pem -noout -serial)"
+          test "$(docker compose -p armada-atena ps -q entrada)" = "$contenedor"
+      - name: No máximo 64 conexões por endereço
+        run: |
+          cd /opt/jogo
+          ip=$(sed -n 's/^ENDERECO_PUBLICO=//p' .env)
+          # Uma máquina de fora, de mentira: contêiner daqui passaria pelo docker-proxy, e não por esta regra.
+          ip netns add fora
+          ip link add fora0 type veth peer name dentro0 netns fora
+          ip address add 192.0.2.1/24 dev fora0
+          ip link set fora0 up
+          ip -n fora address add 192.0.2.2/24 dev dentro0
+          ip -n fora link set dentro0 up
+          ip -n fora route add default via 192.0.2.1
+          ip netns exec fora python3 - "$ip" <<'FIM' | tee conexoes.txt
+          import socket, sys, time
+          abertas = []
+          for _ in range(80):
+              s = socket.socket()
+              s.setblocking(False)
+              s.connect_ex((sys.argv[1], 8443))
+              abertas.append(s)
+          time.sleep(2)
+          def ligada(s):
+              try:
+                  s.getpeername()
+                  return True
+              except OSError:
+                  return False
+          print(sum(map(ligada, abertas)))
+          FIM
+          test "$(cat conexoes.txt)" = 64
+          ./publicar.sh conferir
+      - name: As regras voltam depois de reiniciar o Docker
+        run: |
+          cd /opt/jogo
+          ./firewall.sh remover
+          if ./firewall.sh conferir; then exit 1; fi
+          systemctl restart docker
+          for _ in {1..30}; do if ./firewall.sh conferir; then break; fi; sleep 1; done
+          ./firewall.sh conferir
+          ./publicar.sh conferir
+      - name: Desligar o HTTPS fecha a porta
+        run: |
+          cd /opt/jogo
+          sed -i 's/^HTTPS_PUBLICO=.*/HTTPS_PUBLICO=nao/' .env
+          ./publicar.sh publicar "$(sed -n 's/^ATUAL=//p' versao.env)"
+          test -z "$(ss -ltnH 'sport = :8443')"
+          ./firewall.sh desinstalar
+          if iptables -S | grep "comment armada-atena"; then exit 1; fi
+          test ! -e /etc/systemd/system/armada-atena-firewall.service
+      - if: failure()
+        run: |
+          docker compose -p armada-atena logs --tail 100
+          iptables -S

@@ -66,6 +66,9 @@ pub async fn lutar(
             "As lutas com prêmio de hoje acabaram. O treino continua livre.",
         ));
     }
+    if pedido.tipo != Tipo::Premio {
+        luta::contar_sem_premio(&mut transacao, jogador, agora).await?;
+    }
 
     let atacante = progresso::nivel_e_pontos(&mut transacao, jogador).await?;
     let k = motor.constantes();
@@ -86,7 +89,7 @@ pub async fn lutar(
         }
         Tipo::Treino(forca) => escolha.do_treino(&mut transacao, forca).await?,
     };
-    let resultado = motor.simular(&time_a, &time_b.pecas)?;
+    let resultado = motor.simular(&time_a, &time_b.pecas).await?;
 
     let (tipo, ganhou) = match (pedido.tipo, resultado.vencedor) {
         (Tipo::Treino(_), _) => (TipoGravado::Treino, Premio::default()),
@@ -223,8 +226,7 @@ impl Escolha<'_> {
     ) -> Result<(TimeGravado, TimeDoComputador), Erro> {
         let regras = &self.regras.treino;
         let treinos = sqlx::query_scalar!(
-            r#"SELECT count(*) AS "treinos!" FROM batalha
-               WHERE atacante_id = $1 AND tipo = 'treino'"#,
+            "UPDATE jogador SET treinos = treinos + 1 WHERE id = $1 RETURNING treinos - 1 AS \"antes!\"",
             self.jogador
         )
         .fetch_one(&mut **transacao)
@@ -237,7 +239,7 @@ impl Escolha<'_> {
         )
         .fetch_all(&mut **transacao)
         .await?;
-        let (posicao, diferenca) = posicao_no_treino(regras, forca, treinos, times.len());
+        let (posicao, diferenca) = posicao_no_treino(regras, forca, treinos.into(), times.len());
         if posicao >= times.len() {
             return Err(Erro::Interno("faltam times do computador".to_owned()));
         }

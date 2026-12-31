@@ -1,0 +1,15 @@
+# Modelo: o "firewall.sh instalar" troca @PASTA@ pela pasta do jogo.
+[Unit]
+Description=Armada Atena: a entrada do jogo so responde, nao abre conexao
+# A cadeia DOCKER-USER so existe depois do Docker. PartOf: reiniciou o Docker, repoe as regras.
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash "@PASTA@/firewall.sh" aplicar
+
+[Install]
+WantedBy=multi-user.target docker.service

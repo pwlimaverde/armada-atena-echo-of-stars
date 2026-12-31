@@ -173,8 +173,9 @@ pub async fn lutar_licao(
             "Vença a lição anterior para abrir esta.",
         ));
     }
+    luta::contar_sem_premio(&mut transacao, jogador, agora).await?;
 
-    let resultado = recursos.motor.simular(&opcao.frota, &licao.rival)?;
+    let resultado = recursos.motor.simular(&opcao.frota, &licao.rival).await?;
     let primeira = resultado.vencedor == Vencedor::A
         && sqlx::query!(
             "INSERT INTO licao_feita (jogador_id, licao) VALUES ($1, $2) ON CONFLICT DO NOTHING",
@@ -239,6 +240,7 @@ pub async fn lutar_missao(
     }
     let progresso = progresso_do(&mut transacao, jogador).await?;
     conferir_missao(&progresso, missao)?;
+    luta::contar_sem_premio(&mut transacao, jogador, agora).await?;
 
     let nivel = formacoes::no_rank(progresso.nivel, capitulo.rank);
     let time_a = formacoes::time_ativo(&mut transacao, motor.constantes(), jogador, nivel).await?;
@@ -247,7 +249,7 @@ pub async fn lutar_missao(
         // Quem lutou sem abrir a campanha chega agora.
         None => copiar_eco(&mut transacao, jogador, &time_a).await?,
     };
-    let resultado = motor.simular(&time_a, &time_b)?;
+    let resultado = motor.simular(&time_a, &time_b).await?;
     let estrelas = luta::estrelas(TipoGravado::Missao, &time_a, &resultado);
     let primeira =
         estrelas > 0 && guardar_estrelas(&mut transacao, jogador, missao.numero, estrelas).await?;

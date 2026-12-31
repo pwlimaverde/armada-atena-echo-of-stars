@@ -13,6 +13,7 @@ use uuid::Uuid;
 use crate::banco::segundos;
 use crate::conteudo::Conteudo;
 use crate::erro::{Erro, Motivo};
+use crate::limites::{LUTAS_SEM_PREMIO_GUARDADAS, LUTAS_SEM_PREMIO_POR_DIA};
 use crate::motor_ativo::MotorAtivo;
 use crate::regras::{Premio, Regras};
 use crate::{eu, time};
@@ -178,7 +179,60 @@ pub(crate) async fn gravar(
     )
     .fetch_one(&mut **transacao)
     .await?;
+    if nova.ganhou == Premio::default() {
+        apagar_antigas(transacao, jogador).await?;
+    }
     Ok(id)
+}
+
+/// Conta mais um treino, lição ou missão no dia de Brasília e recusa o que passar
+/// do teto. Só vale se a luta for gravada: a recusa desfaz a transação.
+pub(crate) async fn contar_sem_premio(
+    transacao: &mut PgTransaction<'_>,
+    jogador: Uuid,
+    agora: SystemTime,
+) -> Result<(), Erro> {
+    let hoje = sqlx::query_scalar!(
+        "UPDATE jogador
+         SET sem_premio = CASE WHEN sem_premio_dia = agora.dia THEN sem_premio + 1 ELSE 1 END,
+             sem_premio_dia = agora.dia
+         FROM (SELECT (to_timestamp($2) AT TIME ZONE 'America/Sao_Paulo')::date AS dia) AS agora
+         WHERE id = $1 RETURNING sem_premio",
+        jogador,
+        segundos(agora)
+    )
+    .fetch_one(&mut **transacao)
+    .await?;
+    if hoje > LUTAS_SEM_PREMIO_POR_DIA {
+        return Err(Erro::recusa(
+            Motivo::PedidosDemais,
+            "lutas_do_dia_encerradas",
+            "Você já lutou demais hoje. Volte amanhã.",
+        ));
+    }
+    Ok(())
+}
+
+/// Guarda só as mais novas entre as que não pagaram. As pagas ficam: o limite do
+/// dia, o rival que não se repete e as moedas dependem delas. A chave de uma apagada
+/// já não se repete: o app desiste em menos de um minuto, e chegar a tantas lutas
+/// novas leva mais que isso. Se repetisse, seria outra luta, também sem prêmio.
+async fn apagar_antigas(
+    transacao: &mut PgTransaction<'_>,
+    jogador: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "DELETE FROM batalha WHERE id IN (
+           SELECT id FROM batalha
+           WHERE atacante_id = $1 AND tipo IN ('treino', 'licao', 'missao')
+             AND xp_ganho = 0 AND moedas_ganhas = 0
+           ORDER BY criada_em DESC, id OFFSET $2)",
+        jogador,
+        LUTAS_SEM_PREMIO_GUARDADAS
+    )
+    .execute(&mut **transacao)
+    .await?;
+    Ok(())
 }
 
 struct Guardada {

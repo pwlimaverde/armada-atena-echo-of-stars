@@ -29,11 +29,11 @@ O geral está no `CLAUDE.md`; pilha, pastas e contrato, em `docs/arquitetura.md`
 
 - Contrato só acrescenta. Código gerado não se edita e não entra em regra nem em SQL.
 - Erro sai como status gRPC, com o metadado `erro` e a mensagem para o jogador.
-- O cálculo da luta é curto e roda direto; trabalho longo de CPU não segura thread do tokio.
+- O cálculo da luta roda fora das threads do tokio, com poucas vagas (`MotorAtivo`). Nenhum trabalho de CPU segura thread do tokio.
 - SQL com parâmetros, nunca montado com texto do jogador.
 - Migração só acrescenta. Migração já aplicada não se edita.
 - Não grave eventos de luta: guarde os dois times, a versão do motor e a condição do mês.
-- Log com código de rastreio, sem token, chave ou formação do rival.
+- Log com código de rastreio, sem token, chave ou formação do rival, nem texto escolhido por quem pede.
 
 ## Cliente (`app/rust`)
 
