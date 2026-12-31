@@ -1,0 +1,20 @@
+[package]
+name = "contrato"
+description = "Contrato Protobuf entre o app e o servidor, com o código gerado"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+servidor = []
+cliente = ["tonic/channel"]
+
+[dependencies]
+prost.workspace = true
+tonic = { workspace = true, features = ["codegen"] }
+tonic-prost.workspace = true
+
+[build-dependencies]
+protox.workspace = true
+tonic-prost-build.workspace = true

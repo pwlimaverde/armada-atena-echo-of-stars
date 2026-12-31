@@ -2,3 +2,5 @@
 .claude/** text eol=lf
 .github/** text eol=lf
 *.sh text eol=lf
+# O sqlx confere a migração byte a byte.
+server/crates/api/migracoes/*.sql text eol=lf

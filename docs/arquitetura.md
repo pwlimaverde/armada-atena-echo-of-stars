@@ -42,7 +42,7 @@ Versões conferidas em 30/12/2026. Fixe-as na criação do projeto e atualize s�
 
 ## Pastas
 
-Estrutura de destino. Cada parte nasce na sua tarefa; hoje existe só o workspace de `server/`, com o crate `motor` em construção (M1 a M6).
+Estrutura de destino. Cada parte nasce na sua tarefa; hoje existe só o workspace de `server/`.
 
 ```
 server/
@@ -54,7 +54,7 @@ server/
   crates/contrato/        .proto e código gerado. Recursos "servidor" e "cliente"
     proto/armada/v1/
   crates/api/             gRPC, regras do servidor, banco, lojas
-    migracoes/            começa com a 0001.sql da referência
+    migracoes/            0001_inicial.sql é a 0001.sql da referência
     dados/                campanha_e_academia.json
 app/
   rust/
@@ -118,8 +118,21 @@ O código curto (`encaixes_demais`) vai no metadado `erro`, e a frase para o jog
 
 - **Motor:** `server/crates/motor/referencia/motor_de_batalha.js` é a especificação executável. A original, em `doc_dev/`, só fica guardada. Se o Rust discorda, o Rust está errado.
 - **Método fino:** o código gRPC só converte e chama a regra. Regra e SQL não conhecem Protobuf. É isso que permite trocar o transporte sem refazer o resto.
+- **Um serviço gRPC só,** `armada.v1.Jogo`. Cada rota da parte 16 vira um método dele.
+- **Migrações:** embutidas no programa e aplicadas ao iniciar. O sqlx exige o nome `<versão>_<descrição>.sql` e recusa iniciar se uma migração aplicada mudar, até na quebra de linha: por isso o `.gitattributes` fixa LF nelas.
+- **SQL conferido na compilação:** o `query!` lê as tabelas no PostgreSQL temporário do CI, criado pelas migrações. A pasta `.sqlx` não é versionada. Compilar sem banco, como em um Dockerfile, exige gerá-la antes no CI: com `SQLX_OFFLINE_DIR` definida e o banco no ar, a própria compilação a grava (não testado).
 - **Token:** opaco, de 32 bytes, com só o SHA-256 no banco. Sem JWT: revogar é apagar a linha.
 - **Replay:** o banco guarda os dois times, a versão do motor e a condição do mês, não os eventos.
+
+### Configuração
+
+Só por variável de ambiente.
+
+| Variável | Uso |
+| --- | --- |
+| `DATABASE_URL` | Obrigatória. `postgres://usuario:senha@endereco:porta/banco` |
+| `ENDERECO` | Onde escutar. Padrão: `127.0.0.1:8080`, só a própria máquina. No Docker, `0.0.0.0:8080` |
+| `RUST_LOG` | Nível dos registros. Padrão: `info` |
 
 ## Cliente
 
@@ -176,3 +189,4 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Paulo definiu a ordem: motor, servidor, Docker na VPS, piloto Windows compatível com a Steam, ajustes e APK Android. As tarefas S e G deixam de esperar a P3. Antecipar só a P2 é recomendação sem resposta |
 | 31/12/2026 | Paulo decidiu que o Rust não é compilado no PC nem na VPS, só no GitHub Actions, e que o trabalho é organizado em issues e PRs, igual em qualquer máquina |
 | 31/12/2026 | Por delegação do Paulo (DEC5), a referência viva do motor fica em server/crates/motor/referencia/, com os números do jogo exportados para constantes.json; dimensões do mapa e folga 1e-9 são constantes técnicas, no código; doc_dev/ guarda a original |
+| 31/12/2026 | Na S1, por delegação do Paulo: um serviço gRPC só, `armada.v1.Jogo`; migração aplicada ao iniciar o servidor; e o `query!` conferido no PostgreSQL do CI, sem versionar `.sqlx` |

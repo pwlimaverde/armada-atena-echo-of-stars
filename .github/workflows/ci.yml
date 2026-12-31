@@ -85,6 +85,17 @@ jobs:
     defaults:
       run:
         working-directory: server
+    services:
+      # Banco vazio, que some com o job. Sem senha: só existe dentro dele.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # O query! do sqlx confere o SQL neste banco ao compilar, e cada teste cria o seu a partir dele.
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,10 +109,24 @@ jobs:
           workspaces: server
       - &fmt
         run: cargo fmt --all --check
+      - name: Criar as tabelas que o query! confere
+        run: |
+          for migracao in crates/api/migracoes/*.sql; do
+            psql "$DATABASE_URL" --quiet --single-transaction -v ON_ERROR_STOP=1 -f "$migracao"
+          done
       - &clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - &testes
         run: cargo test --workspace --locked
+      # O programa de verdade, com um banco vazio: migra, responde e encerra com o SIGTERM do Docker.
+      - name: Servidor sobe com um comando e /saude responde
+        run: |
+          psql "$DATABASE_URL" -c 'CREATE DATABASE servidor'
+          DATABASE_URL=postgres://postgres@127.0.0.1:5432/servidor timeout 120 target/debug/api &
+          servidor=$!
+          curl --silent --show-error --fail --max-time 5 --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/saude
+          pkill -TERM -x api
+          wait "$servidor"
 
   aceite:
     name: aceite do motor (5.000 casos)

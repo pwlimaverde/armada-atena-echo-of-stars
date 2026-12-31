@@ -1,0 +1,9 @@
+// Contrato entre o app e o servidor. Só se acrescenta: número de campo não muda
+// nem é reaproveitado, e campo retirado vira "reserved".
+syntax = "proto3";
+
+package armada.v1;
+
+// Cada rota da parte 16 da especificação técnica vira um método aqui, na tarefa
+// dela. A S1 só abre o serviço; o primeiro método é da S2.
+service Jogo {}
