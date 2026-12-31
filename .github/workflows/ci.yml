@@ -54,17 +54,22 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Constantes e 200 casos iguais aos gerados
+      - name: Referência original, em doc_dev, igual ao que ela gera
         run: |
           base=doc_dev/planejamento_inicial
           node $base/referencia/gerar_casos_de_teste.js constantes > "$RUNNER_TEMP/constantes.json"
           node $base/referencia/gerar_casos_de_teste.js 200 > "$RUNNER_TEMP/casos.jsonl"
           tr -d '\r' < $base/motor/constantes.json | cmp - "$RUNNER_TEMP/constantes.json"
           tr -d '\r' < $base/motor/testes/casos_200.jsonl | cmp - "$RUNNER_TEMP/casos.jsonl"
-          # A partir da M2: o arquivo do motor sai do gerador, nunca da mão.
-          if [ -f server/crates/motor/constantes.json ]; then
-            tr -d '\r' < server/crates/motor/constantes.json | cmp - "$RUNNER_TEMP/constantes.json"
-          fi
+      - name: Constantes do motor iguais às geradas pela referência viva
+        run: node server/crates/motor/referencia/gerar_casos_de_teste.js constantes | cmp - server/crates/motor/constantes.json
+      # Vale enquanto nenhum número mudar. O PR que mudar um número aprovado pelo Paulo tira este passo.
+      - name: 5.000 casos da referência viva iguais aos da original
+        run: |
+          node doc_dev/planejamento_inicial/referencia/gerar_casos_de_teste.js 5000 > "$RUNNER_TEMP/original.jsonl"
+          node server/crates/motor/referencia/gerar_casos_de_teste.js 5000 > "$RUNNER_TEMP/viva.jsonl"
+          test "$(wc -l < "$RUNNER_TEMP/viva.jsonl")" -eq 5000
+          cmp "$RUNNER_TEMP/original.jsonl" "$RUNNER_TEMP/viva.jsonl"
       - name: Mapa do teste do motor igual ao gerado
         run: node server/crates/motor/testes/gerar_mapa.js | cmp - server/crates/motor/testes/mapa.json
 
@@ -110,7 +115,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: server
-      - run: node doc_dev/planejamento_inicial/referencia/gerar_casos_de_teste.js 5000 > casos.jsonl
+      - run: node server/crates/motor/referencia/gerar_casos_de_teste.js 5000 > casos.jsonl
       - run: cargo test --release --locked -p motor motor_igual_ao_javascript
         working-directory: server
 

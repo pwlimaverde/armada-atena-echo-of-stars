@@ -1,7 +1,7 @@
 // Gera mapa.json com o motor de referência, para provar que o mapa em Rust é igual ao do JavaScript.
 //   node server/crates/motor/testes/gerar_mapa.js > server/crates/motor/testes/mapa.json
 // O CI gera de novo e compara. Uma linha por quadrante, na ordem da célula.
-const M = require("../../../../doc_dev/planejamento_inicial/referencia/motor_de_batalha.js");
+const M = require("../referencia/motor_de_batalha.js");
 
 const celulas = [...Array(M.T).keys()],
   livre = () => true;
