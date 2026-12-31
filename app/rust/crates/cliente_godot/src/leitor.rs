@@ -1,4 +1,4 @@
-use cliente_nucleo::{Acao, Celula, Disparo, Evento, Lado, Leitor, Peca, Resultado};
+use cliente_nucleo::{Acao, Celula, Disparo, Evento, Lado, Leitor, Luta, Peca, Resultado};
 use godot::prelude::*;
 
 /// Uma luta já decidida pelo servidor, para a cena animar.
@@ -22,6 +22,13 @@ impl LeitorDaLuta {
             avisou_o_fim: false,
             base,
         })
+    }
+
+    /// Monta o que a tela mostra, com os textos de `textos/`.
+    fn escrever<T>(&self, montar: impl FnOnce(&Luta, &dyn Fn(&str) -> String) -> T) -> T {
+        let base = self.base();
+        let texto = |chave: &str| base.tr(&StringName::from(chave)).to_string();
+        montar(self.leitor.luta(), &texto)
     }
 
     fn peca(&self, numero: i64) -> Option<&Peca> {
@@ -160,6 +167,55 @@ impl LeitorDaLuta {
     #[func]
     fn apelido_do_rival(&self) -> GString {
         GString::from(self.leitor.luta().rival.apelido.as_str())
+    }
+
+    #[func]
+    fn da_arena(&self) -> bool {
+        self.leitor.luta().da_arena
+    }
+
+    /// Nível do rival e nível médio das peças dele.
+    #[func]
+    fn nivel_do_rival(&self) -> GString {
+        GString::from(&self.escrever(Luta::texto_do_nivel_do_rival))
+    }
+
+    /// Por que este rival. Vazio se o servidor não disse.
+    #[func]
+    fn motivo_do_rival(&self) -> GString {
+        GString::from(&self.escrever(Luta::texto_do_motivo))
+    }
+
+    /// O momento decisivo, em uma frase. Vazia se o servidor não o informa.
+    #[func]
+    fn frase(&self) -> GString {
+        GString::from(&self.escrever(Luta::frase))
+    }
+
+    /// Como a luta acabou.
+    #[func]
+    fn fim(&self) -> GString {
+        GString::from(&self.escrever(Luta::texto_do_fim))
+    }
+
+    #[func]
+    fn premio(&self) -> GString {
+        GString::from(&self.escrever(Luta::texto_do_premio))
+    }
+
+    /// De três em três: o nome do número, o do jogador e o do rival. Vazio se o
+    /// servidor não os informa.
+    #[func]
+    fn numeros(&self) -> PackedStringArray {
+        let celulas = self.escrever(Luta::tabela_dos_numeros);
+        celulas.iter().map(GString::from).collect()
+    }
+
+    /// Uma linha por nave, e a dos módulos no fim.
+    #[func]
+    fn frota_do_rival(&self) -> PackedStringArray {
+        let linhas = self.escrever(Luta::textos_da_frota_do_rival);
+        linhas.iter().map(GString::from).collect()
     }
 
     #[func]

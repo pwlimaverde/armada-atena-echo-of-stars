@@ -56,6 +56,13 @@ pub struct ClienteDoJogo {
     rede: Option<Rede>,
     tem_conta: bool,
     pendente: LutaPendente,
+    /// O que `lutar` pede.
+    #[init(val = Escolha::Treino(ForcaDoTreino::Parecido))]
+    escolha: Escolha,
+    /// Com prêmio, hoje. Falta até o servidor dizer.
+    lutas_restantes: Option<i32>,
+    /// A da tela de resultado.
+    luta_vista: Option<Gd<LeitorDaLuta>>,
     /// Fica entre uma tela e outra, com o que ainda não foi salvo.
     oficina: Option<Gd<OficinaDaFrota>>,
     evolucao: Option<Gd<EvolucaoDasPecas>>,
@@ -362,13 +369,38 @@ impl ClienteDoJogo {
         }
     }
 
-    /// Pede uma luta de treino contra um rival parecido. Depois de falha de rede,
-    /// chamar de novo busca a mesma luta. Devolve a `chave` do pedido.
+    /// As próximas lutas são da Arena, com prêmio, ou de treino, contra um rival parecido.
     #[func]
-    fn treinar(&mut self) -> GString {
-        let pedido = self
-            .pendente
-            .pedir(Escolha::Treino(ForcaDoTreino::Parecido));
+    fn escolher_arena(&mut self, arena: bool) {
+        self.escolha = if arena {
+            Escolha::Arena
+        } else {
+            Escolha::Treino(ForcaDoTreino::Parecido)
+        };
+    }
+
+    /// Lutas com prêmio que restam hoje, ou -1 se o servidor ainda não disse.
+    #[func]
+    fn lutas_restantes(&self) -> i64 {
+        self.lutas_restantes.map_or(-1, i64::from)
+    }
+
+    /// Guarda a luta para a tela de resultado, que vem depois da batalha.
+    #[func]
+    fn guardar_luta_vista(&mut self, leitor: Gd<LeitorDaLuta>) {
+        self.luta_vista = Some(leitor);
+    }
+
+    #[func]
+    fn luta_vista(&self) -> Option<Gd<LeitorDaLuta>> {
+        self.luta_vista.clone()
+    }
+
+    /// Pede uma luta, da Arena ou de treino, como em `escolher_arena`. Depois de falha de
+    /// rede, chamar de novo busca a mesma luta. Devolve a `chave` do pedido.
+    #[func]
+    fn lutar(&mut self) -> GString {
+        let pedido = self.pendente.pedir(self.escolha);
         self.enviar(pedido);
         GString::from(pedido.chave.to_string().as_str())
     }
@@ -449,6 +481,8 @@ impl ClienteDoJogo {
         self.pendente = LutaPendente::default();
         self.oficina = None;
         self.evolucao = None;
+        self.lutas_restantes = None;
+        self.luta_vista = None;
         self.ordem_recebida = self.proxima_ordem();
         Ok(())
     }
@@ -463,6 +497,7 @@ impl ClienteDoJogo {
             return;
         }
         self.ordem_recebida = ordem;
+        self.lutas_restantes = Some(jogador.lutas_restantes);
         match &mut self.evolucao {
             Some(evolucao) => evolucao.bind_mut().atualizar(jogador.clone()),
             None => {
@@ -494,6 +529,9 @@ impl ClienteDoJogo {
         });
         match luta {
             Ok(luta) => {
+                if let Some(restam) = luta.resumo.lutas_restantes {
+                    self.lutas_restantes = Some(restam);
+                }
                 let leitor = LeitorDaLuta::novo(Leitor::novo(luta), chave);
                 self.signals().luta_recebida().emit(&leitor);
             }

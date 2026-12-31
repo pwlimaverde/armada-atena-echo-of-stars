@@ -199,6 +199,7 @@ pedir Lutar -H 'authorization: Bearer <token>' \
 - **`cliente_godot`:** expõe o núcleo ao Godot com funções e sinais. A rede roda em threads do tokio, e o resultado volta por canal: objeto do Godot só é tocado na thread principal.
 - **GDScript:** recebe sinais e anima. Não fala com o servidor nem guarda regra.
 - **Troca de telas:** toda tela herda de `Tela` e pede a troca por sinal; só `Principal` troca, guarda o caminho e atende ao voltar (Esc, botão do Android). A barra de navegação entra em `principal.tscn`, na G12.
+- **Resposta na troca:** `Principal` desliga do `Servidor` a tela que sai. Sem isso, a resposta que chega no mesmo quadro tira o foco da tela nova.
 - **Dados no aparelho:** `user://` é a pasta `Armada Atena`, em `%APPDATA%` no Windows. Mudar o nome depois perde o que o jogador guardou.
 - **Endereço do servidor:** embutido na compilação. Um `override.cfg` ao lado do executável o troca, para testes ([como](../app/README.md#servidor-e-conta)).
 - **Conta:** o token fica em um arquivo de `user://`, só do dono, e nunca vai para o registro.

@@ -25,6 +25,8 @@ pub struct Jogador {
     /// anterior a este campo.
     pub limites: Vec<LimitesDoRank>,
     pub moedas: i32,
+    /// Lutas com prêmio que restam hoje.
+    pub lutas_restantes: i32,
     /// As peças liberadas.
     pub modelos: Vec<Modelo>,
     /// Todas as que existem. Vazio se o servidor é anterior a este campo.
@@ -461,6 +463,7 @@ impl From<v1::Eu> for Jogador {
             formacoes: eu.formacoes.into_iter().map(Into::into).collect(),
             limites: eu.limites.into_iter().map(Into::into).collect(),
             moedas: eu.moedas,
+            lutas_restantes: eu.lutas_restantes,
             modelos: eu.modelos.into_iter().map(Into::into).collect(),
             pecas: eu.pecas.into_iter().map(Into::into).collect(),
         }

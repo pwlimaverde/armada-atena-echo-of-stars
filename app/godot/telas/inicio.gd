@@ -13,8 +13,9 @@ const SEM_CONTA: Array[String] = ["token_invalido", "conta_nao_lida"]
 @onready var _apelido: LineEdit = $Margem/Coluna/Conta/Apelido
 @onready var _criar: Button = $Margem/Coluna/Conta/Criar
 @onready var _tentar: Button = $Margem/Coluna/Tentar
-@onready var _lutar: Button = $Margem/Coluna/Lutar
-@onready var _frota: Button = $Margem/Coluna/Frota
+@onready var _lutar: Button = $Margem/Coluna/Botoes/Lutar
+@onready var _arena: Button = $Margem/Coluna/Botoes/Arena
+@onready var _frota: Button = $Margem/Coluna/Botoes/Frota
 
 
 func _ready() -> void:
@@ -22,7 +23,8 @@ func _ready() -> void:
 	_servidor.conta_falhou.connect(_ao_falhar_conta)
 	_servidor.jogador_recebido.connect(_ao_receber_jogador)
 	_servidor.jogador_falhou.connect(_ao_falhar_jogador)
-	_lutar.pressed.connect(pediu_tela.emit.bind(Nome.BATALHA))
+	_lutar.pressed.connect(_treinar)
+	_arena.pressed.connect(pediu_tela.emit.bind(Nome.DESAFIO))
 	_frota.pressed.connect(pediu_tela.emit.bind(Nome.FROTA))
 	_criar.pressed.connect(_criar_conta)
 	_apelido.text_submitted.connect(_criar_conta.unbind(1))
@@ -51,12 +53,18 @@ func comandante() -> String:
 func _mostrar_conta(tem: bool) -> void:
 	_conta.visible = not tem
 	_lutar.visible = tem
+	_arena.visible = tem
 	_frota.visible = tem
 	_tentar.hide()
 	if tem:
 		_lutar.grab_focus()
 	else:
 		_apelido.grab_focus()
+
+
+func _treinar() -> void:
+	_servidor.escolher_arena(false)
+	pediu_tela.emit(Nome.BATALHA)
 
 
 func _criar_conta() -> void:

@@ -1,10 +1,8 @@
 //! O cliente contra o servidor de verdade, com banco. No CI, o job `jogo no Godot` o sobe.
 
-use std::time::Duration;
-
 use cliente_nucleo::{
-    Conexao, Erro, ErroDeMontagem, Escolha, Evolucao, ForcaDoTreino, Leitor, Mudanca, Oficina,
-    PedidoDeLuta, Plataforma, Recusa, Resultado, Vaga,
+    Conexao, Erro, ErroDeMontagem, Escolha, Evolucao, ForcaDoTreino, Leitor, MotivoDoRival,
+    Mudanca, Oficina, PedidoDeLuta, Plataforma, Recusa, Resultado, Vaga,
 };
 use uuid::Uuid;
 
@@ -183,11 +181,21 @@ async fn conta_nova_vence_a_licao_1_e_treina() {
     let vencida = conexao.lutar(pedido(licao)).await.unwrap();
     assert_eq!(vencida.resultado, Resultado::Vitoria);
 
-    // Uma luta por segundo por conta.
-    tokio::time::sleep(Duration::from_millis(1100)).await;
+    // O servidor aceita uma luta por segundo por conta. Quem espera é a conexão.
     let treino = pedido(Escolha::Treino(ForcaDoTreino::Parecido));
     let luta = conexao.lutar(treino).await.unwrap();
     let repetida = conexao.lutar(treino).await.unwrap();
+
+    // Na Arena, a luta chega com o motivo do rival, o prêmio e o resumo.
+    let da_arena = conexao.lutar(pedido(Escolha::Arena)).await.unwrap();
+    assert!(da_arena.da_arena && !luta.da_arena);
+    assert_eq!(da_arena.rival.motivo, Some(MotivoDoRival::Computador));
+    assert_eq!(da_arena.resumo.lutas_restantes, Some(9));
+    let chave = |chave: &str| chave.to_owned();
+    assert!(!da_arena.frase(&chave).is_empty());
+    assert_eq!(da_arena.tabela_dos_numeros(&chave).len(), 24);
+    assert_eq!(da_arena.texto_do_premio(&chave), "RESULTADO_PREMIO");
+    assert!(!da_arena.frota_do_rival.is_empty());
 
     assert_ne!(luta.id, treino.chave.to_string());
     assert_eq!(repetida, luta);

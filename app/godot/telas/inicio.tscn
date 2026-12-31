@@ -87,14 +87,21 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "BATALHA_TENTAR_DE_NOVO"
 
-[node name="Lutar" type="Button" parent="Margem/Coluna"]
+[node name="Botoes" type="HFlowContainer" parent="Margem/Coluna"]
+layout_mode = 2
+alignment = 1
+
+[node name="Arena" type="Button" parent="Margem/Coluna/Botoes"]
 custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
-size_flags_horizontal = 4
+text = "INICIO_ARENA"
+
+[node name="Lutar" type="Button" parent="Margem/Coluna/Botoes"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
 text = "INICIO_LUTAR"
 
-[node name="Frota" type="Button" parent="Margem/Coluna"]
+[node name="Frota" type="Button" parent="Margem/Coluna/Botoes"]
 custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
-size_flags_horizontal = 4
 text = "INICIO_FROTA"

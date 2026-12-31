@@ -4,9 +4,11 @@ extends Control
 
 signal pediu_tela(nome: Nome)
 signal pediu_voltar
+## Como `pediu_tela`, mas voltar não passa mais por esta.
+signal pediu_troca(nome: Nome)
 
 ## Tela nova entra aqui e em `Principal.CENAS`.
-enum Nome { INICIO, BATALHA, FROTA, EVOLUCAO }
+enum Nome { INICIO, BATALHA, FROTA, EVOLUCAO, DESAFIO, RESULTADO }
 
 ## 48 dp.
 const LADO_MINIMO: float = 96.0
