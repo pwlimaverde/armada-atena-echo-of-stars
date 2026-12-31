@@ -47,6 +47,12 @@ servidor/endereco="https://endereco.do.servidor"
 
 Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal em `LeitorDaLuta` e a conferência dele em `testes/conferir_luta.gd`.
 
+## Câmera, nomes e controles da luta
+
+- **Câmera:** enquadra as naves vivas, o mais perto que der, na parte da tela livre do painel e dos botões. Deitada, mostra a luta de lado, com o jogador à esquerda; em pé, mais de cima.
+- **Nome e vida:** têm o mesmo tamanho a qualquer distância. `cliente_nucleo::arrumar` afasta os que se cobririam, e um fio liga à nave o que ficou longe dela.
+- **Controles:** pausar, velocidade (1x, 2x e 0,5x) e pular. As animações seguem a velocidade e param na pausa. Ao pular, os tiros que faltavam não são desenhados.
+
 ## Criar uma tela
 
 1. Cena e script em `godot/telas`, com o script herdando de `Tela`.
@@ -57,7 +63,7 @@ Tamanho de letra, margem e cor que se repetem vão para `temas/interface.tres`, 
 
 ## Conferir sem janela
 
-A cada evento, o teste confere o desenho dele. No fim, compara com o arquivo a vida de cada peça e a quantidade de eventos de cada tipo.
+A cada evento, o teste confere o desenho dele. Também aperta pausar, velocidade e pular, e falha se uma placa cobrir outra em mais de 1% dos quadros. No fim, compara com o arquivo a vida de cada peça e a quantidade de eventos de cada tipo.
 
 Com o servidor mínimo no ar, na raiz do repositório:
 

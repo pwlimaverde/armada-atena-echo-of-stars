@@ -85,9 +85,28 @@ layout_mode = 2
 alignment = 1
 
 [node name="Voltar" type="Button" parent="Margem/Coluna/Botoes"]
-custom_minimum_size = Vector2(200, 96)
+custom_minimum_size = Vector2(140, 96)
 layout_mode = 2
 text = "BOTAO_VOLTAR"
+
+[node name="Controles" type="HBoxContainer" parent="Margem/Coluna/Botoes"]
+visible = false
+layout_mode = 2
+
+[node name="Pausar" type="Button" parent="Margem/Coluna/Botoes/Controles"]
+custom_minimum_size = Vector2(150, 96)
+layout_mode = 2
+text = "BATALHA_PAUSAR"
+
+[node name="Velocidade" type="Button" parent="Margem/Coluna/Botoes/Controles"]
+custom_minimum_size = Vector2(140, 96)
+layout_mode = 2
+text = "VELOCIDADE_NORMAL"
+
+[node name="Pular" type="Button" parent="Margem/Coluna/Botoes/Controles"]
+custom_minimum_size = Vector2(140, 96)
+layout_mode = 2
+text = "BATALHA_PULAR"
 
 [node name="Lutar" type="Button" parent="Margem/Coluna/Botoes"]
 visible = false

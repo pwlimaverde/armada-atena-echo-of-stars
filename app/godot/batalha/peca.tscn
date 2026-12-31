@@ -11,15 +11,19 @@ radius = 1.0
 height = 2.0
 
 [sub_resource type="QuadMesh" id="fundo"]
-size = Vector2(3.1, 0.42)
+size = Vector2(114, 22)
 
 [sub_resource type="StandardMaterial3D" id="cor_do_fundo"]
+render_priority = 10
 shading_mode = 0
+no_depth_test = true
 albedo_color = Color(0.1, 0.1, 0.16, 1)
 
 [sub_resource type="QuadMesh" id="barra"]
-size = Vector2(3, 0.32)
-center_offset = Vector3(1.5, 0, 0)
+size = Vector2(110, 18)
+center_offset = Vector3(55, 0, 0)
+
+[sub_resource type="QuadMesh" id="fio"]
 
 [sub_resource type="TorusMesh" id="anel_do_hangar"]
 inner_radius = 2.3
@@ -83,31 +87,45 @@ initial_velocity_max = 6.0
 mesh = SubResource("explosao")
 
 [node name="Placa" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+top_level = true
+
+[node name="Fio" type="MeshInstance3D" parent="Placa"]
+visible = false
+mesh = SubResource("fio")
 
 [node name="Fundo" type="MeshInstance3D" parent="Placa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -12, 0)
 mesh = SubResource("fundo")
 surface_material_override/0 = SubResource("cor_do_fundo")
 
 [node name="Barra" type="MeshInstance3D" parent="Placa"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 0.02)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55, -12, 0)
 mesh = SubResource("barra")
 
 [node name="Numero" type="Label3D" parent="Placa"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0.02)
-pixel_size = 0.015
-font_size = 48
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -12, 0)
+pixel_size = 0.5
+no_depth_test = true
+render_priority = 13
+outline_render_priority = 12
+font_size = 38
 outline_size = 14
 
 [node name="Nome" type="Label3D" parent="Placa"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0.02)
-pixel_size = 0.012
-font_size = 48
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 0)
+pixel_size = 0.5
+no_depth_test = true
+render_priority = 13
+outline_render_priority = 12
+font_size = 40
 outline_size = 14
 
 [node name="Hangar" type="Label3D" parent="Placa"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4.8, 0.02)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 36, 0)
 visible = false
-pixel_size = 0.012
-font_size = 48
+pixel_size = 0.5
+no_depth_test = true
+render_priority = 13
+outline_render_priority = 12
+font_size = 40
 outline_size = 14

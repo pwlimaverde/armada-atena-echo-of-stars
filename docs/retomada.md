@@ -8,7 +8,8 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 - **P1 (#7):** mesclada (PR #94). A issue segue aberta só até alguém ver a luta em um PC com Windows ([como](../app/README.md)).
 - **R1 (#29):** servidor endurecido e HTTPS com certificado próprio prontos ([roteiro](publicacao.md#https-público-desligado)). Falta ligar a 8443, depois da revisão, e o app aceitar a autoridade.
 - **G1 (#17):** mesclada (PR #98). O Android fica para a A1.
-- Em andamento: **G2 (#18)**, na branch `feature/18-g2-leitor-de-eventos`: PR #102. Os 8 tipos de evento têm desenho próprio, conferido pelo CI. Falta medir a RQ01 em um celular real (P2 e A1). Depois vem a G3, com câmera, velocidade e pular.
+- **G2 (#18):** mesclada (PR #102). Os 8 tipos de evento têm desenho próprio, conferido pelo CI. Falta medir a RQ01 em um celular real (P2 e A1).
+- Em andamento: **G3 (#19)**, na branch `feature/19-g3-camera-velocidade-pular`: câmera que enquadra as naves vivas, nomes sem sobreposição, pausa, velocidade e pular. O critério, acompanhar uma luta de Ouro, é o Paulo quem confere.
 
 ## Pedido do Paulo em vigor
 
@@ -19,7 +20,7 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 ## Ordem que falta
 
-D4, D7, R1 → G2 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
+D4, D7, R1 → G3 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
 
 O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador manual, sem Steam.
 
@@ -27,6 +28,6 @@ O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador m
 
 ```sh
 git fetch origin
-git switch feature/18-g2-leitor-de-eventos
+git switch feature/19-g3-camera-velocidade-pular
 gh pr checks
 ```

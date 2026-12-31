@@ -293,8 +293,8 @@ jobs:
           comparar() { node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl "$1"; }
           conferir="--path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn --"
           # shellcheck disable=SC2086
-          assistir godot --headless $conferir --casos=42,0,7,41,120,199
-          comparar 6
+          assistir godot --headless $conferir --casos=42,62,0,7,41,120,199
+          comparar 7
           assistir godot --headless $conferir --casos=42,7 --pular
           comparar 2
           kill %1
@@ -337,11 +337,11 @@ jobs:
             pasta="$RUNNER_TEMP/telas/${tela%%:*}"
             mkdir -p "$pasta"
             timeout 900 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
-              --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_luta.tscn -- --casos=42 "--capturas=$pasta" \
+              --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_luta.tscn -- --casos=42,62 "--capturas=$pasta" \
               2>&1 | tee "$RUNNER_TEMP/luta.txt"
             grep -q "Vulkan" "$RUNNER_TEMP/luta.txt"
             if grep "SCRIPT ERROR" "$RUNNER_TEMP/luta.txt"; then exit 1; fi
-            node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl 1
+            node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl 2
           done
           kill %1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

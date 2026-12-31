@@ -8,6 +8,21 @@ const COR_DO_HANGAR: Color = Color("b46cff")
 const COR_DO_DEFLETOR: Color = Color("6fcaff")
 const COR_EXPOSTA: Color = Color("ffd24a")
 const SEGUNDOS_DO_AVANCO: float = 0.4
+## Da placa, em pixels. Com o Hangar aceso, a da nave-mãe tem mais uma linha.
+const ALTURA_DA_PLACA: float = 48.0
+const LINHA_DO_HANGAR: float = 24.0
+const LARGURA_DA_BARRA: float = 114.0
+## Placa mais perto que isto da nave não precisa do fio.
+const FIO_MINIMO: float = 24.0
+
+## Velocidade da luta: a animação acompanha.
+var ritmo: float = 1.0:
+	set(valor):
+		ritmo = valor
+		_estilhacos.speed_scale = valor
+		_destrocos.speed_scale = valor
+## Quanto a placa saiu do lugar dela, em pixels, para não cobrir outra.
+var desvio_da_placa: Vector2 = Vector2.ZERO
 
 var _vida_cheia: float = 1.0
 var _vida: float = 1.0
@@ -16,6 +31,8 @@ var _material: StandardMaterial3D
 var _movimento: Tween
 var _clarao: Tween
 var _bolha_acesa: Tween
+var _nave_mae: bool = false
+var _largura_da_placa: float = 0.0
 
 @onready var _corpo: MeshInstance3D = $Corpo
 @onready var _base: MeshInstance3D = $Base
@@ -26,6 +43,7 @@ var _bolha_acesa: Tween
 @onready var _explosao: MeshInstance3D = $Explosao
 @onready var _destrocos: CPUParticles3D = $Destrocos
 @onready var _placa: Node3D = $Placa
+@onready var _fio: MeshInstance3D = $Placa/Fio
 @onready var _barra: MeshInstance3D = $Placa/Barra
 @onready var _numero: Label3D = $Placa/Numero
 @onready var _nome: Label3D = $Placa/Nome
@@ -44,12 +62,13 @@ func montar(codigo: String, do_rival: bool, com_defletor: bool, vida_cheia: floa
 	_base.material_override = _com_luz(cor)
 	# Cada lado aponta para o outro.
 	_corpo.rotation.y = PI if do_rival else 0.0
-	if codigo == "t":
+	_nave_mae = codigo == "t"
+	if _nave_mae:
 		_base.scale = Vector3(1.6, 1.0, 1.6)
-		_placa.position.y = 2.4
 		_bolha.scale = Vector3.ONE * 1.5
-	_nome.text = tr("PECA_" + codigo.to_upper())
-	_barra.material_override = _sem_luz(cor)
+	_nomear(tr("PECA_" + codigo.to_upper()))
+	_barra.material_override = _por_cima(cor, 11)
+	_fio.material_override = _por_cima(cor.lightened(0.6), 9)
 	_bolha.material_override = _sem_luz(Color(COR_DO_DEFLETOR, 0.25))
 	_tem_carga = com_defletor
 	_bolha.visible = com_defletor
@@ -67,7 +86,7 @@ func montar(codigo: String, do_rival: bool, com_defletor: bool, vida_cheia: floa
 
 func mover(destino: Vector3) -> void:
 	_parar(_movimento)
-	_movimento = create_tween().set_trans(Tween.TRANS_SINE)
+	_movimento = _animar().set_trans(Tween.TRANS_SINE)
 	_movimento.tween_property(self, "position", destino, SEGUNDOS_DO_AVANCO)
 
 
@@ -89,7 +108,7 @@ func mudar_defletor(carga: float) -> void:
 	if not _tem_carga:
 		_estilhacos.restart()
 		return
-	_bolha_acesa = create_tween()
+	_bolha_acesa = _animar()
 	_bolha_acesa.tween_property(_bolha.material_override, "albedo_color:a", 0.25, 0.3).from(0.7)
 
 
@@ -107,7 +126,7 @@ func destruir() -> void:
 ## A nave-mãe ficou sem naves.
 func expor() -> void:
 	_material.albedo_color = COR_EXPOSTA
-	_nome.text = tr("PECA_T_EXPOSTA")
+	_nomear(tr("PECA_T_EXPOSTA"))
 
 
 ## Na nave-mãe, enquanto uma nave caída espera para voltar.
@@ -139,8 +158,60 @@ func barra_e_numero() -> Dictionary[String, Variant]:
 	return {"fracao": _barra.scale.x if _barra.visible else 0.0, "numero": _numero.text}
 
 
-func virar_placa(camera: Basis) -> void:
-	_placa.global_basis = camera
+## Em pixels.
+func tamanho_da_placa() -> Vector2:
+	return Vector2(_largura_da_placa, ALTURA_DA_PLACA + 2.0 * _subida())
+
+
+## Do centro da nave até onde a placa encosta, em unidades.
+func alto() -> float:
+	return 1.9 if _nave_mae else 1.2
+
+
+## O que a nave ocupa, para outra placa não cobrir.
+func raio() -> float:
+	return 1.4 if _nave_mae else 0.9
+
+
+## `lugar` é o centro da placa, com a escala de um pixel. `nave` é onde a nave está, em
+## pixels a partir desse centro, com y para cima.
+func por_placa(lugar: Transform3D, nave: Vector2) -> void:
+	var subida: float = _subida()
+	_placa.global_transform = lugar.translated_local(Vector3(0.0, -subida, 0.0))
+	var metade: Vector2 = tamanho_da_placa() / 2.0
+	var ponta: Vector2 = nave.clamp(-metade, metade)
+	var fio: Vector2 = nave - ponta
+	_fio.visible = desvio_da_placa.length() > FIO_MINIMO and fio.length() > 1.0
+	if _fio.visible:
+		var meio: Vector2 = ponta + fio / 2.0
+		var grossura: Vector2 = Vector2(fio.y, -fio.x).normalized() * 3.0
+		_fio.transform = Transform3D(
+			Vector3(grossura.x, grossura.y, 0.0),
+			Vector3(fio.x, fio.y, 0.0),
+			Vector3.BACK,
+			Vector3(meio.x, meio.y + subida, 0.0)
+		)
+
+
+## Para o teste conferir onde a placa está mesmo.
+func centro_da_placa() -> Vector3:
+	return _placa.to_global(Vector3(0.0, _subida(), 0.0))
+
+
+func _nomear(nome: String) -> void:
+	_nome.text = nome
+	var tamanho: Vector2 = ThemeDB.fallback_font.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, _nome.font_size)
+	_largura_da_placa = maxf(tamanho.x * _nome.pixel_size, LARGURA_DA_BARRA) + 6.0
+
+
+## Do nome e da barra ao centro da placa, que sobe com a linha do Hangar.
+func _subida() -> float:
+	return LINHA_DO_HANGAR / 2.0 if _hangar.visible else 0.0
+
+
+## No ritmo da luta.
+func _animar() -> Tween:
+	return create_tween().set_speed_scale(ritmo)
 
 
 ## A vida zera no evento de dano que vem antes.
@@ -151,7 +222,7 @@ func _explodir() -> void:
 	_bolha_do_hangar.visible = false
 	acender_hangar(false)
 	_explosao.visible = true
-	var explosao: Tween = create_tween()
+	var explosao: Tween = _animar()
 	explosao.tween_property(_explosao, "scale", Vector3.ONE * 2.5, 0.5).from(Vector3.ONE * 0.3)
 	explosao.parallel().tween_property(_explosao.material_override, "albedo_color:a", 0.0, 0.5).from(0.9)
 	explosao.tween_callback(_explosao.hide)
@@ -168,6 +239,7 @@ func _mostrar_vida(vida: float) -> void:
 
 func _aparecer(visivel: bool) -> void:
 	_corpo.visible = visivel
+	desvio_da_placa = Vector2.ZERO
 	_base.visible = visivel
 	_placa.visible = visivel
 
@@ -176,8 +248,16 @@ func _piscar(cor: Color, forca: float) -> void:
 	_parar(_clarao)
 	_material.emission = cor
 	_material.emission_energy_multiplier = forca
-	_clarao = create_tween()
+	_clarao = _animar()
 	_clarao.tween_property(_material, "emission_energy_multiplier", 0.0, 0.25).from(forca)
+
+
+## Nada em 3D cobre a placa.
+func _por_cima(cor: Color, ordem: int) -> StandardMaterial3D:
+	var material: StandardMaterial3D = _sem_luz(cor)
+	material.no_depth_test = true
+	material.render_priority = ordem
+	return material
 
 
 func _parar(animacao: Tween) -> void:

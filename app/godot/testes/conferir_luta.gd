@@ -4,7 +4,7 @@ extends Node
 ##
 ## Uso, com o servidor mínimo no ar:
 ## godot --headless --path app/godot res://testes/conferir_luta.tscn -- --casos=42,7
-## Opções: --capturas=<pasta>, que exige janela, e --pular, que vai direto ao fim.
+## Opções: --capturas=<pasta>, que exige janela, e --pular, que aperta o botão de pular.
 ## Com --token=<token>, no servidor do jogo, assiste só a um treino novo dessa conta.
 ## A saída vai para testes/conferir_vidas.js, que compara vidas e eventos com o arquivo.
 
@@ -27,6 +27,11 @@ var _desenhados: Dictionary[String, int] = {}
 ## Aonde cada peça foi mandada por último, em quadrantes.
 var _lugares: Dictionary[int, Vector3] = {}
 var _erro: String = ""
+## Quadros da luta vistos, e os que tinham uma placa cobrindo outra ou fora da área.
+var _quadros: int = 0
+var _quadros_ruins: int = 0
+var _conferiu_controles: bool = false
+var _entrou: bool = false
 
 @onready var _principal: Principal = $Principal
 
@@ -43,6 +48,32 @@ func _ready() -> void:
 		elif argumento == "--pular":
 			_pular = true
 	_conferir(casos)
+
+
+## Os filhos ainda não andaram: confere o quadro que acabou de ser mostrado.
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_tela) or _tela.leitor() != _observada or _observada == null:
+		return
+	var campo: Campo = _tela.campo()
+	if not campo.is_processing():
+		return
+	_quadros += 1
+	var placas: Array[Rect2] = []
+	for peca: Peca in campo.pecas():
+		if peca.em_campo():
+			var tamanho: Vector2 = peca.tamanho_da_placa()
+			var centro: Vector2 = _na_camera(peca.centro_da_placa())
+			# Um pixel de folga, para a conta de ida e volta.
+			placas.append(Rect2(centro - tamanho / 2.0, tamanho).grow(-1.0))
+	for numero: int in placas.size():
+		var cobre: Callable = func(outra: Rect2) -> bool: return placas[numero].intersects(outra)
+		if not campo.area.encloses(placas[numero]) or placas.slice(numero + 1).any(cobre):
+			_quadros_ruins += 1
+			return
+
+
+func _na_camera(lugar: Vector3) -> Vector2:
+	return (_tela.campo().get_node("Camera") as Camera3D).unproject_position(lugar)
 
 
 func _conferir(casos: PackedStringArray) -> void:
@@ -112,6 +143,16 @@ func _entrar_na_luta() -> bool:
 	await get_tree().process_frame
 	if not _capturas.is_empty():
 		await _capturar("inicio")
+	var lutar: Button = _principal.tela().get_node("Margem/Coluna/Lutar")
+	# Em uma janela do Windows, a marca do foco já faltou nas capturas, sem causa conhecida.
+	print("FOCO em %s, no botão: %s, com marca: %s" % [get_viewport().gui_get_focus_owner(), lutar.has_focus(), lutar.has_focus(true)])
+	if _capturas.is_empty() and not lutar.has_focus(true):
+		_falhar("o botão de lutar abriu sem foco")
+		return false
+	if _entrou:
+		# Na segunda vez, sem foco nenhum: confirmar tem de abrir a luta assim mesmo.
+		get_viewport().gui_release_focus()
+	_entrou = true
 	_apertar(&"ui_accept")
 	if not await _esperar(func() -> bool: return _principal.tela() is TelaDaBatalha, "a tela da batalha"):
 		return false
@@ -137,7 +178,80 @@ func _apertar(acao: StringName) -> void:
 		get_viewport().push_input(evento)
 
 
+## Os botões, apertados como o jogador faz. A primeira luta segue em 2x; as outras, em 1x.
+func _conferir_controles() -> bool:
+	var velocidade: Button = _botao("Velocidade")
+	if _conferiu_controles:
+		while velocidade.text != tr("VELOCIDADE_NORMAL"):
+			_apertar_botao(velocidade)
+		return true
+	_conferiu_controles = true
+	var pausar: Button = _botao("Pausar")
+	_apertar_botao(pausar)
+	if not await _anda_a(0.0) or pausar.text != tr("BATALHA_RETOMAR"):
+		_falhar("a luta não pausou")
+		return false
+	_apertar_botao(pausar)
+	if not await _anda_a(1.0):
+		_falhar("a luta não saiu da pausa")
+		return false
+	for esperada: float in [2.0, 0.5, 1.0, 2.0]:
+		_apertar_botao(velocidade)
+		if not await _anda_a(esperada):
+			_falhar("a luta não anda em %sx" % esperada)
+			return false
+	return true
+
+
+## Na pausa, o aviso fica, e a câmera não sai do lugar.
+func _conferir_aviso_na_pausa() -> bool:
+	if not await _esperar(func() -> bool: return _acabou or not _tela.aviso().is_empty(), "o aviso"):
+		return false
+	# Dois quadros para o aviso tomar o lugar dele na tela.
+	for quadro: int in 2:
+		await get_tree().process_frame
+	var pausar: Button = _botao("Pausar")
+	_apertar_botao(pausar)
+	var aviso: String = _tela.aviso()
+	var camera: Camera3D = _tela.campo().get_node("Camera")
+	var lugar: Transform3D = camera.global_transform
+	await get_tree().create_timer(TelaDaBatalha.SEGUNDOS_DO_AVISO + 1.0).timeout
+	if _acabou or _tela.aviso() != aviso or camera.global_transform != lugar:
+		_falhar("a pausa não segurou o aviso e a câmera")
+		return false
+	_apertar_botao(pausar)
+	return true
+
+
+## Compara o tempo da luta com o do jogo por 20 quadros.
+func _anda_a(velocidade: float) -> bool:
+	await get_tree().process_frame
+	var antes: float = _tela.campo().segundos()
+	var passou: float = 0.0
+	for quadro: int in 20:
+		await get_tree().process_frame
+		passou += get_process_delta_time()
+	return absf(_tela.campo().segundos() - antes - passou * velocidade) < 0.05
+
+
+func _botao(nome: String) -> Button:
+	return _tela.get_node("Margem/Coluna/Botoes/Controles/" + nome)
+
+
+func _apertar_botao(botao: Button) -> void:
+	botao.grab_focus()
+	_apertar(&"ui_accept")
+
+
 func _assistir(caso: String) -> bool:
+	if _pular:
+		# Pular também tira da pausa.
+		_apertar_botao(_botao("Pausar"))
+	elif _capturas.is_empty():
+		if not await _conferir_controles():
+			return false
+		if caso == "42" and not await _conferir_aviso_na_pausa():
+			return false
 	for segundos: float in SEGUNDOS_CAPTURADOS:
 		if _capturas.is_empty():
 			break
@@ -145,7 +259,7 @@ func _assistir(caso: String) -> bool:
 		if not _acabou:
 			await _capturar("%s_%04.1fs" % [caso, segundos])
 	if _pular:
-		_tela.leitor().pular()
+		_apertar_botao(_botao("Pular"))
 	if not await _esperar(func() -> bool: return _acabou, "o fim da luta %s" % caso):
 		return false
 	await get_tree().create_timer(SEGUNDOS_DO_REPOUSO).timeout
@@ -161,6 +275,10 @@ func _assistir(caso: String) -> bool:
 	for numero: int in vidas.size():
 		if not _na_tela(numero, vidas[numero]):
 			return false
+	print("PLACAS %s %d quadros, %d com placa coberta ou fora da área" % [caso, _quadros, _quadros_ruins])
+	if _quadros_ruins * 100 > _quadros:
+		_falhar("as placas se cobriram em %d de %d quadros" % [_quadros_ruins, _quadros])
+		return false
 	print("EVENTOS %s %s" % [caso, JSON.stringify(_desenhados)])
 	# Em bytes: o texto poderia arredondar a última casa.
 	print("CASO %s %s" % [caso, vidas.to_byte_array().hex_encode()])
@@ -184,6 +302,9 @@ func _na_tela(numero: int, vida: float) -> bool:
 		if absf(no_painel - esperada) > 0.001:
 			_falhar("nave-mãe %d com %s da vida, e %s no painel" % [numero, esperada, no_painel])
 			return false
+	if peca.em_campo() and not _tela.campo().area.has_point(_na_camera(peca.position)):
+		_falhar("peça %d ficou fora da câmera" % numero)
+		return false
 	var lugar: Vector3 = _lugares.get(numero, leitor.lugar_da_peca(numero))
 	if peca.em_campo() and not peca.position.is_equal_approx(lugar * Campo.ESPACO):
 		_falhar("peça %d parou em %s, e o lugar dela é %s" % [numero, peca.position, lugar])
@@ -198,6 +319,8 @@ func _observar(leitor: LeitorDaLuta) -> void:
 		return
 	_observada = leitor
 	_desenhados.clear()
+	_quadros = 0
+	_quadros_ruins = 0
 	_lugares.clear()
 	leitor.avancou.connect(_conferir_avanco)
 	leitor.atirou.connect(_conferir_tiro)
@@ -234,7 +357,8 @@ func _conferir_tiro(numero: int, alvo: int, disparo: StringName) -> void:
 		if tiro.visible and certo and tiro.position.is_equal_approx(de):
 			desenhado = true
 			break
-	_anotar("s_" + disparo, desenhado)
+	# Ao pular, os tiros não são desenhados.
+	_anotar("s_" + disparo, desenhado or _tela.campo().pulando())
 
 
 func _conferir_vida(numero: int, vida: float, tipo: String, clarao: Color) -> void:
