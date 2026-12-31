@@ -15,33 +15,27 @@ Jogo de estratégia espacial com batalha automática. Você monta uma frota em v
 
 ## Estado do projeto
 
-Existem a documentação, o motor de referência em JavaScript, o protótipo, o esquema do banco e os dados da campanha. **Ainda não há código em Rust nem projeto Godot.** A primeira tarefa é a M1 (parte 19 da especificação técnica).
+Existem a documentação, o motor de referência em JavaScript, o protótipo, o esquema do banco e os dados da campanha. **Ainda não há código em Rust nem projeto Godot.** A primeira tarefa é a M1, seguida do protótipo que valida a tecnologia do cliente ([tarefas](docs/tarefas.md)).
 
 ## Tecnologia
 
 | Parte | Escolha |
 | --- | --- |
-| Motor e servidor | Rust |
-| Jogo (PC e Android) | Godot 4 |
+| Motor e servidor | Rust (tokio, axum, tonic), um só para todos os clientes |
+| Jogo (Windows e Android) | Godot 4.7, com a lógica em Rust (gdext) |
+| Comunicação | gRPC sobre HTTP/2, com contrato Protobuf compartilhado |
 | Banco de dados | PostgreSQL 16 |
-| Comunicação | API HTTP com JSON |
 
-A batalha é calculada só no servidor; o jogo apenas desenha os eventos recebidos.
+A batalha é calculada só no servidor; o jogo apenas desenha os eventos recebidos. O cliente em gdext ainda depende do [protótipo de validação](docs/tarefas.md#protótipo-de-validação).
 
 ## Estrutura
 
-Todo o material de planejamento está em [`doc_dev/planejamento_inicial/`](doc_dev/planejamento_inicial/):
-
-| Caminho | Conteúdo |
+| Pasta | Conteúdo |
 | --- | --- |
-| [`docs/1_jogo_e_regras.md`](doc_dev/planejamento_inicial/docs/1_jogo_e_regras.md) | Regras do jogo (mandam sobre tudo) |
-| [`docs/2_negocio_e_mercado.md`](doc_dev/planejamento_inicial/docs/2_negocio_e_mercado.md) | Receita, mercado, leis e lojas |
-| [`docs/3_desenvolvimento_e_decisoes.md`](doc_dev/planejamento_inicial/docs/3_desenvolvimento_e_decisoes.md) | Tecnologia, equilíbrio, decisões e roteiro |
-| [`docs/4_especificacao_tecnica.md`](doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md) | Como construir e lista de tarefas |
-| [`docs/5_historia_modos_e_lobby.md`](doc_dev/planejamento_inicial/docs/5_historia_modos_e_lobby.md) | História, modos, avanço e telas |
-| `referencia/` | Motor oficial, simulador, gerador de casos e protótipo 12 |
-| `motor/` | Números do jogo e 200 batalhas de teste |
-| `servidor/` | Migração do banco e conteúdo da campanha |
+| `server/` | Rust: motor de batalha, contrato, API e banco |
+| `app/` | Cliente para Windows e Android: `rust/` (lógica) e `godot/` (cenas) |
+| [`docs/`](docs/) | [Arquitetura](docs/arquitetura.md), [tarefas](docs/tarefas.md) e [agentes e skills](docs/agentes.md) |
+| [`doc_dev/`](doc_dev/planejamento_inicial/) | Especificações iniciais, só para referência |
 
 ## Protótipo
 
@@ -49,24 +43,24 @@ Abra `doc_dev/planejamento_inicial/referencia/prototipo_12.html` no navegador. O
 
 ## Referência em JavaScript
 
-Requer Node.js. Rode dentro de `doc_dev/planejamento_inicial/`:
+Requer Node.js. Rode na raiz do repositório; `doc_dev/` é só leitura:
 
 ```sh
-# Gerar as constantes do jogo
-node referencia/gerar_casos_de_teste.js constantes > motor/constantes.json
+# Mostrar as constantes do jogo
+node doc_dev/planejamento_inicial/referencia/gerar_casos_de_teste.js constantes
 
-# Gerar 5.000 casos de teste
-node referencia/gerar_casos_de_teste.js 5000 > casos.jsonl
+# Gerar 5.000 casos de teste (não versionar)
+node doc_dev/planejamento_inicial/referencia/gerar_casos_de_teste.js 5000 > casos.jsonl
 
 # Medir o equilíbrio
-node referencia/simulador_de_equilibrio.js 2000
+node doc_dev/planejamento_inicial/referencia/simulador_de_equilibrio.js 2000
 ```
 
 ## Roteiro
 
 1. Protótipo em uma página (pronto)
 2. Validar a diversão com 5 a 10 pessoas
-3. Motor em Rust
+3. Motor em Rust e protótipo de validação do cliente
 4. Servidor
 5. Jogo em Godot
 6. Ranking real

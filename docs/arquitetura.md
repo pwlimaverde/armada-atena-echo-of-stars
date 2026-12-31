@@ -1,0 +1,170 @@
+# Arquitetura
+
+Este arquivo manda em pilha, comunicação e estrutura. Regras e números do jogo continuam em `doc_dev/`.
+
+```
+app/  (Windows e Android)                       server/  (um programa em Rust)
+┌─────────────────────────────┐                ┌──────────────────────────────┐
+│ godot/  cenas, efeitos,     │                │ api       valida, escolhe    │
+│         sons, telas         │  gRPC, HTTP/2  │           rival, paga        │
+│   ▲ sinais   │ intenções    │     e TLS      │   │ chama                    │
+│   │          ▼              │ ─────────────► │   ▼                          │
+│ rust/ cliente_godot (gdext) │ ◄───────────── │ motor     calcula a luta     │
+│       cliente_nucleo        │   eventos da   └───────┬──────────────┬───────┘
+└──────────────┬──────────────┘   luta pronta          │              │
+               │                                 PostgreSQL 16   Google e Steam
+               └── contrato (Protobuf) ◄── o mesmo crate nos dois lados
+```
+
+O app monta e desenha. Quem valida, calcula, sorteia o rival e paga é o servidor.
+
+## Pilha
+
+Versões conferidas em 30/12/2026. Fixe-as na criação do projeto e atualize só de propósito.
+
+| Parte | Escolha | Por quê |
+| --- | --- | --- |
+| Motor de batalha | Rust puro, `f64` | Determinístico, igual ao JavaScript de referência |
+| Servidor | Rust, tokio, axum 0.8 e tonic 0.14 | gRPC e as poucas páginas HTTP no mesmo programa |
+| Contrato | Protobuf, com prost e protox | Tipos iguais nos dois lados, sem instalar `protoc` |
+| Banco | PostgreSQL 16, sqlx 0.9, sem ORM | SQL direto, conferido na compilação |
+| Registros | tracing | Um registro por pedido, com código de rastreio |
+| Cliente, lógica | Rust com gdext 0.5.6 (API 4.7) | O máximo possível em Rust |
+| Cliente, imagem | Godot 4.7.2 | Editor visual e exportação para Windows e Android |
+| Cliente, apresentação | GDScript | Animação, botões e a ponte com o plugin do Google |
+| Entrada do servidor | Caddy | TLS automático e repasse em HTTP/2 (`h2c://`) |
+
+- **Godot 4.7.2, e não 4.8:** a 4.7 é a API mais nova que o gdext 0.5.6 cobre. Uma extensão costuma rodar em Godot [igual ou mais novo que a API dela](https://godot-rust.github.io/book/toolchain/compatibility.html), mas a 4.8 não foi testada.
+- **O cliente com gdext é uma escolha condicionada.** O suporte a Android é [experimental](https://github.com/godot-rust/gdext), e as tarefas P1 a P3 decidem se ele fica ([critérios](tarefas.md#protótipo-de-validação)).
+- **Fora da pilha:** Redis e serviço em Python.
+
+## Pastas
+
+Estrutura de destino. Cada parte nasce na sua tarefa; hoje `server/` e `app/` estão vazias.
+
+```
+server/
+  Cargo.toml              workspace do servidor
+  crates/motor/           calcula a luta. Sem rede, banco ou Protobuf
+    constantes.json       gerado da referência
+  crates/contrato/        .proto e código gerado. Recursos "servidor" e "cliente"
+    proto/armada/v1/
+  crates/api/             gRPC, regras do servidor, banco, lojas
+    migracoes/            começa com a 0001.sql da referência
+    dados/                campanha_e_academia.json
+app/
+  rust/
+    Cargo.toml            workspace do cliente, separado do servidor
+    crates/cliente_nucleo/   rede, sessão, leitor de eventos. Testável sem Godot
+    crates/cliente_godot/    camada fina em gdext
+  godot/
+    project.godot
+    telas/ batalha/ montagem/ temas/ textos/
+    bin/                  bibliotecas compiladas, fora do Git
+```
+
+- **`contrato` fica em `server/`** porque o servidor é o dono dele. O app o usa por caminho (`path`), e um campo mudado quebra a compilação dos dois lados.
+- **São dois workspaces** para que o servidor compile e seja testado sem baixar nem compilar o Godot.
+- **O app nunca depende de `motor`.** Assim, não há como calcular resultado no cliente.
+- **`app/rust` fica ao lado de `app/godot`,** como o [guia do gdext](https://godot-rust.github.io/book/intro/hello-world.html) recomenda. Para exportar, a biblioteca precisa estar dentro do projeto Godot: o roteiro de compilação a copia para `app/godot/bin/`.
+
+## Comunicação
+
+**gRPC sobre HTTP/2, com TLS e Protobuf.** Uma conexão só, reaproveitada, atende vários pedidos ao mesmo tempo.
+
+| Opção | Decisão | Motivo |
+| --- | --- | --- |
+| gRPC com tonic | **Escolhida** | Os dois lados são Rust, então não há a limitação do Godot, que só fala HTTP/1.1. |
+| ConnectRPC | Plano B | Aceita JSON em HTTP/1.1, o que só interessa se o cliente voltar a ser GDScript |
+| WebSocket | Não | Não acelera pedido e resposta, e obriga a refazer reconexão e correlação à mão |
+| HTTP/3, QUIC, WebTransport | Não agora | Suporte ainda experimental em Rust, sem ganho para um pedido por luta |
+
+- **Tempo real:** nada na versão 1 precisa. Se o PvP ao vivo virar decisão, a primeira opção é o fluxo bidirecional do próprio gRPC, na mesma conexão e no mesmo contrato.
+- **Onde está a espera:** na distância até o servidor e na abertura da conexão, não no formato. O motor de referência leva de 1 a 2,3 ms por luta. Servidor próximo e conexão aberta rendem mais que trocar de protocolo.
+
+### Regras do contrato
+
+- **Pacote `armada.v1`.** Só se acrescentam campos: número de campo não muda nem é reaproveitado. O servidor aceita o app antigo por pelo menos 14 dias.
+- **Eventos da luta em colunas:** um `repeated` por campo, e não uma mensagem por evento. Comprimidos, ficam em cerca de 2,9 KB, contra 3,3 KB em JSON e 4,0 KB com uma mensagem por evento (mediana de 200 lutas, em simulação). A ordem dos eventos se preserva.
+- **Vida e carga em `double`.** A maioria desses valores é quebrada, e `float` os arredondaria para economizar cerca de 0,9 KB por luta.
+- **Compressão gzip** na resposta da luta.
+- **Identificação:** metadado `authorization: Bearer <token>`, em tudo, menos criar conta e usar código. **Versão do app:** metadado `x-versao`.
+- **`chave` por luta:** repetir o pedido devolve a mesma luta, sem pagar de novo.
+- **Prazo em todo pedido.** Só se repete sozinho o que é leitura ou tem `chave`.
+
+### Das rotas da parte 16 para métodos
+
+A parte 16 de `4_especificacao_tecnica.md` continua valendo em conteúdo: campos, regras e fases. Cada rota vira um método com nome em português, criado na tarefa dela. Exemplo: `POST /v1/batalhas` vira `Lutar`.
+
+| Código da parte 16 | Status gRPC | Caso |
+| --- | --- | --- |
+| 400 | `INVALID_ARGUMENT` | Pedido malformado |
+| 401 | `UNAUTHENTICATED` | Token inválido |
+| 409 | `ALREADY_EXISTS` | Apelido em uso |
+| 409 | `FAILED_PRECONDITION` | Moedas insuficientes |
+| 422 | `FAILED_PRECONDITION` | Formação que quebra uma regra |
+| 426 | `FAILED_PRECONDITION` | App antigo demais |
+| 429 | `RESOURCE_EXHAUSTED` | Pedidos demais |
+
+O código curto (`encaixes_demais`) vai no metadado `erro`, e a frase para o jogador, na mensagem do status. O app decide pelo `erro`, nunca pelo texto.
+
+**Continuam em HTTP comum,** no mesmo programa: `GET /saude` e a página de apagar a conta, exigida pelo Google.
+
+## Servidor
+
+- **Motor:** `doc_dev/planejamento_inicial/referencia/motor_de_batalha.js` é a especificação executável. Se o Rust discorda, o Rust está errado.
+- **Método fino:** o código gRPC só converte e chama a regra. Regra e SQL não conhecem Protobuf. É isso que permite trocar o transporte sem refazer o resto.
+- **Token:** opaco, de 32 bytes, com só o SHA-256 no banco. Sem JWT: revogar é apagar a linha.
+- **Replay:** o banco guarda os dois times, a versão do motor e a condição do mês, não os eventos.
+
+## Cliente
+
+- **`cliente_nucleo`:** rede, sessão, repetição com a mesma `chave`, leitor de eventos e estado das telas. Não conhece o Godot e é testado com `cargo test`.
+- **`cliente_godot`:** expõe o núcleo ao Godot com funções e sinais. A rede roda em threads do tokio, e o resultado volta por canal: objeto do Godot só é tocado na thread principal.
+- **GDScript:** recebe sinais e anima. Não fala com o servidor nem guarda regra.
+- **Certificados:** raízes embutidas no app (`tls-webpki-roots`), sem depender do Android.
+
+### Plano B
+
+Se o protótipo reprovar o gdext, o cliente passa a ser Godot só com GDScript, e o servidor troca tonic por ConnectRPC, com os mesmos `.proto`. **Ficam:** motor, regras, banco, contrato, cenas e arte. **Refaz-se:** a borda gRPC e o que existir de `app/rust`. Por isso o protótipo vem antes das tarefas S e G. Bevy foi descartado: seu ponto fraco também é o Android, e não há plugin pronto de compras do Google.
+
+## Lojas
+
+Dinheiro real só compra aparência, e o tema só é entregue depois que o servidor confirma. As chaves ficam no servidor, em variável de ambiente.
+
+| | Steam (Windows) | Google Play (Android) |
+| --- | --- | --- |
+| No app | Crate `steamworks` 0.13, em Rust | [Plugin oficial do Godot](https://github.com/godot-sdk-integrations/godot-google-play-billing), chamado por GDScript |
+| Conta | Ticket do app, validado com [`AuthenticateUserTicket`](https://partner.steamgames.com/doc/features/auth) | A conferir na L9 |
+| Compra | O servidor chama `InitTxn`, o jogador aprova na Steam, e o servidor chama `FinalizeTxn` | O app envia o `purchaseToken`, e o servidor confere na API do Google e confirma a entrega |
+
+**A conferir na P3:** a janela da Steam sobre o jogo com o `steamworks` iniciado pelo gdext. Se não abrir, a alternativa é o GodotSteam.
+
+## O que já foi testado
+
+Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no Windows:
+
+- Servidor (tonic, axum e `/saude` na mesma porta) e cliente se falaram em gRPC, sem `protoc` instalado, com gzip, `double` sem perda e erro com acento e metadado `erro`.
+- 50 pedidos simultâneos em uma só conexão, com 1.000 eventos cada, terminaram em 7 ms, em release, no mesmo computador.
+- Os dois workspaces separados usaram o mesmo `contrato`, e trocar o nome de um campo quebrou a compilação dos dois.
+- A biblioteca com gdext, tokio, tonic e TLS compilou para Windows e para Android arm64, onde ficou com 9 MB.
+
+**Não testado:** a biblioteca não foi carregada no Godot nem em celular. Também faltam TLS, Caddy, servidor ARM, lojas e carga.
+
+## Onde estão os detalhes
+
+| Assunto | Onde, em `doc_dev/planejamento_inicial/docs/` |
+| --- | --- |
+| Regras do jogo | `1_jogo_e_regras.md` |
+| História, modos e telas | `5_historia_modos_e_lobby.md` |
+| Motor, servidor, banco, telas, segurança e tarefas | `4_especificacao_tecnica.md` |
+| Decisões e equilíbrio | `3_desenvolvimento_e_decisoes.md` |
+| Negócio, leis e lojas | `2_negocio_e_mercado.md` |
+
+## Histórico de decisões
+
+| Data | O que mudou |
+| --- | --- |
+| 30/12/2026 | Paulo definiu o monólito com duas pastas, `server/` (Rust, com o motor) e `app/` (Godot 4). `doc_dev/` passa a ser só referência |
+| 30/12/2026 | Paulo fixou servidor único em Rust, o máximo possível em Rust, Steam e Android primeiro, e delegou a escolha da pilha. Definidos: gRPC com tonic, contrato Protobuf compartilhado, e cliente Godot com lógica em Rust (gdext). Caem as recusas de GDExtension e gRPC da parte 10 de `3_desenvolvimento_e_decisoes.md`; Redis e serviço em Python continuam recusados. WebSocket fica fora |
+| 30/12/2026 | O cliente com gdext depende do protótipo P1 a P3. Se reprovar, vale o plano B |

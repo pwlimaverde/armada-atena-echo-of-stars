@@ -1,3 +1,15 @@
-# estado local do Claude Code
-.claude/
+# Claude Code: configuração pessoal e estado do plugin roteador ficam só na máquina.
+# Agentes, regras e skills de .claude/ são versionados.
+.claude/settings.local.json
+.claude/roteador/
+
+# Segredos
 .env
+
+# Compilação e arquivos gerados
+target/
+/casos.jsonl
+.godot/
+app/godot/bin/
+*.apk
+*.aab
