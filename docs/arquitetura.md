@@ -42,13 +42,14 @@ Versões conferidas em 30/12/2026. Fixe-as na criação do projeto e atualize s�
 
 ## Pastas
 
-Estrutura de destino. Cada parte nasce na sua tarefa; hoje existe só o workspace de `server/`, com o crate `motor` ainda vazio.
+Estrutura de destino. Cada parte nasce na sua tarefa; hoje existe só o workspace de `server/`, com o crate `motor` em construção (M1 a M6).
 
 ```
 server/
   Cargo.toml              workspace do servidor
   crates/motor/           calcula a luta. Sem rede, banco ou Protobuf
     constantes.json       gerado da referência
+    testes/               dados de teste gerados da referência
   crates/contrato/        .proto e código gerado. Recursos "servidor" e "cliente"
     proto/armada/v1/
   crates/api/             gRPC, regras do servidor, banco, lojas

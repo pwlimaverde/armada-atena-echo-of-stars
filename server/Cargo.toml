@@ -7,3 +7,8 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.96"
 publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+# Sem float_roundtrip, a leitura pode errar a última casa de um f64, e o motor deixa de ser igual ao JavaScript.
+serde_json = { version = "1", features = ["float_roundtrip"] }
