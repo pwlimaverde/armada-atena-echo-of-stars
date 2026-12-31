@@ -1,0 +1,54 @@
+{
+ "id": "T-20261231-0003",
+ "titulo": "o roteador está ativo em modo on?",
+ "pedido": "o roteador está ativo em modo on?",
+ "estado": "concluida",
+ "criada_em": "2026-12-31T01:16:09+00:00",
+ "atualizada_em": "2026-12-31T01:34:49+00:00",
+ "sessao_origem": "e2111cb6-b66f-4b10-9cbf-03c726332a0d",
+ "sessoes": [
+  "e2111cb6-b66f-4b10-9cbf-03c726332a0d"
+ ],
+ "decisao": {
+  "nivel": "rotina",
+  "modelo": "sonnet",
+  "especialista": "general-purpose",
+  "entregavel": "codigo"
+ },
+ "subagentes": [
+  {
+   "agent_id": "a323348695dc726b9",
+   "agent_type": "general-purpose",
+   "tool_use_id": "toolu_0191TntEAEzGyTrZwgfbtA1k",
+   "modelo": "sonnet",
+   "estado": "completed",
+   "em": "2026-12-31T01:33:53+00:00",
+   "parado_em": "2026-12-31T01:34:49+00:00",
+   "resumo": "## Objetivo\nSaber como delegar pelo roteador e se você pode continuar.\n\n## O que foi descoberto\n- Por padrão a sessão principal faz o que cabe em ~10 chamadas e só delega o grande ou isolável (README.md:108-110; roteador.rs:39-53). Nem toda tarefa abre subagente.\n- Não vi opção \"só coordenar\". `direto off` só tira a resposta direta a perguntas simples (economia.rs:446-464).\n- Para delegar: Agent com o especialista e o `model` indicado (roteador.rs:1093). No modo de permissão auto, passe o `model",
+   "relatorio": ".claude/roteador/relatorios/brutos/a323348695dc726b9.md"
+  }
+ ],
+ "execucao_slug": null,
+ "repositorio": {
+  "head": "(initial)",
+  "status": "20409337dfeb9231"
+ },
+ "historico": [
+  {
+   "em": "2026-12-31T01:16:09+00:00",
+   "evento": "criada"
+  },
+  {
+   "em": "2026-12-31T01:33:52+00:00",
+   "evento": "subagente_ligado",
+   "agent_id": null
+  },
+  {
+   "em": "2026-12-31T01:34:40+00:00",
+   "evento": "relatorio_salvo",
+   "de": "em_andamento"
+  }
+ ],
+ "relatorio_pedido_em": "2026-12-31T01:31:46+00:00",
+ "relatorio": ".claude/roteador/relatorios/2026/12/T-20261231-0003-o-roteador-esta-ativo-em-modo-on.md"
+}

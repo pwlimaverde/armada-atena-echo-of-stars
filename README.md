@@ -34,7 +34,7 @@ A batalha é calculada só no servidor; o jogo apenas desenha os eventos recebid
 | --- | --- |
 | `server/` | Rust: motor de batalha, contrato, API e banco |
 | `app/` | Cliente para Windows e Android: `rust/` (lógica) e `godot/` (cenas) |
-| [`docs/`](docs/) | [Arquitetura](docs/arquitetura.md), [tarefas](docs/tarefas.md) e [agentes e skills](docs/agentes.md) |
+| [`docs/`](docs/) | [Arquitetura](docs/arquitetura.md), [tarefas](docs/tarefas.md), [agentes e skills](docs/agentes.md) e [desenvolvimento na VPS](docs/vps.md) |
 | [`doc_dev/`](doc_dev/planejamento_inicial/) | Especificações iniciais, só para referência |
 
 ## Protótipo

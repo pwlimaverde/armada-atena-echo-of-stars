@@ -1,0 +1,20 @@
+{
+ "sid": "7a402de7-c9a2-42e1-a630-9ed53d8ab198",
+ "regras": {
+  "modo": "skills",
+  "em": "2026-12-31T01:13:35+00:00",
+  "source": "startup"
+ },
+ "atualizado_em": "2026-12-31T01:15:08+00:00",
+ "ultima": {
+  "horario": "2026-12-31T01:15:07+00:00",
+  "modo": "skills",
+  "mensagem": "ok, ative o mode on",
+  "skill_chance": 0.98,
+  "retomar": true,
+  "jev_ms": 616,
+  "tarefa_id": "T-20261231-0002"
+ },
+ "status": "seletor · skill: — · 616ms",
+ "tarefa_corrente": "T-20261231-0002"
+}
