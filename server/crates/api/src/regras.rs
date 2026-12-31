@@ -1,6 +1,6 @@
 //! Números do jogo que o motor não usa, lidos de `regras.json`.
 //!
-//! Fontes, em `doc_dev/planejamento_inicial/`: lutas por dia e modelos iniciais,
+//! Fontes, em `doc_dev/planejamento_inicial/`: lutas por dia, custos e modelos iniciais,
 //! em `docs/1_jogo_e_regras.md`; arma inicial de cada nave e primeira formação,
 //! que os textos não dizem, no `DEF` de `referencia/prototipo_12.html`. As 40
 //! moedas são o padrão da coluna `jogador.moedas`.
@@ -12,7 +12,17 @@ use serde_json::Value;
 #[serde(deny_unknown_fields)]
 pub struct Regras {
     pub lutas_com_premio_por_dia: i32,
+    pub custos: Custos,
     pub conta_nova: ContaNova,
+}
+
+/// Em moedas ganhas jogando.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Custos {
+    pub liberar: i32,
+    pub subir_ao_nivel_2: i32,
+    pub subir_ao_nivel_3: i32,
 }
 
 #[derive(Debug, Deserialize)]

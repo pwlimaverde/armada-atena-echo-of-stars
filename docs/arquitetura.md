@@ -107,7 +107,7 @@ A parte 16 de `4_especificacao_tecnica.md` continua valendo em conteúdo: campos
 | — | `PERMISSION_DENIED` | Conta suspensa (`conta_suspensa`), em todo método autenticado, menos apagar a conta |
 | 409 | `ALREADY_EXISTS` | Apelido em uso |
 | 409 | `FAILED_PRECONDITION` | Moedas insuficientes |
-| 422 | `FAILED_PRECONDITION` | Formação que quebra uma regra |
+| 422 | `FAILED_PRECONDITION` | Formação ou evolução de peça que quebra uma regra |
 | 426 | `FAILED_PRECONDITION` | App antigo demais |
 | 429 | `RESOURCE_EXHAUSTED` | Pedidos demais |
 
@@ -159,6 +159,7 @@ pedir() { grpcurl -plaintext -import-path server/crates/contrato/proto -proto ar
 
 pedir CriarConta -d '{"apelido": "Bia Cometa", "plataforma": "PLATAFORMA_DEV"}'
 pedir VerEu -H 'authorization: Bearer <token>'
+pedir LiberarModelo -H 'authorization: Bearer <token>' -d '{"peca": "fi"}'
 ```
 
 ## Cliente
@@ -221,3 +222,4 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Por delegação do Paulo, conta suspensa recebe `conta_suspensa` em todo método autenticado, menos apagar a conta; token inválido gera aviso no registro, sem bloqueio; `visto_em` e `usada_em` são gravados no máximo 1 vez por hora; e `VERSAO_MINIMA` começa em 0.1.0 |
 | 31/12/2026 | Por delegação do Paulo, o apelido tem de 3 a 16 caracteres, só com A–Z, a–z, 0–9, letras de U+00C0 a U+00FF (sem × e ÷), espaço, `-`, `_` e `'`, e ao menos 3 letras ou números |
 | 31/12/2026 | Por delegação do Paulo, as regras de conta que não saem do motor ficam em `server/crates/api/regras.json`, como exceção a `constantes.json`. Armas e formação iniciais confirmadas como no protótipo 12 |
+| 31/12/2026 | Na S3, por delegação do Paulo: a nave liberada vem com laser; subir uma nave exige o atributo novo no mesmo pedido, para não invalidar formação; repetir liberar ou subir não cobra de novo; e pular nível é recusado |

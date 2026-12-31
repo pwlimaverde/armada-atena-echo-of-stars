@@ -1,5 +1,7 @@
 //! Conta, token e consulta do próprio jogador, pelo cliente que o app usa.
 
+#[path = "comum/cliente.rs"]
+mod cliente;
 mod comum;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -7,55 +9,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use api::regras::Regras;
 use api::servidor::Opcoes;
 use api::versao::Versao;
-use contrato::v1::jogo_client::JogoClient;
-use contrato::v1::{
-    AlterarEuPedido, CriarContaPedido, Formacao, NaveMontada, Plataforma, VerEuPedido,
-};
+use cliente::{com_token, conectar, conferir_recusa, conta, criar, versionado};
+use contrato::v1::{AlterarEuPedido, CriarContaPedido, Formacao, NaveMontada, VerEuPedido};
 use sqlx::PgPool;
-use tonic::transport::Channel;
-use tonic::{Code, Request, Status};
-
-type Cliente = JogoClient<Channel>;
-
-async fn conectar(banco: &PgPool, opcoes: Opcoes) -> Cliente {
-    let endereco = comum::subir(banco.clone(), opcoes).await;
-    JogoClient::connect(format!("http://{endereco}"))
-        .await
-        .unwrap()
-}
-
-fn com_token<T>(mensagem: T, token: &str) -> Request<T> {
-    let mut pedido = versionado(mensagem);
-    let valor = format!("Bearer {token}").parse().unwrap();
-    pedido.metadata_mut().insert("authorization", valor);
-    pedido
-}
-
-fn versionado<T>(mensagem: T) -> Request<T> {
-    let mut pedido = Request::new(mensagem);
-    pedido
-        .metadata_mut()
-        .insert("x-versao", "1.2.3".parse().unwrap());
-    pedido
-}
-
-fn conta(apelido: &str) -> Request<CriarContaPedido> {
-    versionado(CriarContaPedido {
-        apelido: apelido.to_owned(),
-        plataforma: Plataforma::Dev.into(),
-    })
-}
-
-async fn criar(cliente: &mut Cliente, apelido: &str) -> String {
-    let resposta = cliente.criar_conta(conta(apelido)).await.unwrap();
-    resposta.into_inner().token
-}
-
-#[track_caller]
-fn conferir_recusa(status: &Status, codigo: Code, erro: &str) {
-    let curto = status.metadata().get("erro").unwrap().to_str().unwrap();
-    assert_eq!((status.code(), curto), (codigo, erro), "{status:?}");
-}
+use tonic::{Code, Request};
 
 async fn jogadores(banco: &PgPool) -> i64 {
     sqlx::query_scalar!(r#"SELECT count(*) AS "total!" FROM jogador"#)
