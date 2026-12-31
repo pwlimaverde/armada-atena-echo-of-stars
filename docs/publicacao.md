@@ -113,7 +113,7 @@ A entrada é a única parte exposta. O `firewall.sh` a impede de abrir conexão 
 
 ## HTTPS público (desligado)
 
-Abre a porta 8443 na internet. **Só o Paulo autoriza.** O certificado é de uma autoridade própria, criada na máquina, e o app só aceita essa. Não usa as portas 80 e 443, o DNS nem serviço de fora.
+Abre a porta 8443 na internet. **Só o Paulo autoriza.** O certificado é de uma autoridade própria, criada na máquina, e o app vai aceitar só essa (falta na D5). Não usa as portas 80 e 443, o DNS nem serviço de fora.
 
 1. Instale o [firewall do jogo](#firewall-do-jogo). Sem ele, a porta não abre.
 2. No `.env`, preencha `DOMINIO`, em minúsculas, e `ENDERECO_PUBLICO`, o IPv4 público da máquina. Isto ainda não abre nada. **O domínio não vai para o repositório, issue, PR nem registro do CI.**
@@ -123,7 +123,7 @@ Abre a porta 8443 na internet. **Só o Paulo autoriza.** O certificado é de uma
    ./certificado.sh ca
    ```
 
-   `ca/ca.pem` é o que o app embute. `ca/ca.key` **nunca sai da máquina:** quem a tiver pode se passar pelo servidor. Ela só vale para o nome do jogo. Trocar a autoridade deixa de fora todo app já instalado.
+   `ca/ca.pem` é o que o app embute, por secret do GitHub Actions. `ca/ca.key` **nunca sai da máquina:** quem a tiver pode se passar pelo servidor. Ela só vale para o nome do jogo. Trocar a autoridade deixa de fora todo app já instalado.
 4. No `.env`, troque para `HTTPS_PUBLICO=sim` e publique de novo o digest que está no ar. A conferência passa a incluir a porta pública.
 5. De outra rede, com o `ca.pem`:
 

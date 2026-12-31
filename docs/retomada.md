@@ -20,7 +20,7 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 D4, D7, R1 → G1 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
 
-O teste de diversão (F1, F2) foi adiado por essa ordem. Para testar a W1, o PC precisa da Steam instalada, com uma conta (PRO1).
+O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador manual, sem Steam.
 
 ## Como retomar
 

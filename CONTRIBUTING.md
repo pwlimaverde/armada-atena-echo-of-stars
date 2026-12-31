@@ -57,7 +57,7 @@ Na primeira vez, o `rust-toolchain.toml` faz o rustup baixar a versão fixada.
 **O que ainda pede uma máquina local:**
 
 - **Editor do Godot:** abre o projeto com a DLL baixada do CI: `gh run download <id> -n cliente-windows -D app/godot/bin` ([passo a passo](app/README.md)). Falta conferir em um PC.
-- **Ver a tela, a Steam e o celular:** instala-se o pacote feito no CI. A conferir na W1 e na P2. Até lá, o artefato `telas-da-luta` do `CI` mostra a luta desenhada por software.
+- **Ver a tela e o celular:** instala-se o pacote feito no CI. A conferir na W1 e na P2. Até lá, o artefato `telas-da-luta` do `CI` mostra a luta desenhada por software.
 
 ## O que o CI faz
 
