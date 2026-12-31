@@ -145,6 +145,15 @@ pub struct LimiteDeModulos {
     pub demais: u8,
 }
 
+impl LimiteDeModulos {
+    pub fn do_modulo(&self, modulo: Modulo) -> u8 {
+        match modulo {
+            Modulo::Hangar => self.hangar,
+            _ => self.demais,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NaveMae {

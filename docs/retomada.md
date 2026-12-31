@@ -10,7 +10,8 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 - **G1 (#17):** mesclada (PR #98). O Android fica para a A1.
 - **G2 (#18):** mesclada (PR #102). Os 8 tipos de evento têm desenho próprio, conferido pelo CI. Falta medir a RQ01 em um celular real (P2 e A1).
 - **G3 (#19):** mesclada (PR #105). Câmera que enquadra as naves vivas, nomes sem sobreposição, pausa, velocidade e pular. O critério, acompanhar uma luta de Ouro, é o Paulo quem confere.
-- Em andamento: **G13 (#100)**, na branch `feature/100-g13-servidor-real`: conta pela tela, token no aparelho, e endereço e autoridade embutidos ao compilar ([como](../app/README.md#servidor-e-conta)). A D5 precisa compilar com os dois secrets e conferir que entraram. Conta nova só treina depois da lição 1, que entra no app na G7.
+- **G13 (#100):** mesclada (PR #108): conta pela tela, token no aparelho, e endereço e autoridade embutidos ao compilar ([como](../app/README.md#servidor-e-conta)). Falta provar a troca do endereço no celular (D6). A D5 precisa compilar com os dois secrets e conferir que entraram. Conta nova só treina depois da lição 1, que entra no app na G7.
+- **G4 (#20):** PR #110, na branch `feature/20-g4-montagem`: tela Frota ([como](../app/README.md#montagem-da-frota)). `Eu` ganhou `limites` e `limites_dos_modulos`: **publique o servidor antes do app novo**, ou a tela não abre.
 
 ## Pedido do Paulo em vigor
 
@@ -29,6 +30,6 @@ O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador m
 
 ```sh
 git fetch origin
-git switch feature/100-g13-servidor-real
+git switch feature/20-g4-montagem
 gh pr checks
 ```

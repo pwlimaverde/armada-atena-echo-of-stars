@@ -5,6 +5,7 @@
 mod conta;
 mod destino;
 mod erro;
+mod frota;
 mod leitor;
 mod luta;
 mod pedido;
@@ -14,8 +15,12 @@ mod rede;
 pub use conta::{Cofre, Token};
 pub use destino::Destino;
 pub use erro::Erro;
+pub use frota::{
+    ErroDeMontagem, Formacao, FormacaoSalva, Jogador, LimitesDoRank, ModuloLiberado, NaveMontada,
+    Oficina, Recusa, Vaga,
+};
 pub use leitor::Leitor;
 pub use luta::{Acao, Celula, Disparo, Evento, Lado, Luta, LutaInvalida, Peca, Resultado, Rival};
 pub use pedido::{Escolha, ForcaDoTreino, LutaPendente, PedidoDeLuta};
 pub use placas::{Area, Corpo, Placa, arrumar};
-pub use rede::{Conexao, Jogador, Plataforma};
+pub use rede::{Conexao, Plataforma};

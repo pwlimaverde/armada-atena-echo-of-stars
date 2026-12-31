@@ -2,6 +2,7 @@ keys,pt_BR
 INICIO_TITULO,Armada Atena
 INICIO_SUBTITULO,Eco das Estrelas
 INICIO_LUTAR,Lutar
+INICIO_FROTA,Montar a frota
 INICIO_COMANDANTE,Comandante %s
 CONTA_APELIDO,Escolha seu nome de comandante
 CONTA_CRIAR,Criar conta
@@ -43,3 +44,61 @@ PECA_NC,Cruzador Névoa
 PECA_FA,Artilheiro Ferro
 PECA_SA,Artilheiro Solar
 PECA_NA,Artilheiro Névoa
+PECA_AL,Canhão laser
+PECA_AM,Lança-mísseis
+PECA_AB,Lança-bombas
+PECA_BE,Superdefletor
+PECA_BR,Reator
+PECA_BO,Oficina
+PECA_BG,Gerador
+PECA_HA,Hangar
+CURTO_T,Nave-mãe
+CURTO_FI,Interc. Ferro
+CURTO_SI,Interc. Solar
+CURTO_NI,Interc. Névoa
+CURTO_FC,Cruzador Ferro
+CURTO_SC,Cruzador Solar
+CURTO_NC,Cruzador Névoa
+CURTO_FA,Artilh. Ferro
+CURTO_SA,Artilh. Solar
+CURTO_NA,Artilh. Névoa
+RANK_0,Bronze
+RANK_1,Prata
+RANK_2,Ouro
+FROTA_CARREGANDO,Buscando a sua frota…
+FROTA_SEM_LIMITES,O servidor ainda não informa os limites da frota. Tente mais tarde.
+FROTA_VAGA,Frota %d
+FROTA_VAGA_ATIVA,Frota %d (na luta)
+FROTA_NAVES,Naves: %d de %d
+FROTA_ENCAIXES,Encaixes: %d de %d
+FROTA_SALVAR,Salvar
+FROTA_SALVA,Salva
+FROTA_USAR,Usar na luta
+FROTA_EM_USO,Em uso
+FROTA_SALVANDO,Salvando…
+FROTA_GUARDADA,Frota salva no servidor.
+FROTA_ATIVADA,Pronto: esta frota ataca e defende.
+FROTA_DICA,Escolha uma nave e toque em um quadrante. F é a frente do cubo e T é a parte de trás.
+FROTA_COLOCAR,%s: toque no quadrante onde ela vai entrar.
+FROTA_MOVER,"%s: toque no novo quadrante, ou em Tirar."
+FROTA_TIRAR,Tirar
+FROTA_FORA,Fora do cubo
+FROTA_SETOR_S,Setor Superior
+FROTA_SETOR_C,Setor Central
+FROTA_SETOR_I,Setor Inferior
+FROTA_COM_DEFLETOR,%s +Def.
+FROTA_DEFLETORES,Defletores nas naves (1 encaixe cada)
+FROTA_DEFLETOR_SIM,Com defletor
+FROTA_DEFLETOR_NAO,Sem defletor
+FROTA_MODULOS,Módulos da nave-mãe (1 encaixe cada)
+FROTA_QUANTOS,%d de %d
+FROTA_ACOPLAR,Acoplar %s
+FROTA_DESACOPLAR,Tirar %s
+MONTAGEM_NAVES_DEMAIS,"Seu nível permite {limite} naves, e esta seria a de número {usadas}. Tire uma antes."
+MONTAGEM_NAVES_FALTANDO,"Para lutar, a frota precisa de {limite} naves, e tem {usadas}."
+MONTAGEM_NAVE_REPETIDA,A frota só aceita uma nave de cada modelo.
+MONTAGEM_QUADRANTE_DA_NAVE_MAE,O quadrante C2T é da nave-mãe. Escolha outro.
+MONTAGEM_QUADRANTE_REPETIDO,Este quadrante já tem uma nave. Escolha outro.
+MONTAGEM_MODULOS_DEMAIS,"O limite deste módulo é {limite}, e a frota usaria {usadas}."
+MONTAGEM_ENCAIXES_DEMAIS,"Sua nave-mãe tem {limite} encaixes, e a frota usaria {usadas}. Tire um módulo ou defletor antes."
+MONTAGEM_PECA_NAO_LIBERADA,Você ainda não liberou esta peça.

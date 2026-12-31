@@ -15,6 +15,9 @@ use crate::pecas::{Peca, Tipo, ler_atributos};
 /// limites do jogo, bem menores.
 const MAIOR_LISTA: usize = 32;
 
+/// Formações que o jogador guarda em cada rank.
+const VAGAS: u8 = 3;
+
 /// Onde a formação fica: rank 0 (Bronze) a 2 (Ouro), e vaga de 1 a 3.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Vaga {
@@ -25,7 +28,7 @@ pub struct Vaga {
 impl Vaga {
     pub fn ler(rank: i32, vaga: i32) -> Result<Self, Erro> {
         match (u8::try_from(rank), u8::try_from(vaga)) {
-            (Ok(rank @ 0..=2), Ok(numero @ 1..=3)) => Ok(Self { rank, numero }),
+            (Ok(rank @ 0..=2), Ok(numero @ 1..=VAGAS)) => Ok(Self { rank, numero }),
             _ => Err(Erro::recusa(
                 Motivo::PedidoMalformado,
                 "vaga_invalida",
@@ -301,6 +304,31 @@ pub(crate) fn limites(k: &Constantes, nivel: u8) -> Result<&Nivel, ErroMontagem>
         .checked_sub(1)
         .and_then(|i| k.niveis.get(i))
         .ok_or(ErroMontagem::NivelDoJogadorInvalido)
+}
+
+/// O que cabe na formação de um rank.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LimitesDoRank {
+    pub rank: u8,
+    pub naves: u8,
+    pub encaixes: u8,
+    pub vagas: u8,
+}
+
+/// Os limites que [`salvar`] aplica em cada rank a que o jogador deste nível chegou.
+pub fn limites_por_rank(k: &Constantes, nivel: i16) -> Result<Vec<LimitesDoRank>, ErroMontagem> {
+    let nivel = u8::try_from(nivel).map_err(|_| ErroMontagem::NivelDoJogadorInvalido)?;
+    (0..=limites(k, nivel)?.rank)
+        .map(|rank| {
+            let limites = limites(k, no_rank(nivel, rank))?;
+            Ok(LimitesDoRank {
+                rank,
+                naves: limites.naves,
+                encaixes: limites.encaixes,
+                vagas: VAGAS,
+            })
+        })
+        .collect()
 }
 
 /// As peças liberadas, como o motor recebe.

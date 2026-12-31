@@ -67,6 +67,15 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 - **Nome e vida:** têm o mesmo tamanho a qualquer distância. `cliente_nucleo::arrumar` afasta os que se cobririam, e um fio liga à nave o que ficou longe dela.
 - **Controles:** pausar, velocidade (1x, 2x e 0,5x) e pular. As animações seguem a velocidade e param na pausa. Ao pular, os tiros que faltavam não são desenhados.
 
+## Montagem da frota
+
+- **Quem decide:** `cliente_nucleo::Oficina` guarda o que está montado e recusa o que não cabe, com o mesmo código do servidor. A tela `frota` só desenha. Vale o que o servidor aceitar ao salvar.
+- **Limites:** naves, encaixes, vagas e máximo de cada módulo vêm em `VerEu`. Servidor sem esses campos, como o mínimo: a tela avisa e não abre a montagem.
+- **Toques:** escolher a nave e tocar no quadrante coloca ou move. Tocar em uma nave do cubo a escolhe, e "Tirar" a remove com o defletor dela.
+- **Mudança por salvar** fica na memória, por vaga, até fechar o jogo. "Usar na luta" salva antes de ativar.
+- **Sem rede:** com a frota já carregada, dá para montar. Salvar mostra o aviso e deixa tentar de novo.
+- **Frase de recusa:** `MONTAGEM_<código>` em `pt_BR.csv`. Código novo sem frase reprova o teste do núcleo.
+
 ## Criar uma tela
 
 1. Cena e script em `godot/telas`, com o script herdando de `Tela`.
@@ -88,5 +97,7 @@ node app/godot/testes/conferir_vidas.js luta.txt server/crates/servidor_minimo/t
 ```
 
 Contra o servidor de verdade, o CI cria a conta pela tela, abre o jogo de novo, treina, derruba o HTTPS e tenta outra vez com a mesma `chave`. As opções estão no começo de `conferir_luta.gd`.
+
+`testes/conferir_frota.tscn` monta a frota apertando os botões, contra o servidor de verdade. No fim, o CI compara as formações que ficaram no servidor.
 
 O CI faz isso em todo PR e guarda as telas da luta no artefato `telas-da-luta`. No Windows, o workflow `Biblioteca do cliente no Windows` abre o jogo em uma janela e guarda `telas-da-luta-windows`. Script ou recurso novo gera `.uid` ou `.import`: versione junto. Se faltar algum, o CI falha e os entrega no artefato `arquivos-da-importacao`.

@@ -2,6 +2,7 @@
 
 mod cliente;
 mod leitor;
+mod oficina;
 mod placas;
 
 use godot::prelude::*;

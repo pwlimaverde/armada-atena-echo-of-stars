@@ -335,10 +335,7 @@ fn conferir_naves(limites: &Nivel, naves: &[NaveMontada]) -> Result<(), ErroMont
 /// Regras 4 e 5.
 fn conferir_modulos(k: &Constantes, limites: &Nivel, f: &Formacao) -> Result<(), ErroMontagem> {
     for modulo in k.modulos {
-        let limite = usize::from(match modulo {
-            Modulo::Hangar => k.batalha.limite_de_modulos.hangar,
-            _ => k.batalha.limite_de_modulos.demais,
-        });
+        let limite = usize::from(k.batalha.limite_de_modulos.do_modulo(modulo));
         let usados = f.modulos.iter().filter(|&&x| x == modulo).count();
         if usados > limite {
             return Err(ErroMontagem::ModulosDemais {

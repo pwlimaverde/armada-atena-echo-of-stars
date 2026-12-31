@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use crate::conta::Token;
 use crate::erro::Erro;
+use crate::frota::{Formacao, Jogador, Vaga};
 use crate::luta::Luta;
 use crate::pedido::{Escolha, PedidoDeLuta};
 
@@ -29,12 +30,6 @@ pub enum Plataforma {
     Steam,
     /// Fora das lojas.
     Dev,
-}
-
-/// O dono da conta, como o servidor o mostra a ele mesmo.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Jogador {
-    pub apelido: String,
 }
 
 /// O canal do app com o servidor: um só, reaproveitado, que reconecta sozinho.
@@ -125,9 +120,45 @@ impl Conexao {
                 async move { cliente.ver_eu(pedido).await }
             })
             .await?;
-        Ok(Jogador {
-            apelido: eu.apelido,
-        })
+        Ok(eu.into())
+    }
+
+    /// Grava por cima do que está na vaga. Repetir não muda nada.
+    pub async fn salvar_formacao(&self, vaga: Vaga, formacao: &Formacao) -> Result<Jogador, Erro> {
+        let naves = formacao.naves.iter().map(|nave| v1::NaveMontada {
+            peca: nave.peca.clone(),
+            quadrante: nave.quadrante.clone(),
+            defletor: nave.defletor,
+        });
+        let corpo = v1::SalvarFormacaoPedido {
+            rank: vaga.rank,
+            vaga: vaga.numero,
+            naves: naves.collect(),
+            modulos: formacao.modulos.clone(),
+        };
+        let eu = self
+            .repetir(|| {
+                let mut cliente = self.cliente.clone();
+                let pedido = self.montar(corpo.clone());
+                async move { cliente.salvar_formacao(pedido).await }
+            })
+            .await?;
+        Ok(eu.into())
+    }
+
+    /// Escolhe, entre as salvas, a que ataca e defende no rank. Repetir não muda nada.
+    pub async fn ativar_formacao(&self, vaga: Vaga) -> Result<Jogador, Erro> {
+        let eu = self
+            .repetir(|| {
+                let mut cliente = self.cliente.clone();
+                let pedido = self.montar(v1::AtivarFormacaoPedido {
+                    rank: vaga.rank,
+                    vaga: vaga.numero,
+                });
+                async move { cliente.ativar_formacao(pedido).await }
+            })
+            .await?;
+        Ok(eu.into())
     }
 
     /// Repete sozinho quando a rede falha: a `chave` impede pagar duas vezes.
@@ -200,7 +231,7 @@ impl Conexao {
         }
     }
 
-    /// Só para leitura ou pedido com `chave`.
+    /// Só para leitura, pedido com `chave` ou pedido que, repetido, dá no mesmo.
     async fn repetir<T, R>(&self, chamar: impl Fn() -> R) -> Result<T, Erro>
     where
         R: Future<Output = Result<Response<T>, Status>>,

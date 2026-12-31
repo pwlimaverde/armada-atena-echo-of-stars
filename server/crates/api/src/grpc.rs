@@ -177,7 +177,23 @@ impl ServicoJogo {
 
     async fn eu(&self, jogador: Uuid) -> Result<Response<v1::Eu>, Status> {
         let eu = eu::ver(&self.banco, &self.regras, jogador, SystemTime::now()).await?;
-        Ok(Response::new(eu.into()))
+        let k = self.motor.constantes();
+        let limites = formacoes::limites_por_rank(k, eu.nivel).map_err(Erro::from)?;
+        let limites = limites.into_iter().map(|limite| v1::LimitesDoRank {
+            rank: limite.rank.into(),
+            naves: limite.naves.into(),
+            encaixes: limite.encaixes.into(),
+            vagas: limite.vagas.into(),
+        });
+        let dos_modulos = k.modulos.iter().map(|&modulo| v1::LimiteDoModulo {
+            peca: time::codigo(Codigo::Modulo(modulo)).to_owned(),
+            maximo: k.batalha.limite_de_modulos.do_modulo(modulo).into(),
+        });
+        Ok(Response::new(v1::Eu {
+            limites: limites.collect(),
+            limites_dos_modulos: dos_modulos.collect(),
+            ..eu.into()
+        }))
     }
 
     fn recursos(&self) -> Recursos<'_> {
@@ -705,6 +721,9 @@ impl From<Eu> for v1::Eu {
             lutas_restantes: eu.lutas_restantes,
             tema: eu.tema,
             temas: eu.temas,
+            // Quem conhece os limites é [`ServicoJogo::eu`].
+            limites: Vec::new(),
+            limites_dos_modulos: Vec::new(),
         }
     }
 }

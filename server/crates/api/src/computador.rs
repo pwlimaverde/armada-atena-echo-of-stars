@@ -132,10 +132,7 @@ fn sortear_encaixes(
             }
         } else {
             let modulo = sorteio.escolher(&k.modulos);
-            let limite = match modulo {
-                Modulo::Hangar => k.batalha.limite_de_modulos.hangar,
-                _ => k.batalha.limite_de_modulos.demais,
-            };
+            let limite = k.batalha.limite_de_modulos.do_modulo(modulo);
             if modulos.iter().filter(|&&x| x == modulo).count() < usize::from(limite) {
                 modulos.push(modulo);
                 livres -= 1;
