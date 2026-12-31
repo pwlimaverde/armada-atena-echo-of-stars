@@ -436,6 +436,17 @@ jobs:
             WHERE j.apelido = 'Bia Cometa' AND valor < 0 ORDER BY m.id" | tee "$RUNNER_TEMP/gastos.txt"
           printf 'liberar|bo:1|-30\nliberar|fi:1|-30\nsubir|fi:2|-100\nsubir|br:2|-100\n' | diff - "$RUNNER_TEMP/gastos.txt"
 
+          echo "== treinar nas três forças e no campo de provas: só os treinos ficam no banco, e nada paga"
+          rastro() {
+            psql "$jogo" -At -c "SELECT count(*), count(*) FILTER (WHERE tipo = 'treino'), (SELECT count(*) FROM movimento_moedas),
+              (SELECT sum(xp) FROM jogador) FROM batalha"
+          }
+          IFS='|' read -r lutas treinos moedas xp <<< "$(rastro)"
+          timeout 300 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_treino.tscn > "$RUNNER_TEMP/treino_e_provas.txt" 2>&1 || true
+          conferir treino_e_provas
+          rastro | tee "$RUNNER_TEMP/rastro.txt"
+          grep -qx "$((lutas + 3))|$((treinos + 3))|$moedas|$xp" "$RUNNER_TEMP/rastro.txt"
+
           echo "== desafiar pela tela até o fim das lutas do dia: 10 rivais diferentes e do mesmo nível, e a 11ª vira treino"
           # O servidor aceita 60 pedidos por minuto por conta, e as etapas anteriores já gastaram parte.
           sleep 60
@@ -535,10 +546,17 @@ jobs:
             if grep "SCRIPT ERROR" "$RUNNER_TEMP/evolucao_na_tela.txt"; then exit 1; fi
             grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/evolucao_na_tela.txt"
             timeout 400 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
+              --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_treino.tscn -- \
+              "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/treino_na_tela.txt"
+            if grep "SCRIPT ERROR" "$RUNNER_TEMP/treino_na_tela.txt"; then exit 1; fi
+            grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/treino_na_tela.txt"
+            timeout 400 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
               --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_desafio.tscn -- --lutas=1 \
               "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/desafio_na_tela.txt"
             if grep "SCRIPT ERROR" "$RUNNER_TEMP/desafio_na_tela.txt"; then exit 1; fi
             grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/desafio_na_tela.txt"
+            # O servidor aceita 60 pedidos por minuto por conta.
+            sleep 60
             academia_na_tela "$tela"
             codigo_na_tela "$tela" --gerar
             codigo_na_tela "$tela" "--entrar=$(sed -n 's/^CODIGO //p' "$RUNNER_TEMP/codigo_na_tela.txt")" "--comandante=Tela ${tela%%:*}"

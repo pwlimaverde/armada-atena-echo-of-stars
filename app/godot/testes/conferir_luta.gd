@@ -231,6 +231,10 @@ func _entrar_na_luta() -> bool:
 		get_viewport().gui_release_focus()
 	_entrou = true
 	_apertar(&"ui_accept")
+	if not await _esperar(func() -> bool: return _principal.tela() is TelaDeTreino, "a tela de treino"):
+		return false
+	# O foco já está em uma força.
+	_apertar(&"ui_accept")
 	if not await _esperar(func() -> bool: return _principal.tela() is TelaDaBatalha, "a tela da batalha"):
 		return false
 	_tela = _principal.tela()
@@ -249,6 +253,9 @@ func _sair_da_luta() -> bool:
 	if esperando:
 		# No quadro da troca, a tela antiga ainda existe: a resposta não pode levar o foco da nova.
 		Servidor.luta_falhou.emit("", "sem_conexao", "")
+	if not await _esperar(func() -> bool: return _principal.tela() is TelaDeTreino, "a volta ao treino"):
+		return false
+	_apertar(&"ui_cancel")
 	return await _esperar(func() -> bool: return _principal.tela() is TelaDeInicio, "a volta à primeira tela")
 
 

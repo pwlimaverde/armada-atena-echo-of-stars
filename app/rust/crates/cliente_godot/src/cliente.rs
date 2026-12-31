@@ -68,6 +68,9 @@ pub struct ClienteDoJogo {
     /// O que `lutar` pede.
     #[init(val = Escolha::Treino(ForcaDoTreino::Parecido))]
     escolha: Escolha,
+    /// A última que o jogador escolheu: treinar de novo a repete.
+    #[init(val = ForcaDoTreino::Parecido)]
+    forca: ForcaDoTreino,
     /// Com prêmio, hoje. Falta até o servidor dizer.
     lutas_restantes: Option<i32>,
     /// Conta que ainda não venceu a lição 1.
@@ -482,14 +485,42 @@ impl ClienteDoJogo {
         }
     }
 
-    /// As próximas lutas são da Arena, com prêmio, ou de treino, contra um rival parecido.
+    /// As próximas lutas são da Arena, com prêmio, ou de treino, com a última força escolhida.
     #[func]
     fn escolher_arena(&mut self, arena: bool) {
         self.escolha = if arena {
             Escolha::Arena
         } else {
-            Escolha::Treino(ForcaDoTreino::Parecido)
+            Escolha::Treino(self.forca)
         };
+    }
+
+    /// As próximas lutas são de treino. `forca` é `facil`, `parecido` ou `dificil`.
+    #[func]
+    fn escolher_treino(&mut self, forca: GString) {
+        self.forca = match forca.to_string().as_str() {
+            "facil" => ForcaDoTreino::Facil,
+            "parecido" => ForcaDoTreino::Parecido,
+            "dificil" => ForcaDoTreino::Dificil,
+            outra => {
+                godot_error!("o treino não tem a força {outra}");
+                return;
+            }
+        };
+        self.escolha = Escolha::Treino(self.forca);
+    }
+
+    /// As próximas lutas são do campo de provas, entre duas vagas do mesmo rank. A do
+    /// jogador vem primeiro.
+    #[func]
+    fn escolher_provas(&mut self, rank: i32, vaga: i32, rival: i32) {
+        self.escolha = Escolha::Provas { rank, vaga, rival };
+    }
+
+    /// No campo de provas, a próxima luta é a mesma, com os lados trocados.
+    #[func]
+    fn trocar_lados(&mut self) {
+        self.escolha = self.escolha.com_lados_trocados();
     }
 
     /// As próximas lutas são da lição, com esta resposta. Os números são os do contrato.
@@ -521,7 +552,7 @@ impl ClienteDoJogo {
         self.luta_vista.clone()
     }
 
-    /// Pede uma luta, da Arena ou de treino ou de uma lição, como foi escolhida. Depois de falha de
+    /// Pede uma luta, como foi escolhida: Arena, treino, lição ou campo de provas. Depois de falha de
     /// rede, chamar de novo busca a mesma luta. Devolve a `chave` do pedido.
     #[func]
     fn lutar(&mut self) -> GString {

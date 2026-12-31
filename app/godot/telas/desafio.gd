@@ -15,8 +15,8 @@ func _ready() -> void:
 	_servidor.jogador_recebido.connect(_ao_receber_jogador.unbind(1))
 	_servidor.jogador_falhou.connect(_ao_falhar_jogador)
 	_tentar.pressed.connect(_buscar)
-	_desafiar.pressed.connect(_lutar.bind(true))
-	_treinar.pressed.connect(_lutar.bind(false))
+	_desafiar.pressed.connect(_lutar)
+	_treinar.pressed.connect(pediu_tela.emit.bind(Nome.TREINO))
 	_voltar.pressed.connect(pediu_voltar.emit)
 	_buscar()
 
@@ -34,8 +34,8 @@ func _buscar() -> void:
 	_servidor.ver_jogador()
 
 
-func _lutar(na_arena: bool) -> void:
-	_servidor.escolher_arena(na_arena)
+func _lutar() -> void:
+	_servidor.escolher_arena(true)
 	pediu_tela.emit(Nome.BATALHA)
 
 

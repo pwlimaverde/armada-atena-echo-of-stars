@@ -173,6 +173,7 @@ ARENA_TREINAR,Treinar sem prêmio
 RIVAL_NIVEL,Nível {nivel} - nível médio das peças: {medio}
 RIVAL_PARECIDO,"Mesmo nível, peças parecidas, força próxima"
 RIVAL_COMPUTADOR,Time do computador
+RIVAL_PROVAS,"Campo de provas, sem prêmio"
 RIVAL_NAVE,"{nave} em {quadrante}, nível {nivel}: {atributos}"
 RIVAL_NAVE_COM_DEFLETOR,"{nave} em {quadrante}, nível {nivel}, com defletor: {atributos}"
 RIVAL_MODULOS,Módulos: {modulos}
@@ -190,6 +191,7 @@ FRASE_VIRADA_SUA,"Você virou no fim, com a nave-mãe exposta sofrendo o dobro d
 FRASE_VIRADA_DO_RIVAL,"O rival virou no fim, com a nave-mãe exposta sofrendo o dobro do dano."
 FRASE_QUEDA_SUA,"Aos {segundos} s, seu {nave} caiu a {distancia} da nave-mãe{defletor}{hangar}{arma}."
 FRASE_QUEDA_DO_RIVAL,"Aos {segundos} s, o {nave} de {rival} caiu a {distancia} da nave-mãe{defletor}{hangar}{arma}."
+FRASE_QUEDA_NAS_PROVAS,"Aos {segundos} s, o {nave} da {rival} caiu a {distancia} da nave-mãe{defletor}{hangar}{arma}."
 FRASE_DISTANCIA_1,1 quadrante
 FRASE_DISTANCIA,{quadrantes} quadrantes
 FRASE_DEFLETOR_SEM,", sem defletor"
@@ -258,3 +260,25 @@ CODIGO_ENTRANDO,Entrando na conta…
 CODIGO_ALERTA,"A conta que está neste aparelho vai ser trocada pela do código. Se ela não estiver em outro aparelho, você a perde para sempre. Para não perdê-la, mantenha a conta e leve-a antes a outro aparelho."
 CODIGO_MANTER,Manter a conta
 CODIGO_TROCAR,Trocar de conta
+TREINO_TITULO,Treino
+TREINO_SOBRE,"Contra um time do computador, sem limite e sem prêmio. A formação dele é secreta até a luta começar."
+TREINO_FACIL,Fácil: rival mais fraco
+TREINO_PARECIDO,Parecido: rival da sua força
+TREINO_DIFICIL,Difícil: rival mais forte
+TREINO_PROVAS,Campo de provas: frota contra frota
+PROVAS_TITULO,Campo de provas
+PROVAS_SOBRE,"Duas frotas suas, uma contra a outra, sem prêmio e sem gastar luta do dia. Valem as frotas salvas."
+PROVAS_SUA,A sua frota
+PROVAS_RIVAL,A frota rival
+PROVAS_PRONTA,pronta
+PROVAS_VAZIA,vazia
+PROVAS_INCOMPLETA,faltam naves
+PROVAS_MUDOU,"%s, com mudança por salvar"
+PROVAS_PAR,Frota %d contra Frota %d
+PROVAS_FALTA,"A Frota %d ainda não pode lutar. Coloque as naves que faltam e salve."
+PROVAS_LUTAR,Lutar
+PROVAS_AJUSTAR,Ajustar a Frota %d
+PROVAS_COPIAR,Copiar a que está na luta para a Frota %d
+PROVAS_TROCADA,"Com os lados trocados, vence a {frota}."
+PROVAS_TROCADA_EMPATE,"Com os lados trocados, dá empate."
+PROVAS_TROCAR,Ver com os lados trocados

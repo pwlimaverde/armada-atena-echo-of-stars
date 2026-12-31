@@ -1,7 +1,7 @@
 //! O cliente contra o servidor de verdade, com banco. No CI, o job `jogo no Godot` o sobe.
 
 use cliente_nucleo::{
-    Conexao, Erro, ErroDeMontagem, Escolha, Evolucao, ForcaDoTreino, Leitor, MotivoDoRival,
+    Conexao, Erro, ErroDeMontagem, Escolha, Evolucao, ForcaDoTreino, Leitor, Luta, MotivoDoRival,
     Mudanca, Oficina, PedidoDeLuta, Plataforma, Recusa, Resultado, Vaga,
 };
 use uuid::Uuid;
@@ -53,9 +53,36 @@ async fn formacao_montada_no_app_e_salva_e_ativada() {
 
     oficina.atualizar(conexao.ativar_formacao(vaga).await.unwrap());
     assert_eq!(oficina.ativa(), Some(2));
-    let de_novo = Oficina::nova(conexao.ver_jogador().await.unwrap()).unwrap();
+    let antes = conexao.ver_jogador().await.unwrap();
+    let de_novo = Oficina::nova(antes.clone()).unwrap();
     assert_eq!(de_novo.vaga(), vaga);
     assert_eq!(*de_novo.formacao(), montada);
+
+    // RF20, na mesma conta: as duas formações lutam, sem prêmio e sem gastar luta do dia.
+    let provas = Escolha::Provas {
+        rank: 0,
+        vaga: 1,
+        rival: 2,
+    };
+    let luta = conexao.lutar(pedido(provas)).await.unwrap();
+    let trocada = pedido(provas.com_lados_trocados());
+    let trocada = conexao.lutar(trocada).await.unwrap();
+    let do_outro_lado = |luta: &Luta| luta.provas.unwrap().trocada;
+    assert_eq!(do_outro_lado(&luta), trocada.resultado);
+    assert_eq!(do_outro_lado(&trocada), luta.resultado);
+    let naves = luta.frota_do_rival.iter().map(|nave| nave.peca.as_str());
+    assert_eq!(naves.collect::<Vec<_>>(), ["si", "fc"]);
+    let chave = |chave: &str| chave.to_owned();
+    assert_eq!(luta.texto_do_premio(&chave), "RESULTADO_SEM_PREMIO");
+    assert!(!luta.da_arena && !luta.frase(&chave).is_empty());
+    let vaga_vazia = pedido(Escolha::Provas {
+        rank: 0,
+        vaga: 1,
+        rival: 3,
+    });
+    let recusada = conexao.lutar(vaga_vazia).await;
+    assert_eq!(codigo_do_servidor(recusada), "vaga_vazia");
+    assert_eq!(conexao.ver_jogador().await.unwrap(), antes);
 }
 
 /// RF03: a formação que a tela recusa vai ao servidor do jeito que ficaria, e ele a
@@ -185,6 +212,21 @@ async fn conta_nova_vence_a_licao_1_e_treina() {
     let treino = pedido(Escolha::Treino(ForcaDoTreino::Parecido));
     let luta = conexao.lutar(treino).await.unwrap();
     let repetida = conexao.lutar(treino).await.unwrap();
+
+    // RF31: as três forças, sem prêmio e sem gastar luta do dia, que a Arena conta abaixo.
+    let facil = pedido(Escolha::Treino(ForcaDoTreino::Facil));
+    let facil = conexao.lutar(facil).await.unwrap();
+    let dificil = pedido(Escolha::Treino(ForcaDoTreino::Dificil));
+    let dificil = conexao.lutar(dificil).await.unwrap();
+    // Com todas as peças no nível 1, o Fácil não tem para onde descer.
+    assert!(facil.rival.nivel_medio <= luta.rival.nivel_medio);
+    assert!(luta.rival.nivel_medio < dificil.rival.nivel_medio);
+    for treino in [&facil, &luta, &dificil] {
+        assert_eq!(treino.rival.motivo, Some(MotivoDoRival::Computador));
+        assert_eq!(treino.resumo.lutas_restantes, Some(10));
+        let premio = treino.texto_do_premio(&|chave| chave.to_owned());
+        assert_eq!(premio, "RESULTADO_SEM_PREMIO");
+    }
 
     // Na Arena, a luta chega com o motivo do rival, o prêmio e o resumo.
     let da_arena = conexao.lutar(pedido(Escolha::Arena)).await.unwrap();

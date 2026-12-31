@@ -18,7 +18,7 @@ const LINHAS_POR_MINUTO: u32 = 300;
 const MINUTO: Duration = Duration::from_secs(60);
 
 /// Os métodos do contrato, que um teste confere, e a verificação de saúde.
-const CAMINHOS: [&str; 15] = [
+const CAMINHOS: [&str; 16] = [
     "/armada.v1.Jogo/CriarConta",
     "/armada.v1.Jogo/VerEu",
     "/armada.v1.Jogo/AlterarEu",
@@ -33,6 +33,7 @@ const CAMINHOS: [&str; 15] = [
     "/armada.v1.Jogo/LutarMissao",
     "/armada.v1.Jogo/CriarCodigo",
     "/armada.v1.Jogo/EntrarComCodigo",
+    "/armada.v1.Jogo/LutarProvas",
     "/saude",
 ];
 

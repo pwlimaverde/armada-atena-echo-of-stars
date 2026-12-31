@@ -13,6 +13,26 @@ pub enum Escolha {
         licao: i32,
         opcao: i32,
     },
+    /// Duas formações do jogador, do mesmo rank: a que ele comanda e a do outro lado.
+    Provas {
+        rank: i32,
+        vaga: i32,
+        rival: i32,
+    },
+}
+
+impl Escolha {
+    /// No campo de provas, a mesma luta com os lados trocados. As outras não mudam.
+    pub fn com_lados_trocados(self) -> Self {
+        match self {
+            Self::Provas { rank, vaga, rival } => Self::Provas {
+                rank,
+                vaga: rival,
+                rival: vaga,
+            },
+            outra => outra,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

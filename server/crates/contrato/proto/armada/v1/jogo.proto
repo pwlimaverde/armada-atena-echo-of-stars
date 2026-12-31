@@ -41,6 +41,9 @@ service Jogo {
   rpc CriarCodigo(CriarCodigoPedido) returns (CriarCodigoResposta);
   // Troca o código por um token deste aparelho. O outro segue conectado.
   rpc EntrarComCodigo(EntrarComCodigoPedido) returns (EntrarComCodigoResposta);
+  // Campo de provas: duas formações do jogador, com as peças de agora. Não fica
+  // gravada, não paga e não conta no dia. Repetir é outra luta.
+  rpc LutarProvas(LutarProvasPedido) returns (Provas);
 }
 
 enum Plataforma {
@@ -207,9 +210,10 @@ enum TipoDeLuta {
   TIPO_DE_LUTA_PREMIO = 1;
   // Contra o computador, sem limite e sem prêmio.
   TIPO_DE_LUTA_TREINO = 2;
-  // Só na resposta: lição e missão têm métodos próprios.
+  // Só na resposta: lição, missão e campo de provas têm métodos próprios.
   TIPO_DE_LUTA_LICAO = 3;
   TIPO_DE_LUTA_MISSAO = 4;
+  TIPO_DE_LUTA_PROVAS = 5;
 }
 
 enum ForcaDoTreino {
@@ -327,6 +331,7 @@ enum ClasseDaNave {
 }
 
 message Rival {
+  // Vazio no campo de provas: o rival é outra formação do jogador.
   string apelido = 1;
   int32 nivel = 2;
   double nivel_medio = 3;
@@ -503,4 +508,20 @@ message LutarMissaoPedido {
   string chave = 1;
   // De 1 a 18.
   int32 missao = 2;
+}
+
+message LutarProvasPedido {
+  // Das duas formações, como em Formacao.
+  int32 rank = 1;
+  // A do jogador e a do outro lado. Não podem ser iguais, e as duas formações
+  // precisam estar completas.
+  int32 vaga_a = 2;
+  int32 vaga_b = 3;
+}
+
+message Provas {
+  Luta luta = 1;
+  // As mesmas formações com os lados trocados. Aqui, o lado A é a vaga_b, e vitória
+  // é vitória dela.
+  Luta trocada = 2;
 }

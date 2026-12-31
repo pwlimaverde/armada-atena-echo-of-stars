@@ -24,9 +24,10 @@ use crate::erro::{Erro, Motivo};
 use crate::eu::{Eu, NaveSalva, Troca};
 use crate::formacoes::{self, Montagem, Vaga};
 use crate::limites::{Anonimos, ContasPorDia, PorMinuto, TentativasDeCodigo, UmaLutaPorSegundo};
-use crate::luta::{Luta, Recursos, TipoGravado};
-use crate::motor_ativo::MotorAtivo;
+use crate::luta::{Luta, Placar, Recursos, TipoGravado};
+use crate::motor_ativo::{Calculo, MotorAtivo};
 use crate::pecas::{self, Peca};
+use crate::provas::{self, Provas};
 use crate::regras::{Premio, Regras};
 use crate::resumo::{CriterioDoTempo, Defletor, Momento};
 use crate::servidor::Opcoes;
@@ -218,12 +219,12 @@ impl ServicoJogo {
 
     /// Aplica o limite de uma luta por segundo, somados todos os modos. Recusa não
     /// é luta, e por isso não ocupa o segundo.
-    async fn uma_por_segundo(
+    async fn uma_por_segundo<T, R: From<T>>(
         &self,
         jogador: Uuid,
         chave: Uuid,
-        luta: impl Future<Output = Result<Luta, Erro>> + Send,
-    ) -> Result<Response<v1::Luta>, Status> {
+        luta: impl Future<Output = Result<T, Erro>> + Send,
+    ) -> Result<Response<R>, Status> {
         let vez = self
             .uma_luta_por_segundo
             .ocupar(jogador, chave, Instant::now())
@@ -497,6 +498,20 @@ impl Jogo for ServicoJogo {
         let luta = campanha::lutar_missao(self.recursos(), jogador, &pedido, SystemTime::now());
         self.uma_por_segundo(jogador, pedido.chave, luta).await
     }
+
+    async fn lutar_provas(
+        &self,
+        pedido: Request<v1::LutarProvasPedido>,
+    ) -> Result<Response<v1::Provas>, Status> {
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
+        let mensagem = pedido.into_inner();
+        let pedido = provas::Pedido::ler(mensagem.rank, mensagem.vaga_a, mensagem.vaga_b)?;
+        let provas = provas::lutar(self.recursos(), jogador, pedido, SystemTime::now());
+        // Nada fica gravado para repetir: cada pedido é outra luta.
+        self.uma_por_segundo(jogador, Uuid::new_v4(), provas).await
+    }
 }
 
 fn plataforma(recebida: v1::Plataforma) -> Result<Plataforma, Erro> {
@@ -534,8 +549,14 @@ fn ler_luta(mensagem: &v1::LutarPedido) -> Result<Pedido, Erro> {
         (v1::TipoDeLuta::Treino, v1::ForcaDoTreino::NaoInformada) => {
             return Err(malformado("forca_invalida", "Escolha a força do treino."));
         }
-        // Lição e missão têm métodos próprios.
-        (v1::TipoDeLuta::NaoInformado | v1::TipoDeLuta::Licao | v1::TipoDeLuta::Missao, _) => {
+        // Lição, missão e campo de provas têm métodos próprios.
+        (
+            v1::TipoDeLuta::NaoInformado
+            | v1::TipoDeLuta::Licao
+            | v1::TipoDeLuta::Missao
+            | v1::TipoDeLuta::Provas,
+            _,
+        ) => {
             return Err(malformado("tipo_invalido", "Escolha o tipo da luta."));
         }
     };
@@ -550,23 +571,13 @@ impl From<Luta> for v1::Luta {
             TipoGravado::Licao => (v1::TipoDeLuta::Licao, v1::MotivoDoRival::NaoInformado),
             TipoGravado::Missao => (v1::TipoDeLuta::Missao, v1::MotivoDoRival::NaoInformado),
         };
-        let resultado = match luta.resultado.vencedor {
-            Vencedor::A => v1::ResultadoDaLuta::Vitoria,
-            Vencedor::B => v1::ResultadoDaLuta::Derrota,
-            Vencedor::Empate => v1::ResultadoDaLuta::Empate,
-        };
-        let como = match luta.resultado.fim {
-            Fim::NaveMaeDestruida => v1::FimDaLuta::NaveMaeDestruida,
-            Fim::Tempo => v1::FimDaLuta::Tempo,
-        };
-        let criterio = match luta.resumo.criterio_do_tempo {
-            None => v1::CriterioDoTempo::NaoInformado,
-            Some(CriterioDoTempo::NaveMae) => v1::CriterioDoTempo::NaveMae,
-            Some(CriterioDoTempo::Naves) => v1::CriterioDoTempo::Naves,
+        let calculo = Calculo {
+            resultado: luta.resultado,
+            vidas: luta.vidas,
+            resumo: luta.resumo,
         };
         Self {
             id: luta.id.to_string(),
-            motor: luta.motor,
             tipo: tipo.into(),
             rival: Some(v1::Rival {
                 apelido: luta.rival.apelido,
@@ -576,26 +587,88 @@ impl From<Luta> for v1::Luta {
                 motivo: motivo.into(),
                 tema: luta.rival.tema,
             }),
-            time_a: pecas_da_luta(&luta.time_a),
-            time_b: pecas_da_luta(&luta.time_b),
-            resultado: resultado.into(),
-            como: como.into(),
-            passos: luta.resultado.passos,
-            eventos: Some(eventos(&luta.resultado.eventos)),
             ganhou: Some(ganho(luta.ganhou)),
             estrelas: luta.estrelas.into(),
-            vidas: luta.vidas,
-            numeros_a: Some(numeros(&luta.resultado, 0)),
-            numeros_b: Some(numeros(&luta.resultado, 1)),
-            momento: Some(momento(luta.resumo.momento)),
-            criterio_do_tempo: criterio.into(),
-            eu: Some(v1::Placar {
-                nivel: luta.eu.nivel.into(),
-                xp: luta.eu.xp,
-                moedas: luta.eu.moedas,
-                lutas_restantes: luta.eu.lutas_restantes,
-            }),
+            eu: Some(luta.eu.into()),
+            ..calculada(luta.motor, &luta.time_a, &luta.time_b, calculo)
         }
+    }
+}
+
+impl From<Provas> for v1::Provas {
+    fn from(provas: Provas) -> Self {
+        let [a, b] = &provas.times;
+        let vista = |time_a: &[motor::Peca], time_b: &[motor::Peca], calculo| v1::Luta {
+            id: Uuid::new_v4().to_string(),
+            tipo: v1::TipoDeLuta::Provas.into(),
+            rival: Some(v1::Rival {
+                nivel: provas.nivel.into(),
+                nivel_medio: time::nivel_medio(time_b),
+                tema: provas.tema.clone(),
+                ..Default::default()
+            }),
+            ganhou: Some(v1::Ganho::default()),
+            eu: Some(provas.eu.clone().into()),
+            ..calculada(provas.motor, time_a, time_b, calculo)
+        };
+        Self {
+            luta: Some(vista(a, b, provas.luta)),
+            trocada: Some(vista(b, a, provas.trocada)),
+        }
+    }
+}
+
+impl From<Placar> for v1::Placar {
+    fn from(eu: Placar) -> Self {
+        Self {
+            nivel: eu.nivel.into(),
+            xp: eu.xp,
+            moedas: eu.moedas,
+            lutas_restantes: eu.lutas_restantes,
+        }
+    }
+}
+
+/// O que sai do motor. O resto da mensagem depende do modo.
+fn calculada(
+    motor: i32,
+    time_a: &[motor::Peca],
+    time_b: &[motor::Peca],
+    calculo: Calculo,
+) -> v1::Luta {
+    let Calculo {
+        resultado,
+        vidas,
+        resumo,
+    } = calculo;
+    let vencedor = match resultado.vencedor {
+        Vencedor::A => v1::ResultadoDaLuta::Vitoria,
+        Vencedor::B => v1::ResultadoDaLuta::Derrota,
+        Vencedor::Empate => v1::ResultadoDaLuta::Empate,
+    };
+    let como = match resultado.fim {
+        Fim::NaveMaeDestruida => v1::FimDaLuta::NaveMaeDestruida,
+        Fim::Tempo => v1::FimDaLuta::Tempo,
+    };
+    let criterio = match resumo.criterio_do_tempo {
+        None => v1::CriterioDoTempo::NaoInformado,
+        Some(CriterioDoTempo::NaveMae) => v1::CriterioDoTempo::NaveMae,
+        Some(CriterioDoTempo::Naves) => v1::CriterioDoTempo::Naves,
+    };
+    v1::Luta {
+        motor,
+        time_a: pecas_da_luta(time_a),
+        time_b: pecas_da_luta(time_b),
+        resultado: vencedor.into(),
+        como: como.into(),
+        passos: resultado.passos,
+        eventos: Some(eventos(&resultado.eventos)),
+        vidas,
+        numeros_a: Some(numeros(&resultado, 0)),
+        numeros_b: Some(numeros(&resultado, 1)),
+        momento: Some(momento(resumo.momento)),
+        criterio_do_tempo: criterio.into(),
+        ..Default::default()
     }
 }
 

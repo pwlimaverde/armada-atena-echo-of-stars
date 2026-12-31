@@ -162,4 +162,11 @@ impl Jogo for LutaGravada {
     ) -> Result<Response<v1::EntrarComCodigoResposta>, Status> {
         so_no_servidor_do_jogo()
     }
+
+    async fn lutar_provas(
+        &self,
+        _: Request<v1::LutarProvasPedido>,
+    ) -> Result<Response<v1::Provas>, Status> {
+        so_no_servidor_do_jogo()
+    }
 }
