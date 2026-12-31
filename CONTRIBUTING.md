@@ -16,7 +16,7 @@ Vale igual no PC, na VPS e em qualquer outro lugar. **Tarefa é issue, entrega �
 
    ```sh
    git switch develop && git pull --ff-only
-   git switch -c feature/<número>-<código>-<assunto>     # feature/12-m1-workspace
+   git switch -c feature/<número>-<código>-<assunto>     # feature/1-m1-workspace
    ```
 
 3. **Abra o PR cedo, como rascunho.** É ele que faz o CI rodar.
