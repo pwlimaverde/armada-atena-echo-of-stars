@@ -156,9 +156,9 @@ RECUSA_PRIMEIRO_ATRIBUTO_SEM_ARMA,O atributo do nível 1 precisa ser uma arma.
 RECUSA_PECA_NAO_LIBERADA,Você ainda não liberou esta peça.
 RECUSA_NIVEL_MAXIMO,Esta peça já está no nível máximo.
 ARENA_TITULO,Arena
-ARENA_SOBRE,"O jogo escolhe um rival do seu nível, com peças parecidas. A formação dele é secreta até a luta acabar."
+ARENA_SOBRE,"O jogo escolhe um rival do seu nível, com peças parecidas. A formação dele é secreta até a luta começar."
 ARENA_CARREGANDO,Buscando as suas lutas de hoje…
-ARENA_RESTAM,Lutas com prêmio hoje: %d
+ARENA_RESTAM,Lutas com prêmio que restam hoje: %d
 ARENA_ENCERRADA,As lutas com prêmio de hoje acabaram. O treino continua livre.
 ARENA_DESAFIAR,Desafiar
 ARENA_TREINAR,Treinar sem prêmio
