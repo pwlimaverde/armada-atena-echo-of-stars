@@ -2,14 +2,16 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use cliente_nucleo::{
-    Cofre, Conexao, Destino, Erro, ErroDeEvolucao, Escolha, Evolucao, ForcaDoTreino, Jogador,
-    Leitor, Luta, LutaPendente, Mudanca, Oficina, PedidoDeLuta, Plataforma, Token,
+    Academia, Cofre, Conexao, Destino, Erro, ErroDeEvolucao, Escolha, Evolucao, ForcaDoTreino,
+    Jogador, Leitor, Luta, LutaPendente, Mudanca, Oficina, PedidoDeLuta, Plataforma, Resultado,
+    Token,
 };
 use godot::classes::ProjectSettings;
 use godot::prelude::*;
 use tokio::runtime::{Builder, Runtime};
 use uuid::Uuid;
 
+use crate::academia::AcademiaDoJogador;
 use crate::evolucao::EvolucaoDasPecas;
 use crate::leitor::LeitorDaLuta;
 use crate::oficina::OficinaDaFrota;
@@ -25,15 +27,19 @@ const CONTA_DE_TESTE: &str = "user://conta_de_teste.token";
 const VERSAO: &str = "application/config/version";
 
 enum Resposta {
-    /// A chave é a do pedido. Só falta quando ele nem chegou a ter uma.
+    /// O pedido só falta quando ele nem chegou a ter uma chave.
     Luta {
-        chave: Option<Uuid>,
+        pedido: Option<PedidoDeLuta>,
         luta: Box<Result<Luta, Erro>>,
     },
     Conta(Result<Token, Erro>),
     Jogador {
         ordem: u64,
         jogador: Result<Jogador, Erro>,
+    },
+    Academia {
+        ordem: u64,
+        academia: Result<Academia, Erro>,
     },
     /// O jogador como ficou depois de salvar ou ativar.
     Formacao {
@@ -61,6 +67,12 @@ pub struct ClienteDoJogo {
     escolha: Escolha,
     /// Com prêmio, hoje. Falta até o servidor dizer.
     lutas_restantes: Option<i32>,
+    /// Conta que ainda não venceu a lição 1.
+    primeira_luta: bool,
+    /// Fica entre uma tela e outra, com a lição escolhida.
+    academia: Option<Gd<AcademiaDoJogador>>,
+    /// Do último pedido da Academia: só vale a resposta dele.
+    ordem_da_academia: u64,
     /// A da tela de resultado.
     luta_vista: Option<Gd<LeitorDaLuta>>,
     /// Fica entre uma tela e outra, com o que ainda não foi salvo.
@@ -145,7 +157,7 @@ impl INode for ClienteDoJogo {
     fn process(&mut self, _delta: f64) {
         while let Ok(resposta) = self.respostas.1.try_recv() {
             match resposta {
-                Resposta::Luta { chave, luta } => self.receber_luta(chave, *luta),
+                Resposta::Luta { pedido, luta } => self.receber_luta(pedido, *luta),
                 Resposta::Conta(conta) => self.receber_conta(conta),
                 Resposta::Jogador {
                     ordem,
@@ -161,6 +173,7 @@ impl INode for ClienteDoJogo {
                     let (codigo, mensagem) = explicar("jogador", &erro);
                     self.signals().jogador_falhou().emit(&codigo, &mensagem);
                 }
+                Resposta::Academia { ordem, academia } => self.receber_academia(ordem, academia),
                 Resposta::Formacao {
                     ordem,
                     jogador: Ok(jogador),
@@ -222,6 +235,12 @@ impl ClienteDoJogo {
     #[signal]
     pub fn jogador_falhou(codigo: GString, mensagem: GString);
 
+    #[signal]
+    pub fn academia_recebida();
+
+    #[signal]
+    pub fn academia_falhou(codigo: GString, mensagem: GString);
+
     /// O servidor salvou ou ativou, e a oficina já mostra o que ele guardou.
     #[signal]
     pub fn formacao_guardada();
@@ -268,6 +287,29 @@ impl ClienteDoJogo {
             |conexao| async move { conexao.ver_jogador().await },
             move |jogador| Resposta::Jogador { ordem, jogador },
         );
+    }
+
+    /// Verdadeiro se a conta ainda não venceu a lição 1, que abre a Arena e o treino.
+    #[func]
+    fn primeira_luta(&self) -> bool {
+        self.primeira_luta
+    }
+
+    /// Busca as lições. Só para as telas da Academia: veja `Conexao::ver_academia`.
+    #[func]
+    fn ver_academia(&mut self) {
+        let ordem = self.proxima_ordem();
+        self.ordem_da_academia = ordem;
+        self.pedir(
+            |conexao| async move { conexao.ver_academia().await },
+            move |academia| Resposta::Academia { ordem, academia },
+        );
+    }
+
+    /// Nulo até as lições chegarem.
+    #[func]
+    fn academia(&self) -> Option<Gd<AcademiaDoJogador>> {
+        self.academia.clone()
     }
 
     /// Nulo até o jogador chegar, ou se o servidor não disser os limites da montagem.
@@ -379,6 +421,12 @@ impl ClienteDoJogo {
         };
     }
 
+    /// As próximas lutas são da lição, com esta resposta. Os números são os do contrato.
+    #[func]
+    fn escolher_licao(&mut self, licao: i32, opcao: i32) {
+        self.escolha = Escolha::Licao { licao, opcao };
+    }
+
     /// Lutas com prêmio que restam hoje, ou -1 se o servidor ainda não disse.
     #[func]
     fn lutas_restantes(&self) -> i64 {
@@ -402,7 +450,7 @@ impl ClienteDoJogo {
         self.luta_vista.clone()
     }
 
-    /// Pede uma luta, da Arena ou de treino, como em `escolher_arena`. Depois de falha de
+    /// Pede uma luta, da Arena ou de treino ou de uma lição, como foi escolhida. Depois de falha de
     /// rede, chamar de novo busca a mesma luta. Devolve a `chave` do pedido.
     #[func]
     fn lutar(&mut self) -> GString {
@@ -420,7 +468,7 @@ impl ClienteDoJogo {
                 escolha: Escolha::Treino(ForcaDoTreino::Parecido),
             }),
             Err(erro) => self.responder(Resposta::Luta {
-                chave: None,
+                pedido: None,
                 luta: Box::new(Err(Erro::Configuracao(format!("chave: {erro}")))),
             }),
         }
@@ -430,7 +478,7 @@ impl ClienteDoJogo {
         self.pedir(
             move |conexao| async move { conexao.lutar(pedido).await },
             move |luta| Resposta::Luta {
-                chave: Some(pedido.chave),
+                pedido: Some(pedido),
                 luta: Box::new(luta),
             },
         );
@@ -489,7 +537,10 @@ impl ClienteDoJogo {
         self.evolucao = None;
         self.lutas_restantes = None;
         self.luta_vista = None;
+        self.primeira_luta = false;
+        self.academia = None;
         self.ordem_recebida = self.proxima_ordem();
+        self.ordem_da_academia = self.ordem_recebida;
         Ok(())
     }
 
@@ -504,6 +555,7 @@ impl ClienteDoJogo {
         }
         self.ordem_recebida = ordem;
         self.lutas_restantes = Some(jogador.lutas_restantes);
+        self.primeira_luta = jogador.primeira_luta;
         match &mut self.evolucao {
             Some(evolucao) => evolucao.bind_mut().atualizar(jogador.clone()),
             None => {
@@ -526,19 +578,45 @@ impl ClienteDoJogo {
         }
     }
 
-    fn receber_luta(&mut self, chave: Option<Uuid>, luta: Result<Luta, Erro>) {
-        if let Some(chave) = chave {
-            self.pendente.responder(chave, &luta);
+    fn receber_academia(&mut self, ordem: u64, academia: Result<Academia, Erro>) {
+        if ordem != self.ordem_da_academia {
+            return;
         }
-        let chave = chave.map_or_else(GString::new, |chave| {
-            GString::from(chave.to_string().as_str())
+        match academia {
+            Ok(nova) => {
+                match &mut self.academia {
+                    Some(academia) => academia.bind_mut().atualizar(nova),
+                    None => self.academia = Some(AcademiaDoJogador::nova(nova)),
+                }
+                self.signals().academia_recebida().emit();
+            }
+            Err(erro) => {
+                let (codigo, mensagem) = explicar("Academia", &erro);
+                self.signals().academia_falhou().emit(&codigo, &mensagem);
+            }
+        }
+    }
+
+    fn receber_luta(&mut self, pedido: Option<PedidoDeLuta>, luta: Result<Luta, Erro>) {
+        if let Some(pedido) = pedido {
+            self.pendente.responder(pedido.chave, &luta);
+        }
+        let chave = pedido.map_or_else(GString::new, |pedido| {
+            GString::from(pedido.chave.to_string().as_str())
         });
+        let licao = match pedido.map(|pedido| pedido.escolha) {
+            Some(Escolha::Licao { licao, .. }) => licao,
+            _ => 0,
+        };
         match luta {
             Ok(luta) => {
                 if let Some(restam) = luta.resumo.lutas_restantes {
                     self.lutas_restantes = Some(restam);
                 }
-                let leitor = LeitorDaLuta::novo(Leitor::novo(luta), chave);
+                if licao > 0 && luta.resultado == Resultado::Vitoria {
+                    self.primeira_luta = false;
+                }
+                let leitor = LeitorDaLuta::novo(Leitor::novo(luta), chave, licao);
                 self.signals().luta_recebida().emit(&leitor);
             }
             Err(erro) => {

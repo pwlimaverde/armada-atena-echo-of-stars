@@ -121,6 +121,10 @@ func _ao_receber_luta(leitor_novo: LeitorDaLuta) -> void:
 		return
 	_esperando = false
 	_avisar("")
+	# O rival da lição já foi mostrado, e a primeira luta não espera.
+	if leitor_novo.licao() > 0:
+		_comecar(leitor_novo)
+		return
 	_rival.text = leitor_novo.apelido_do_rival()
 	_nivel_do_rival.text = leitor_novo.nivel_do_rival()
 	_motivo.text = leitor_novo.motivo_do_rival()
@@ -150,6 +154,8 @@ func _comecar(leitor_novo: LeitorDaLuta) -> void:
 	_pausar.text = tr("BATALHA_PAUSAR")
 	_controles.show()
 	_pausar.grab_focus()
+	if _guiada():
+		_avisar(tr("GUIA_NAVES"))
 	_campo.area = _espaco.get_global_rect()
 	_campo.assistir(leitor_novo)
 	set_process(true)
@@ -166,8 +172,7 @@ func _ao_falhar(chave: String, codigo: String, mensagem: String) -> void:
 	elif codigo in SEM_FROTA:
 		_mostrar_botao("INICIO_FROTA", pediu_troca.emit.bind(Nome.FROTA))
 	elif codigo == "arena_fechada":
-		# A Academia, que abre a Arena, entra no app na G7. Até lá, só dá para voltar.
-		_voltar.grab_focus()
+		_mostrar_botao("ACADEMIA_IR", pediu_troca.emit.bind(Nome.ACADEMIA))
 	else:
 		_mostrar_botao("BATALHA_TENTAR_DE_NOVO", pedir_luta)
 
@@ -194,7 +199,16 @@ func _ao_mudar_nave_mae(do_rival: bool, fracao: float) -> void:
 	barra.value = fracao
 
 
+## A lição 1 explica a luta em três avisos.
+func _guiada() -> bool:
+	return _leitor.licao() == 1
+
+
 func _ao_ficar_exposta(do_rival: bool) -> void:
+	if do_rival and _guiada():
+		# Fica até o fim: é o segundo aviso, e o terceiro é a vitória.
+		_avisar(tr("GUIA_EXPOSTA"))
+		return
 	_avisar(tr("BATALHA_RIVAL_EXPOSTA" if do_rival else "BATALHA_VOCE_EXPOSTA"))
 	_relogio_do_aviso = create_tween()
 	_relogio_do_aviso.tween_interval(SEGUNDOS_DO_AVISO)
@@ -203,7 +217,8 @@ func _ao_ficar_exposta(do_rival: bool) -> void:
 
 func _ao_terminar() -> void:
 	_controles.hide()
-	_avisar(tr("RESULTADO_" + String(_leitor.resultado()).to_upper()))
+	var venceu: bool = _leitor.resultado() == &"vitoria"
+	_avisar(tr("GUIA_VITORIA" if venceu and _guiada() else "RESULTADO_" + String(_leitor.resultado()).to_upper()))
 	_mostrar_botao("BATALHA_VER_RESULTADO", _ver_resultado)
 	luta_terminou.emit()
 

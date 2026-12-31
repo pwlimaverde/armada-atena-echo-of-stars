@@ -6,7 +6,7 @@ O jogo para Windows e Android. A lógica fica em `rust/`; as cenas, em `godot/`.
 | --- | --- |
 | `rust/crates/cliente_nucleo` | Rede gRPC, conta do aparelho, `chave` da luta e leitor de eventos. Não conhece o Godot nem o motor |
 | `rust/crates/cliente_godot` | Extensão: `ClienteDoJogo` (rede, no autoload `Servidor`) e `LeitorDaLuta` (sinais de uma luta) |
-| `godot/telas` | Uma cena por tela. `principal.tscn` abre o jogo e troca as telas; `inicio.tscn` é provisória |
+| `godot/telas` | Uma cena por tela. `principal.tscn` abre o jogo e troca as telas; `inicio.tscn` traz a abertura e é provisória até a G12 |
 | `godot/batalha` | O campo em 3D, as peças e os tiros, em formas simples |
 | `godot/temas` | `interface.tres`: letra, margens e cores dos controles. Vale no jogo inteiro |
 | `godot/textos` | `pt_BR.csv`: todo texto de tela |
@@ -45,7 +45,7 @@ servidor/endereco="http://127.0.0.1:8480"
 - **Certificado:** em `https://`, o app só confia na autoridade de `ARMADA_CERTIFICADO_DA_AUTORIDADE`, o PEM embutido ao compilar. Sem ela, não conecta. Nenhuma autoridade pública vale.
 - **De onde vêm:** dos secrets `ENDERECO_DO_SERVIDOR` e `CERTIFICADO_DA_AUTORIDADE`. **Os artefatos dos PRs não os levam:** quem os usa é a exportação do jogo (D5). Compilar sem eles não dá erro, e o jogo procura a própria máquina: a D5 precisa conferir.
 - **Conta:** o token fica em `user://` (no Windows, `%APPDATA%/Armada Atena`). Apagar o arquivo perde a conta. Se trocar de servidor de teste, apague `conta_de_teste.token` ou crie outra conta quando o jogo pedir.
-- **Treino fechado:** no servidor de verdade, conta nova só luta depois da lição 1, que entra no app na G7. Até lá, "Treinar" e "Desafiar" mostram a frase do servidor.
+- **Treino fechado:** no servidor de verdade, a conta nova começa pela lição 1, que abre a Arena e o treino. O servidor mínimo não tem lições, e a conta vai direto para a primeira tela.
 
 ## Como cada evento aparece
 
@@ -74,7 +74,16 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 - **Resultado:** a frase, os números e o prêmio vêm do servidor. `cliente_nucleo::resumo` só escolhe os textos, com as chaves `FRASE_`, `FIM_`, `NUMERO_` e `RIVAL_`. Servidor sem esses campos: a tela mostra só o resto.
 - **Uma luta por segundo:** se o servidor recusa com `lutas_demais`, a conexão espera 1,1 s e repete com a mesma `chave`. O jogador só vê "Procurando rival…".
 - **Fim das 10 lutas:** "Próximo rival" vira "Treinar". Se a 11ª chega a ser pedida, a recusa oferece o treino.
-- **Arena fechada:** a tela mostra a frase do servidor. O botão para a Academia entra na G7.
+- **Arena fechada:** a tela mostra a frase do servidor e o botão "Ir para a Academia".
+
+## Abertura e Academia
+
+- **Abertura:** sem conta, a primeira tela conta a história em três frases e pede o nome. Confirmado o nome, a lição 1 começa sem outro toque.
+- **Luta guiada:** na lição 1, os avisos são "Destrua as naves", do começo à queda da última nave rival; "A nave-mãe ficou exposta", daí ao fim; e "Você venceu".
+- **Até vencer a lição 1,** o botão da primeira tela é "Primeira luta". O app sabe disso por `VerEu`: conta de nível 1 sem experiência.
+- **Academia:** a lista vem do servidor, com o que está concluído e o que abre cada lição. Errar volta à mesma pergunta; acertar mostra a explicação e abre a seguinte.
+- **Ordem das respostas:** o servidor manda a certa primeiro. `cliente_nucleo::Academia` as embaralha uma vez por abertura do jogo, e o pedido leva o número do contrato.
+- **`VerCampanha` só nas telas da Academia e no resultado de uma lição vencida.** Com a missão 18 aberta, a primeira chamada copia a frota do jogador para o Eco. Não chame ao abrir o jogo.
 
 ## Montagem da frota
 
@@ -114,12 +123,14 @@ godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn
 node app/godot/testes/conferir_vidas.js luta.txt server/crates/servidor_minimo/testes/vidas.jsonl 2
 ```
 
-Contra o servidor de verdade, o CI cria a conta pela tela, abre o jogo de novo, treina, derruba o HTTPS e tenta outra vez com a mesma `chave`. As opções estão no começo de `conferir_luta.gd`.
+Contra o servidor de verdade, o CI cria a conta pela abertura, abre o jogo de novo, treina, derruba o HTTPS e tenta outra vez com a mesma `chave`. As opções estão no começo de `conferir_luta.gd`.
 
 `testes/conferir_frota.tscn` monta a frota apertando os botões, contra o servidor de verdade. No fim, o CI compara as formações que ficaram no servidor.
 
 `testes/conferir_evolucao.tscn` libera, sobe e troca atributos, com dois toques em cada compra. A conta precisa de 270 moedas, que `testes/dar_moedas.sql` põe em banco de teste. No fim, o CI compara as peças e o que foi cobrado.
 
-`testes/conferir_desafio.tscn` luta as 10 com prêmio do dia e pede a 11ª. A conta precisa da lição 1 vencida. No fim, o CI compara os rivais da tela com os do banco. Com `--fechada`, confere a recusa de quem ainda não venceu a lição.
+`testes/conferir_desafio.tscn` luta as 10 com prêmio do dia e pede a 11ª. A conta precisa da lição 1 vencida. No fim, o CI compara os rivais da tela com os do banco.
+
+`testes/conferir_academia.tscn` tem três modos: `--abertura=<apelido>` espera 30 s de leitura, cria a conta e assiste à luta guiada, tudo em menos de 1 minuto de jogo; sem opção, erra e acerta as lições 2 a 6; e `--fechada` vai da recusa da Arena à Academia. No fim, o CI confere no banco que cada lição pagou uma vez.
 
 O CI faz isso em todo PR e guarda as telas da luta no artefato `telas-da-luta`. No Windows, o workflow `Biblioteca do cliente no Windows` abre o jogo em uma janela e guarda `telas-da-luta-windows`. Script ou recurso novo gera `.uid` ou `.import`: versione junto. Se faltar algum, o CI falha e os entrega no artefato `arquivos-da-importacao`.

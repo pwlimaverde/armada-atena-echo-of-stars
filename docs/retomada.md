@@ -10,10 +10,11 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 - **G1 (#17):** mesclada (PR #98). O Android fica para a A1.
 - **G2 (#18):** mesclada (PR #102). Os 8 tipos de evento têm desenho próprio, conferido pelo CI. Falta medir a RQ01 em um celular real (P2 e A1).
 - **G3 (#19):** mesclada (PR #105). Câmera que enquadra as naves vivas, nomes sem sobreposição, pausa, velocidade e pular. O critério, acompanhar uma luta de Ouro, é o Paulo quem confere.
-- **G13 (#100):** mesclada (PR #108): conta pela tela, token no aparelho, e endereço e autoridade embutidos ao compilar ([como](../app/README.md#servidor-e-conta)). Falta provar a troca do endereço no celular (D6). A D5 precisa compilar com os dois secrets e conferir que entraram. Conta nova só treina depois da lição 1, que entra no app na G7.
+- **G13 (#100):** mesclada (PR #108): conta pela tela, token no aparelho, e endereço e autoridade embutidos ao compilar ([como](../app/README.md#servidor-e-conta)). Falta provar a troca do endereço no celular (D6). A D5 precisa compilar com os dois secrets e conferir que entraram.
 - **G4 (#20):** mesclada (PR #110): tela Frota ([como](../app/README.md#montagem-da-frota)). `Eu` ganhou `limites` e `limites_dos_modulos`.
 - **G5 (#21):** mesclada (PR #111): tela Evolução ([como](../app/README.md#evolução-das-peças)). `Eu` ganhou `pecas`, com os custos.
-- **G6 (#22):** PR #112, na branch `feature/22-g6-desafio-e-resultado`: Arena, apresentação do rival e resultado com a frase ([como](../app/README.md#arena-e-resultado)). `Luta` ganhou os números, o momento decisivo e o critério do tempo. **Publique o servidor antes do app novo**, ou o resultado abre sem a frase e os números. Todo rival ainda é do computador: jogador real e o prazo de 7 dias são da R2. O botão para a Academia, na Arena fechada, é da G7.
+- **G6 (#22):** mesclada (PR #112): Arena, apresentação do rival e resultado com a frase ([como](../app/README.md#arena-e-resultado)). `Luta` ganhou os números, o momento decisivo e o critério do tempo. **Publique o servidor antes do app novo**, ou o resultado abre sem a frase e os números. Todo rival ainda é do computador: jogador real e o prazo de 7 dias são da R2.
+- **G7 (#23):** PR aberta, na branch `feature/23-g7-abertura-e-academia`: abertura com a história, luta guiada e Academia ([como](../app/README.md#abertura-e-academia)). Não muda o servidor. Antes da G8, falta decidir como mostrar as lições sem que `VerCampanha` antecipe a cópia do Eco (#27).
 
 ## Pedido do Paulo em vigor
 
@@ -24,7 +25,7 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 ## Ordem que falta
 
-D4, D7, R1 → G6 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
+D4, D7, R1 → G7 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
 
 O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador manual, sem Steam.
 
@@ -32,6 +33,6 @@ O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador m
 
 ```sh
 git fetch origin
-git switch feature/22-g6-desafio-e-resultado
+git switch feature/23-g7-abertura-e-academia
 gh pr checks
 ```

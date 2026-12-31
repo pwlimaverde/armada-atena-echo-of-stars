@@ -1,13 +1,18 @@
 class_name TelaDeInicio
 extends Tela
-## Porta de entrada provisória: cria a conta, uma vez, e abre a luta.
-## A abertura (G7) e a Base (G12) tomam o lugar dela.
+## Na primeira vez, a abertura: a história, o nome e direto para a lição 1.
+## Depois, a porta de entrada, provisória até a Base (G12).
 
 ## Sem conta que sirva, o jogador só segue criando outra.
 const SEM_CONTA: Array[String] = ["token_invalido", "conta_nao_lida"]
 
+## Entre criar a conta e a lição 1.
+var _abrindo: bool = false
+
 @onready var _servidor: ClienteDoJogo = Servidor
 @onready var _comandante: Label = $Margem/Coluna/Comandante
+@onready var _historia: Control = $Margem/Coluna/Historia
+@onready var _espaco: Control = $Margem/Coluna/Espaco
 @onready var _aviso: Label = $Margem/Coluna/Aviso
 @onready var _conta: Control = $Margem/Coluna/Conta
 @onready var _apelido: LineEdit = $Margem/Coluna/Conta/Apelido
@@ -16,6 +21,7 @@ const SEM_CONTA: Array[String] = ["token_invalido", "conta_nao_lida"]
 @onready var _lutar: Button = $Margem/Coluna/Botoes/Lutar
 @onready var _arena: Button = $Margem/Coluna/Botoes/Arena
 @onready var _frota: Button = $Margem/Coluna/Botoes/Frota
+@onready var _academia: Button = $Margem/Coluna/Botoes/Academia
 
 
 func _ready() -> void:
@@ -23,9 +29,10 @@ func _ready() -> void:
 	_servidor.conta_falhou.connect(_ao_falhar_conta)
 	_servidor.jogador_recebido.connect(_ao_receber_jogador)
 	_servidor.jogador_falhou.connect(_ao_falhar_jogador)
-	_lutar.pressed.connect(_treinar)
+	_lutar.pressed.connect(_abrir_a_luta)
 	_arena.pressed.connect(pediu_tela.emit.bind(Nome.DESAFIO))
 	_frota.pressed.connect(pediu_tela.emit.bind(Nome.FROTA))
+	_academia.pressed.connect(pediu_tela.emit.bind(Nome.ACADEMIA))
 	_criar.pressed.connect(_criar_conta)
 	_apelido.text_submitted.connect(_criar_conta.unbind(1))
 	_tentar.pressed.connect(_ver_jogador)
@@ -51,10 +58,15 @@ func comandante() -> String:
 
 
 func _mostrar_conta(tem: bool) -> void:
+	_historia.visible = not tem
+	# Na abertura, a história precisa do lugar dele.
+	_espaco.visible = tem
 	_conta.visible = not tem
 	_lutar.visible = tem
 	_arena.visible = tem
 	_frota.visible = tem
+	_academia.visible = tem
+	_escrever_o_botao()
 	_tentar.hide()
 	if tem:
 		_lutar.grab_focus()
@@ -62,8 +74,16 @@ func _mostrar_conta(tem: bool) -> void:
 		_apelido.grab_focus()
 
 
-func _treinar() -> void:
-	_servidor.escolher_arena(false)
+## Até a primeira vitória, o botão leva à lição 1: o treino ainda está fechado.
+func _escrever_o_botao() -> void:
+	_lutar.text = "INICIO_PRIMEIRA_LUTA" if _servidor.primeira_luta() else "INICIO_LUTAR"
+
+
+func _abrir_a_luta() -> void:
+	if _servidor.primeira_luta():
+		_servidor.escolher_licao(1, 1)
+	else:
+		_servidor.escolher_arena(false)
 	pediu_tela.emit(Nome.BATALHA)
 
 
@@ -89,6 +109,7 @@ func _ver_jogador() -> void:
 
 
 func _ao_criar_conta() -> void:
+	_abrindo = true
 	_ocupar(false)
 	_avisar("")
 	_mostrar_conta(true)
@@ -106,6 +127,10 @@ func _ao_receber_jogador(apelido: String) -> void:
 	_comandante.show()
 	_tentar.hide()
 	_avisar("")
+	_escrever_o_botao()
+	if _abrindo and _servidor.primeira_luta():
+		_abrir_a_luta()
+	_abrindo = false
 
 
 func _ao_falhar_jogador(codigo: String, mensagem: String) -> void:

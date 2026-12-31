@@ -10,15 +10,18 @@ use godot::prelude::*;
 pub struct LeitorDaLuta {
     leitor: Leitor,
     chave: GString,
+    /// Zero fora da Academia.
+    licao: i32,
     avisou_o_fim: bool,
     base: Base<RefCounted>,
 }
 
 impl LeitorDaLuta {
-    pub fn novo(leitor: Leitor, chave: GString) -> Gd<Self> {
+    pub fn novo(leitor: Leitor, chave: GString, licao: i32) -> Gd<Self> {
         Gd::from_init_fn(|base| Self {
             leitor,
             chave,
+            licao,
             avisou_o_fim: false,
             base,
         })
@@ -152,6 +155,12 @@ impl LeitorDaLuta {
     #[func]
     fn chave(&self) -> GString {
         self.chave.clone()
+    }
+
+    /// O número da lição, ou zero se a luta não é da Academia.
+    #[func]
+    fn licao(&self) -> i32 {
+        self.licao
     }
 
     /// `vitoria`, `derrota` ou `empate`, decidido pelo servidor.

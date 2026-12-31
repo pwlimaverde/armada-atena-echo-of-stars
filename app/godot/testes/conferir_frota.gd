@@ -4,7 +4,7 @@ extends "res://testes/conferencia.gd"
 ## Precisa de uma conta com a formação inicial: Cruzador Ferro com defletor em C1T,
 ## Artilheiro Solar em I3T, um Canhão laser e um Reator, com 2 naves e 3 encaixes.
 ## godot --headless --path app/godot res://testes/conferir_frota.tscn
-## Opções: --criar-conta=<apelido> cria a conta antes, e --capturas=<pasta>, que exige janela.
+## Opção: --capturas=<pasta>, que exige janela.
 ## No fim, a frota 2 está salva e em uso, e o CI a confere no servidor.
 
 var _tela: TelaDaFrota

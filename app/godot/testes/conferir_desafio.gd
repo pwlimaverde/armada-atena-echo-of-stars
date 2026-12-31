@@ -3,8 +3,7 @@ extends "res://testes/conferencia.gd"
 ##
 ## Precisa de uma conta com a frota montada, a lição 1 vencida e as 10 lutas do dia.
 ## godot --headless --path app/godot res://testes/conferir_desafio.tscn
-## Opções: --fechada confere só a recusa, em conta que ainda não venceu a lição 1, e
-## --lutas=<n> para depois de n lutas.
+## Opção: --lutas=<n> para depois de n lutas. A Arena fechada está em `conferir_academia`.
 ## Escreve "RIVAL <nome>" a cada luta com prêmio, para o CI comparar com o banco.
 
 const LUTAS_DO_DIA: int = 10
@@ -18,8 +17,6 @@ var _chaves: Array[String] = []
 
 func _etapas() -> Array[Callable]:
 	for argumento: String in OS.get_cmdline_user_args():
-		if argumento == "--fechada":
-			return [_abrir_a_arena, _arena_fechada]
 		if argumento.begins_with("--lutas="):
 			_lutas = int(argumento.trim_prefix("--lutas="))
 	if _lutas < LUTAS_DO_DIA:
@@ -37,18 +34,6 @@ func _abrir_a_arena() -> void:
 	await _esperar(func() -> bool: return _aviso() != tr("ARENA_CARREGANDO"), "as lutas de hoje")
 	_exigir(_aviso() == tr("ARENA_RESTAM") % LUTAS_DO_DIA, "a Arena mostra: %s" % _aviso())
 	await _capturar("arena_1_desafio")
-
-
-func _arena_fechada() -> void:
-	_apertar(_do_desafio("Desafiar"))
-	await _na_batalha()
-	await _esperar(func() -> bool: return _batalha.aviso() != tr("BATALHA_PROCURANDO"), "a recusa")
-	if _falhou:
-		return
-	print("RECUSA %s" % _batalha.aviso())
-	_exigir("primeira lição" in _batalha.aviso(), "a Arena fechada mostra: %s" % _batalha.aviso())
-	_exigir(not _grande().visible, "a Arena fechada oferece: %s" % _grande().text)
-	_exigir(_batalha.get_node("Margem/Coluna/Botoes/Voltar").has_focus(), "sem foco para voltar")
 
 
 ## Um toque por luta: "Desafiar" na primeira, "Próximo rival" nas outras.
