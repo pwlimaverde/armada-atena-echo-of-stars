@@ -99,6 +99,7 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="Cubo" type="GridContainer" parent="Margem/Coluna/Rolagem/Conteudo"]
+theme_override_constants/h_separation = 20
 columns = 3
 layout_mode = 2
 
@@ -116,5 +117,6 @@ autowrap_mode = 2
 layout_mode = 2
 
 [node name="Modulos" type="GridContainer" parent="Margem/Coluna/Rolagem/Conteudo"]
+theme_override_constants/h_separation = 48
 columns = 2
 layout_mode = 2

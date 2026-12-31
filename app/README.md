@@ -70,7 +70,7 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 ## Montagem da frota
 
 - **Quem decide:** `cliente_nucleo::Oficina` guarda o que está montado e recusa o que não cabe, com o mesmo código do servidor. A tela `frota` só desenha. Vale o que o servidor aceitar ao salvar.
-- **Limites:** naves, encaixes, vagas e máximo de cada módulo vêm em `VerEu`. Servidor sem esses campos: a tela avisa e não abre a montagem.
+- **Limites:** naves, encaixes, vagas e máximo de cada módulo vêm em `VerEu`. Servidor sem esses campos, como o mínimo: a tela avisa e não abre a montagem.
 - **Toques:** escolher a nave e tocar no quadrante coloca ou move. Tocar em uma nave do cubo a escolhe, e "Tirar" a remove com o defletor dela.
 - **Mudança por salvar** fica na memória, por vaga, até fechar o jogo. "Usar na luta" salva antes de ativar.
 - **Sem rede:** com a frota já carregada, dá para montar. Salvar mostra o aviso e deixa tentar de novo.
