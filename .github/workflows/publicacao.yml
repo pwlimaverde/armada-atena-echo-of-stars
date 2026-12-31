@@ -291,7 +291,7 @@ jobs:
           ./publicar.sh publicar "$(sed -n 's/^ATUAL=//p' versao.env)"
           test -z "$(ss -ltnH 'sport = :8443')"
           ./firewall.sh desinstalar
-          if iptables -S | grep armada0; then exit 1; fi
+          if iptables -S | grep "comment armada-atena"; then exit 1; fi
           test ! -e /etc/systemd/system/armada-atena-firewall.service
       - if: failure()
         run: |
