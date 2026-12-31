@@ -39,7 +39,7 @@ jobs:
       - run: shellcheck publicacao/*.sh publicacao/banco/*.sh
       - name: O que os scripts geram fica fora do Git
         run: |
-          for gerado in .env .env.novo copias/x.dump copias/x.dump.parte versao.env versao.env.novo .trava publicacoes.log \
+          for gerado in .env .env.novo copias/x.dump copias/x.dump.parte versao.env versao.env.novo .trava publicacoes.log manutencao.log \
             ca/ca.key ca/ca.pem certificado/folha.pem; do
             git check-ignore "publicacao/$gerado"
           done
@@ -105,7 +105,24 @@ jobs:
           if ./publicar.sh manutencao; then exit 1; fi
           test "$(ls copias)" = "$antes"
           mv com-folga .env
+          antes=$(find copias -name '*-diaria.dump' | wc -l)
           ./publicar.sh manutencao
+          test "$(find copias -name '*-diaria.dump' | wc -l)" = $((antes + 1))
+
+          echo "== a cópia restaura em um banco à parte, e a estragada é recusada"
+          sql "INSERT INTO movimento_moedas (jogador_id, valor, motivo, referencia) SELECT id, moedas, 'inicio', 'conta' FROM jogador"
+          ./publicar.sh copiar
+          ./publicar.sh testar-copia | tee teste.txt
+          grep -q ' 1 jogadores, .* 0 saldos errados' teste.txt
+          test "$(sql "SELECT count(*) FROM jogador WHERE apelido = 'Antiga'")" = 1
+          head -c 20000 "$(find copias -name '*-manual.dump' | sort | tail -n 1)" > pela-metade
+          if ./publicar.sh testar-copia pela-metade; then exit 1; fi
+          sql "UPDATE jogador SET moedas = moedas + 1"
+          ./publicar.sh copiar
+          if ./publicar.sh testar-copia; then exit 1; fi
+          sql "UPDATE jogador SET moedas = moedas - 1"
+          ./publicar.sh testar-copia "$(find copias -name '*-diaria.dump' | sort | tail -n 1)" || true
+          test "$(sql "SELECT count(*) FROM pg_database WHERE datname LIKE 'armada\_%'")" = 0
 
           echo "== só o jogo e /saude passam pela entrada, e o registro não leva texto de quem pede"
           codigo() { curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 "$@"; }
@@ -244,8 +261,11 @@ jobs:
           test "$(no_ar)" = "$antigo"
           ./certificado.sh folha --forcar
           if ./publicar.sh conferir; then exit 1; fi
-          # Como o cron chama.
-          env -i HOME=/root PATH=/usr/bin:/bin /opt/jogo/publicar.sh manutencao
+          # Como o cron chama: a linha instalada, com o ambiente dele.
+          ./publicar.sh agendar
+          test "$(stat -c '%a %U' /etc/cron.d/armada-atena)" = "644 root"
+          env -i HOME=/root PATH=/usr/bin:/bin /bin/sh -c "$(sed -n 's/^17 6 \* \* \* root //p' /etc/cron.d/armada-atena)"
+          grep -q 'HTTPS público: certificado atual' manutencao.log
           test "$(no_ar)" != "$antigo"
           test "$(no_ar)" = "$(openssl x509 -in certificado/folha.pem -noout -serial)"
           test "$(docker compose -p armada-atena ps -q entrada)" = "$contenedor"

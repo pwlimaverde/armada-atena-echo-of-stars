@@ -12,6 +12,7 @@
 /publicacao/versao.env*
 /publicacao/.trava
 /publicacao/publicacoes.log
+/publicacao/manutencao.log
 
 # Compilação e arquivos gerados
 target/

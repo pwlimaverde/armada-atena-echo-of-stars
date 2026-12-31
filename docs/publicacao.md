@@ -9,7 +9,7 @@ app ──► entrada (Caddy) ──h2c──► servidor ──► banco (Postg
 
 A entrada repassa só os métodos do jogo; o resto recebe 404. `/saude` responde só na porta local.
 
-Hoje o jogo escuta só na própria máquina. O [HTTPS público](#https-público-desligado) está pronto, mas desligado.
+Uma instalação nova escuta só na própria máquina. O [HTTPS público](#https-público) é ligado à parte.
 
 ## Regras
 
@@ -89,11 +89,13 @@ Só há uma versão anterior registrada. Para ir mais longe, publique o digest a
 | `./publicar.sh estado` | Versão no ar, a anterior e os contêineres |
 | `./publicar.sh registros` | As últimas 100 linhas de cada parte |
 | `./publicar.sh copiar` | Copia o banco agora, em `copias/` |
-| `./publicar.sh manutencao` | Confere disco, certificado e jogo, e renova o certificado se faltar pouco. Sai com erro se algo pedir atenção |
+| `./publicar.sh manutencao` | Copia o banco, confere disco, certificado e jogo, e renova o certificado se faltar pouco. Sai com erro se algo pedir atenção |
+| `./publicar.sh testar-copia` | Prova que a cópia mais nova restaura, sem tocar no banco do jogo |
+| `./publicar.sh agendar` | Roda a manutenção todo dia |
 | `docker compose -p armada-atena stop` | Para o jogo sem apagar nada. `start` o devolve |
 | `docker compose -p armada-atena stop entrada` | Fecha a porta pública na hora |
 
-- As 10 cópias mais novas ficam. **Elas estão na mesma máquina:** a cópia diária fora dela é da R1.
+- Ficam as 10 cópias diárias mais novas e as 10 mais novas das outras. **Elas estão na mesma máquina:** a cópia diária fora dela é da R1.
 - **Nunca use `down -v`:** apaga o banco.
 - **Arquivo de `publicacao/` mudou no repositório:** repita o `cp` do passo 2, que não toca no `.env`, e publique o mesmo digest.
 
@@ -111,9 +113,9 @@ A entrada é a única parte exposta. O `firewall.sh` a impede de abrir conexão 
 - **Ao mudar a máquina,** guarde o estado antes, fora do repositório, e compare depois: `(umask 077; iptables-save > ~/antes.rules)`.
 - **O ufw não fecha a 8443:** as portas do Docker passam por cima dele. Para fechá-la, pare a entrada ou desligue o HTTPS.
 
-## HTTPS público (desligado)
+## HTTPS público
 
-Abre a porta 8443 na internet. **Só o Paulo autoriza.** O certificado é de uma autoridade própria, criada na máquina, e o app aceita só essa. Não usa as portas 80 e 443, o DNS nem serviço de fora.
+Ligado na máquina do jogo desde 31/12/2026. Abre a porta 8443 na internet. **Só o Paulo autoriza.** O certificado é de uma autoridade própria, criada na máquina, e o app aceita só essa. Não usa as portas 80 e 443, o DNS nem serviço de fora.
 
 1. Instale o [firewall do jogo](#firewall-do-jogo). Sem ele, a porta não abre.
 2. No `.env`, preencha `DOMINIO`, em minúsculas, e `ENDERECO_PUBLICO`, o IPv4 público da máquina. Isto ainda não abre nada. **O domínio não vai para o repositório, issue, PR nem registro do CI.**
@@ -131,13 +133,34 @@ Abre a porta 8443 na internet. **Só o Paulo autoriza.** O certificado é de uma
    curl --cacert ca.pem -o /dev/null -w '%{http_code}\n' https://<domínio>:8443/      # 404: só os métodos do jogo respondem
    ```
 
-6. Agende a manutenção diária. O certificado vale 90 dias e é renovado quando faltam 30; sem isso, ele vence e ninguém joga. No `crontab -e` do root:
+6. Agende a [manutenção diária](#manutenção-e-restauração): `./publicar.sh agendar`. O certificado vale 90 dias e é renovado quando faltam 30; sem ela, ele vence e ninguém joga.
 
-   ```
-   17 6 * * * <pasta do jogo>/publicar.sh manutencao > /dev/null || logger -p user.err "armada-atena: a manutenção falhou"
-   ```
+**No piloto não há autoridade reserva:** se `ca/ca.key` vazar ou se perder, cria-se outra e distribui-se um instalador novo.
+
+### O que o app recebe
+
+Dois secrets do GitHub Actions, para a compilação do app (D5). São secrets, e não variáveis, porque o registro do CI é público e os dois trazem o domínio.
+
+| Secret | Conteúdo |
+| --- | --- |
+| `ENDERECO_DO_SERVIDOR` | O endereço completo, com `https://` e a porta |
+| `CERTIFICADO_DA_AUTORIDADE` | O `ca/ca.pem`, em PEM. É o certificado público; a chave nunca sai da máquina |
+
+Se um deles mudar, grave de novo sem mostrar o valor, com `gh secret set <nome>` lendo da entrada: `gh secret set CERTIFICADO_DA_AUTORIDADE < ca/ca.pem`. PR de fora não recebe secrets: a compilação precisa funcionar sem eles.
 
 Para desligar, ponha `HTTPS_PUBLICO=nao` e publique de novo o mesmo digest.
+
+## Manutenção e restauração
+
+`./publicar.sh agendar` (root) grava `/etc/cron.d/armada-atena`, só do jogo. Todo dia, às 6h17, no fuso da máquina, ele copia o banco, renova o certificado se preciso e confere disco, firewall e jogo. O último resultado fica em `manutencao.log`; falha vai também para o registro do sistema, com a etiqueta `armada-atena`. Para desfazer, apague o arquivo.
+
+**Uma vez por mês, prove que uma cópia serve:**
+
+```sh
+./publicar.sh testar-copia              # a mais nova, ou informe o arquivo
+```
+
+Ele restaura em um banco à parte, confere contas, lutas e saldos contra os movimentos de moedas e apaga o banco de teste. O jogo segue no ar, e o banco dele não muda. Termina com `RESTAURAÇÃO DE TESTE OK`.
 
 ## No PC, para testar
 

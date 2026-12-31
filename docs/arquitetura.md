@@ -202,7 +202,7 @@ pedir Lutar -H 'authorization: Bearer <token>' \
 - **Endereço do servidor:** embutido na compilação. Um `override.cfg` ao lado do executável o troca, para testes ([como](../app/README.md#servidor-e-conta)).
 - **Conta:** o token fica em um arquivo de `user://`, só do dono, e nunca vai para o registro.
 - **Renderizador:** Mobile também no Windows, para o PC mostrar o mesmo que o celular.
-- **Certificados:** o app só confia na autoridade própria do jogo, embutida na compilação, sem as raízes públicas nem as do sistema ([HTTPS](publicacao.md#https-público-desligado)).
+- **Certificados:** o app só confia na autoridade própria do jogo, embutida na compilação, sem as raízes públicas nem as do sistema ([HTTPS](publicacao.md#https-público)).
 
 ### Plano B
 
@@ -279,4 +279,5 @@ Na G13, no CI: o cliente passou pela entrada publicada, com certificado do `cert
 | 31/12/2026 | Na R1, por delegação do Paulo: no lugar do DuckDNS, o HTTPS usa uma autoridade própria, criada na VPS e restrita ao nome do jogo, com certificado de 90 dias, na porta 8443 e só em IPv4. O domínio não entra no repositório nem no registro do CI |
 | 31/12/2026 | Na R1, por delegação do Paulo, tetos técnicos para o jogo não encher o disco que divide com outros sistemas: 500 lutas sem prêmio por conta por dia, 100 delas guardadas, 1.000 contas novas por dia no servidor e 15 GB livres para copiar ou publicar. Pedido sem conta provada passa a ter limite por endereço |
 | 31/12/2026 | Na R1, por delegação do Paulo: o servidor usa o banco sem superpoder (`armada_api`), e a luta é calculada fora das threads da rede. Paulo autorizou regras de firewall só para a rede do jogo: a entrada não abre conexão com ninguém |
+| 31/12/2026 | Na R1, por delegação do Paulo: o piloto não tem autoridade reserva, e trocar a autoridade exige um instalador novo; a manutenção diária, com cópia do banco, roda por um arquivo próprio em `/etc/cron.d`; e o endereço e o certificado público da autoridade vão para o app pelos secrets `ENDERECO_DO_SERVIDOR` e `CERTIFICADO_DA_AUTORIDADE` |
 | 31/12/2026 | Na G13, por delegação do Paulo: em HTTPS, o app só aceita a autoridade embutida, e as raízes públicas saem dele; o endereço local, para testes, vale mais que o embutido e usa outro arquivo de conta; o token fica em arquivo só do dono, em `user://`; e token recusado leva a criar outra conta, sem apagar a antiga antes |
