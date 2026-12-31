@@ -95,7 +95,7 @@ Só há uma versão anterior registrada. Para ir mais longe, publique o digest a
 | `docker compose -p armada-atena stop` | Para o jogo sem apagar nada. `start` o devolve |
 | `docker compose -p armada-atena stop entrada` | Fecha a porta pública na hora |
 
-- As 10 cópias mais novas ficam. **Elas estão na mesma máquina:** a cópia diária fora dela é da R1.
+- Ficam as 10 cópias diárias mais novas e as 10 mais novas das outras. **Elas estão na mesma máquina:** a cópia diária fora dela é da R1.
 - **Nunca use `down -v`:** apaga o banco.
 - **Arquivo de `publicacao/` mudou no repositório:** repita o `cp` do passo 2, que não toca no `.env`, e publique o mesmo digest.
 

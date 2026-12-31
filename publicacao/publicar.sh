@@ -71,11 +71,15 @@ copiar() {
   echo "$arquivo"
 }
 
+# As diárias contam à parte: um dia de muitas publicações não as empurra para fora.
 limpar_copias() {
   local antiga
   mkdir -p copias
   find copias -name '*.dump.parte' -delete
-  find copias -name '*.dump' | sort -r | tail -n +$((COPIAS_GUARDADAS + 1)) | while read -r antiga; do
+  {
+    find copias -name '*-diaria.dump' | sort -r | tail -n +$((COPIAS_GUARDADAS + 1))
+    find copias -name '*.dump' ! -name '*-diaria.dump' | sort -r | tail -n +$((COPIAS_GUARDADAS + 1))
+  } | while read -r antiga; do
     [ "$antiga" = "$COPIA" ] || rm -- "$antiga"
   done
 }
@@ -95,13 +99,15 @@ testar_copia() {
   [ -s "$arquivo" ] || falhar "não há cópia para testar"
   disco_com_folga || falhar "libere espaço antes de restaurar"
   restaurar_em "$arquivo" armada_teste
-  # Contas cujo saldo não bate com os movimentos: tem de ser zero.
-  situacao=$(compor exec -T banco psql -U armada -d armada_teste -AtX -v ON_ERROR_STOP=1 -c "
+  # Contas cujo saldo não bate com os movimentos: tem de ser zero. O caminho fixo impede que o
+  # administrador chame algo que veio na cópia.
+  situacao=$(compor exec -T banco psql -U armada -d armada_teste -qAtX -v ON_ERROR_STOP=1 -c "
+    SET search_path = pg_catalog;
     SELECT format('%s migrações, %s jogadores, %s lutas, %s movimentos, %s saldos errados',
-      (SELECT count(*) FROM _sqlx_migrations WHERE success), (SELECT count(*) FROM jogador),
-      (SELECT count(*) FROM batalha), (SELECT count(*) FROM movimento_moedas),
-      (SELECT count(*) FROM jogador j WHERE moedas <>
-        (SELECT COALESCE(sum(valor), 0) FROM movimento_moedas WHERE jogador_id = j.id)))")
+      (SELECT count(*) FROM public._sqlx_migrations WHERE success), (SELECT count(*) FROM public.jogador),
+      (SELECT count(*) FROM public.batalha), (SELECT count(*) FROM public.movimento_moedas),
+      (SELECT count(*) FROM public.jogador j WHERE moedas <>
+        (SELECT COALESCE(sum(valor), 0) FROM public.movimento_moedas WHERE jogador_id = j.id)))")
   compor exec -T banco dropdb -U armada --force armada_teste
   echo "$arquivo: $situacao"
   [[ $situacao != "0 migrações"* && $situacao == *", 0 saldos errados" ]] || falhar "a cópia restaurada está errada"
