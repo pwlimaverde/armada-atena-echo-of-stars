@@ -29,7 +29,7 @@ Em Rust, existe o workspace de `server/`, com `motor`, `contrato` e `api`. Ainda
 - **Não compile Rust no PC nem na VPS:** nada de `cargo build`, `check`, `clippy`, `test` ou `run`. Quem verifica é o CI.
 - Não invente regra nem número do jogo. Faltou algo, pergunte ao Paulo.
 - Só Paulo transforma proposta em decisão. Decisão nova ganha uma linha no Histórico de `docs/arquitetura.md`.
-- Números do jogo ficam em `constantes.json`, gerado da referência. Nunca à mão no código.
+- Números do jogo ficam em `constantes.json`, gerado da referência. Nunca à mão no código. Regras de conta que não saem do motor ficam em `server/crates/api/regras.json`.
 - O app nunca calcula resultado e nunca depende do crate `motor`. O servidor nunca envia a formação do rival da Arena antes da luta.
 - Dinheiro real só compra aparência. Recuse código que venda moeda, experiência, peça ou tempo.
 - Toda mudança de moeda passa por `movimento_moedas`, na mesma transação.
