@@ -12,7 +12,7 @@ Cada informação mora em um lugar só:
 | `.claude/rules/` | Padrão de código de cada pasta | `rust.md` ao abrir arquivo de `server/` ou `app/rust/`; `godot.md`, de `app/`. Os agentes também leem no início |
 | `.claude/agents/` | Quem faz: área, limites e entrega | Quando a tarefa é delegada |
 | `.claude/skills/` | Como fazer: passo a passo | Quando o assunto aparece ou por `/nome` |
-| `.claude/roteador/` | Configuração, tarefas, decisões e relatórios do plugin roteador. Vai para o Git, menos `.env`, travas e cache ([PC e VPS](vps.md)) | Pelo próprio plugin |
+| `.claude/roteador/` | Plugin roteador. Vão para o Git só `config.json` e `regras.md`; tarefas, decisões e relatórios são de cada máquina ([PC e VPS](vps.md)) | Pelo próprio plugin |
 
 ## Agentes
 

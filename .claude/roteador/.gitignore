@@ -1,17 +1,7 @@
-# O estado do roteador vai para o git (PC e VPS compartilham). Fica fora só o que segue.
-# Atenção: `roteador instalar --forcar` troca este arquivo pelo padrão, que ignora quase tudo.
-
-# Segredo
-.env
-.env.*
-
-# Travas e temporários de gravação
-*.lock
-*.tmp
-
-# Cache desta máquina, recriado sozinho
-catalogo_sessao/
-catalogo_sessao.json
-classificador.json
-retencao.json
-status.txt
+# Só a configuração do roteador vai para o Git. Tarefas, decisões, sessões, execuções,
+# relatórios e o modo são de cada máquina: compartilhados, geravam conflito entre PC e VPS.
+# Atenção: `roteador instalar --forcar` troca este arquivo pelo padrão.
+*
+!.gitignore
+!config.json
+!regras.md

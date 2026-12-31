@@ -1,2 +1,0 @@
-<!-- roteador: parada -->
-/model claude-opus-5-6
