@@ -2,33 +2,62 @@
 
 use std::future::Future;
 use std::io;
+use std::net::SocketAddr;
 use std::time::Duration;
 
-use axum::extract::State;
+use axum::body::Body;
+use axum::extract::{Request, State};
 use axum::http::StatusCode;
+use axum::middleware::Next;
+use axum::response::Response;
 use axum::routing::get;
 use axum::serve::ListenerExt;
 use axum::{Json, Router, middleware};
-use contrato::v1::jogo_server::{Jogo, JogoServer};
+use contrato::v1::jogo_server::JogoServer;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio::net::TcpListener;
 use tokio::time::timeout;
+use tonic::Status;
 use tonic::service::Routes;
 
+use crate::erro::Erro;
+use crate::grpc::ServicoJogo;
+use crate::regras::Regras;
+use crate::versao::Versao;
 use crate::{banco, registro};
 
 const PRAZO_DA_SAUDE: Duration = Duration::from_secs(2);
 
-/// Borda gRPC: converte a mensagem, chama a regra e converte de volta.
-struct ServicoJogo;
+/// O maior pedido previsto é uma formação, com menos de 1 KiB. O padrão do tonic é 4 MiB.
+const MAIOR_MENSAGEM: usize = 16 * 1024;
 
-impl Jogo for ServicoJogo {}
+#[derive(Debug, Clone)]
+pub struct Opcoes {
+    /// App mais antigo que isto recebe `versao_antiga`. Vazia, aceita qualquer versão.
+    pub versao_minima: Option<Versao>,
+    /// Ligada, o endereço do jogador vem do `x-forwarded-for`. Só ligue se o
+    /// servidor estiver mesmo atrás de um proxy: sem ele, o jogador inventa o endereço.
+    pub atras_de_proxy: bool,
+    /// Tempo máximo de um pedido gRPC. Passou, a transação é desfeita.
+    pub prazo: Duration,
+}
+
+impl Default for Opcoes {
+    fn default() -> Self {
+        Self {
+            versao_minima: None,
+            atras_de_proxy: false,
+            prazo: Duration::from_secs(10),
+        }
+    }
+}
 
 /// Atende até `parada` terminar, e então conclui os pedidos em andamento.
 pub async fn servir(
     ouvinte: TcpListener,
     banco: PgPool,
+    opcoes: Opcoes,
     parada: impl Future<Output = ()> + Send + 'static,
 ) -> io::Result<()> {
     // Sem isto, a resposta pequena pode esperar para ser enviada junto com a próxima.
@@ -37,16 +66,32 @@ pub async fn servir(
             tracing::debug!(%erro, "não foi possível ligar o TCP_NODELAY");
         }
     });
-    axum::serve(ouvinte, rotas(banco))
-        .with_graceful_shutdown(parada)
-        .await
+    let rotas = rotas(banco, Regras::embutidas()?, opcoes);
+    axum::serve(
+        ouvinte,
+        rotas.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(parada)
+    .await
 }
 
-fn rotas(banco: PgPool) -> Router {
-    Routes::new(JogoServer::new(ServicoJogo))
+fn rotas(banco: PgPool, regras: Regras, opcoes: Opcoes) -> Router {
+    let prazo = opcoes.prazo;
+    let jogo = JogoServer::new(ServicoJogo::novo(banco.clone(), regras, opcoes))
+        .max_decoding_message_size(MAIOR_MENSAGEM);
+    Routes::new(jogo)
         .into_axum_router()
+        // Antes de /saude, que tem prazo próprio.
+        .layer(middleware::from_fn_with_state(prazo, limitar_prazo))
         .route("/saude", get(saude).with_state(banco))
         .layer(middleware::from_fn(registro::registrar))
+}
+
+async fn limitar_prazo(State(prazo): State<Duration>, pedido: Request, seguinte: Next) -> Response {
+    match timeout(prazo, seguinte.run(pedido)).await {
+        Ok(resposta) => resposta,
+        Err(_) => Status::from(Erro::Prazo).into_http::<Body>(),
+    }
 }
 
 /// Diz se servidor e banco respondem. O verificador externo decide pelo código HTTP.

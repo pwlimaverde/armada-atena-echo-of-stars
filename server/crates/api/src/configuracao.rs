@@ -4,12 +4,17 @@ use std::net::{Ipv4Addr, SocketAddr};
 
 use sqlx::postgres::PgConnectOptions;
 
+use crate::servidor::Opcoes;
+use crate::versao::Versao;
+
 /// Sem `Debug`, de propósito: `banco` leva a senha.
 pub struct Configuracao {
     /// `DATABASE_URL`, obrigatória.
     pub banco: PgConnectOptions,
     /// `ENDERECO`. O padrão só aceita conexão da própria máquina.
     pub endereco: SocketAddr,
+    /// `VERSAO_MINIMA` e `ATRAS_DE_PROXY`.
+    pub opcoes: Opcoes,
 }
 
 /// As mensagens não repetem o valor recebido, que pode conter a senha.
@@ -21,6 +26,10 @@ pub enum ErroConfiguracao {
     BancoInvalido,
     #[error("ENDERECO inválido: use ip:porta, como 127.0.0.1:8080")]
     EnderecoInvalido,
+    #[error("VERSAO_MINIMA inválida: use três números, como 1.2.3")]
+    VersaoInvalida,
+    #[error("ATRAS_DE_PROXY inválida: use sim ou nao")]
+    ProxyInvalido,
 }
 
 impl Configuracao {
@@ -39,7 +48,23 @@ impl Configuracao {
                 .map_err(|_| ErroConfiguracao::EnderecoInvalido)?,
             None => SocketAddr::from((Ipv4Addr::LOCALHOST, 8080)),
         };
-        Ok(Self { banco, endereco })
+        let versao_minima = variavel("VERSAO_MINIMA")
+            .map(|texto| Versao::ler(&texto).ok_or(ErroConfiguracao::VersaoInvalida))
+            .transpose()?;
+        let atras_de_proxy = match variavel("ATRAS_DE_PROXY").as_deref() {
+            None | Some("nao") => false,
+            Some("sim") => true,
+            Some(_) => return Err(ErroConfiguracao::ProxyInvalido),
+        };
+        Ok(Self {
+            banco,
+            endereco,
+            opcoes: Opcoes {
+                versao_minima,
+                atras_de_proxy,
+                ..Opcoes::default()
+            },
+        })
     }
 }
 
@@ -87,6 +112,33 @@ mod testes {
         assert_eq!(
             ler(Some(BANCO), Some("8080")),
             Err(ErroConfiguracao::EnderecoInvalido)
+        );
+    }
+
+    fn opcoes(nome: &str, valor: &str) -> Result<Opcoes, ErroConfiguracao> {
+        Configuracao::ler(|pedida| match pedida {
+            "DATABASE_URL" => Some(BANCO.to_owned()),
+            _ => (pedida == nome).then(|| valor.to_owned()),
+        })
+        .map(|configuracao| configuracao.opcoes)
+    }
+
+    #[test]
+    fn versao_minima_e_proxy_vem_do_ambiente() {
+        let padrao = opcoes("OUTRA", "").unwrap();
+        assert_eq!((padrao.versao_minima, padrao.atras_de_proxy), (None, false));
+
+        let versao = opcoes("VERSAO_MINIMA", "1.2.3").unwrap().versao_minima;
+        assert_eq!(versao, Versao::ler("1.2.3"));
+        assert!(opcoes("ATRAS_DE_PROXY", "sim").unwrap().atras_de_proxy);
+
+        assert_eq!(
+            opcoes("VERSAO_MINIMA", "nova").err(),
+            Some(ErroConfiguracao::VersaoInvalida)
+        );
+        assert_eq!(
+            opcoes("ATRAS_DE_PROXY", "talvez").err(),
+            Some(ErroConfiguracao::ProxyInvalido)
         );
     }
 }

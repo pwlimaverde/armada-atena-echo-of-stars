@@ -4,6 +4,12 @@
 
 pub mod banco;
 pub mod configuracao;
+pub mod conta;
 pub mod erro;
+pub mod eu;
+mod grpc;
+mod limites;
 mod registro;
+pub mod regras;
 pub mod servidor;
+pub mod versao;

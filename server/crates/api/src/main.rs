@@ -39,7 +39,7 @@ async fn rodar() -> Result<(), ErroAoRodar> {
 
     let ouvinte = TcpListener::bind(configuracao.endereco).await?;
     tracing::info!(endereco = %ouvinte.local_addr()?, "servidor no ar");
-    servidor::servir(ouvinte, banco, sinal_de_parada()).await?;
+    servidor::servir(ouvinte, banco, configuracao.opcoes, sinal_de_parada()).await?;
     tracing::info!("servidor encerrado");
     Ok(())
 }

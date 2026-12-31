@@ -1,0 +1,20 @@
+{
+  "lutas_com_premio_por_dia": 10,
+  "conta_nova": {
+    "modelos": [
+      { "peca": "fc", "atributos": "L" },
+      { "peca": "si", "atributos": "M" },
+      { "peca": "sa", "atributos": "B" },
+      { "peca": "m", "atributos": "" },
+      { "peca": "br", "atributos": "" },
+      { "peca": "al", "atributos": "" }
+    ],
+    "formacao": {
+      "naves": [
+        { "p": "fc", "q": "C1T", "d": true },
+        { "p": "sa", "q": "I3T", "d": false }
+      ],
+      "modulos": ["al", "br"]
+    }
+  }
+}

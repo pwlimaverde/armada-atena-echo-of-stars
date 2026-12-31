@@ -4,6 +4,7 @@ mod comum;
 
 use std::net::SocketAddr;
 
+use api::servidor::Opcoes;
 use contrato::v1::jogo_client::JogoClient;
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
@@ -29,7 +30,7 @@ async fn pedir_saude(endereco: SocketAddr) -> (String, String) {
 
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn saude_responde_com_o_banco_no_ar(banco: PgPool) {
-    let endereco = comum::subir(banco).await;
+    let endereco = comum::subir(banco, Opcoes::default()).await;
 
     let (situacao, corpo) = pedir_saude(endereco).await;
 
@@ -43,7 +44,7 @@ async fn saude_avisa_que_o_banco_esta_fora() {
     let banco = PgPoolOptions::new()
         .connect_lazy("postgres://ninguem@127.0.0.1:1/nada")
         .unwrap();
-    let endereco = comum::subir(banco).await;
+    let endereco = comum::subir(banco, Opcoes::default()).await;
 
     let (situacao, corpo) = pedir_saude(endereco).await;
 
@@ -53,7 +54,7 @@ async fn saude_avisa_que_o_banco_esta_fora() {
 
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn grpc_atende_na_mesma_porta_e_recusa_metodo_desconhecido(banco: PgPool) {
-    let endereco = comum::subir(banco).await;
+    let endereco = comum::subir(banco, Opcoes::default()).await;
     let url = format!("http://{endereco}");
     // O cliente gerado, o mesmo que o app usa, abre a conexão.
     JogoClient::connect(url.clone()).await.unwrap();

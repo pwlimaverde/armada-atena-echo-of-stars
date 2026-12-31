@@ -118,13 +118,26 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - &testes
         run: cargo test --workspace --locked
-      # O programa de verdade, com um banco vazio: migra, responde e encerra com o SIGTERM do Docker.
-      - name: Servidor sobe com um comando e /saude responde
+      - name: Instalar o grpcurl
+        run: |
+          curl --silent --show-error --fail --location --max-time 60 --retry 3 -o "$RUNNER_TEMP/grpcurl.tar.gz" \
+            https://github.com/fullstorydev/grpcurl/releases/download/v1.9.4/grpcurl_1.9.4_linux_x86_64.tar.gz
+          echo "97e13d58d2733a0e62cd2571d1d5f0c02823f0d25282f08bddedf1ad9c5d1736  $RUNNER_TEMP/grpcurl.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/grpcurl.tar.gz" -C "$RUNNER_TEMP" grpcurl
+      # O programa de verdade, com um banco vazio: migra, responde, cria conta e encerra com o SIGTERM do Docker.
+      - name: Servidor sobe com um comando, e a linha de comando cria e consulta a conta
         run: |
           psql "$DATABASE_URL" -c 'CREATE DATABASE servidor'
           DATABASE_URL=postgres://postgres@127.0.0.1:5432/servidor timeout 120 target/debug/api &
           servidor=$!
           curl --silent --show-error --fail --max-time 5 --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/saude
+          pedir() {
+            "$RUNNER_TEMP/grpcurl" -plaintext -max-time 10 -import-path crates/contrato/proto -proto armada/v1/jogo.proto \
+              -H 'x-versao: 0.1.0' "${@:2}" 127.0.0.1:8080 "armada.v1.Jogo/$1"
+          }
+          token=$(pedir CriarConta -d '{"apelido": "Bia Cometa", "plataforma": "PLATAFORMA_DEV"}' | jq -er .token)
+          pedir VerEu -H "authorization: Bearer $token" | tee "$RUNNER_TEMP/eu.json"
+          jq -e '.apelido == "Bia Cometa" and .nivel == 1 and .moedas == 40' "$RUNNER_TEMP/eu.json"
           pkill -TERM -x api
           wait "$servidor"
 
