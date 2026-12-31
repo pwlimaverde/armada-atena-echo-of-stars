@@ -165,9 +165,10 @@ pedir() { grpcurl -plaintext -import-path server/crates/contrato/proto -proto ar
 pedir CriarConta -d '{"apelido": "Bia Cometa", "plataforma": "PLATAFORMA_DEV"}'
 pedir VerEu -H 'authorization: Bearer <token>'
 pedir LiberarModelo -H 'authorization: Bearer <token>' -d '{"peca": "fi"}'
-pedir Lutar -H 'authorization: Bearer <token>' -d "{\"chave\": \"$(uuidgen)\", \"tipo\": \"TIPO_DE_LUTA_PREMIO\"}"
 pedir Lutar -H 'authorization: Bearer <token>' \
-  -d "{\"chave\": \"$(uuidgen)\", \"tipo\": \"TIPO_DE_LUTA_TREINO\", \"forca\": \"FORCA_DO_TREINO_FACIL\"}"
+  -d '{"chave": "<UUID novo>", "tipo": "TIPO_DE_LUTA_PREMIO"}'
+pedir Lutar -H 'authorization: Bearer <token>' \
+  -d '{"chave": "<UUID novo>", "tipo": "TIPO_DE_LUTA_TREINO", "forca": "FORCA_DO_TREINO_FACIL"}'
 ```
 
 ## Cliente
@@ -233,5 +234,5 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Na S3, por delegação do Paulo: a nave liberada vem com laser; subir uma nave exige o atributo novo no mesmo pedido, para não invalidar formação; repetir liberar ou subir não cobra de novo; e pular nível é recusado |
 | 31/12/2026 | Na S4, por delegação do Paulo: a formação segue os limites do menor entre o nível do jogador e o último nível do rank dela (rank × 3 + 3); incompleta pode ser salva e continuar ativa, mas não luta; rank futuro é recusado; e, no nível médio, peça repetida pesa uma vez |
 | 31/12/2026 | Na S5, por delegação do Paulo: os 540 times do computador são as sementes e os pontos do protótipo 12 (`SEM`), gravados por migração gerada, e a frota é montada na hora pela regra dele (`frota`), com um nível por modelo, e não pelo simulador |
-| 31/12/2026 | Na S6, por delegação do Paulo: a 11ª luta com prêmio do dia é recusada, e o app pede treino; repetir a `chave` devolve a luta guardada, mesmo com outro tipo no pedido, e não conta na regra de 1 luta por segundo; o time do treino varia em volta da posição da força, e o nome e o tema dos times vêm do protótipo 12 (`sparring` e `robo`); e a versão do motor é gravada na primeira luta depois de o servidor iniciar |
+| 31/12/2026 | Na S6, por delegação do Paulo: a 11ª luta com prêmio do dia é recusada, e o app pede treino; repetir a `chave` devolve a luta guardada, mesmo com outro tipo no pedido, e repetir a última é livre na regra de 1 luta por segundo; o time do treino varia em volta da posição da força, e o nome e o tema dos times vêm do protótipo 12 (`sparring` e `robo`); e a versão do motor é gravada na primeira luta depois de o servidor iniciar |
 | 31/12/2026 | Na S6, por delegação do Paulo: até a R4 criar a classificação, a pontuação do nível 9 fica em `jogador.pontos`, já com a conta do nível 9. Jogador real como rival, com a faixa de 0,25 e o prazo de 7 dias, fica para a R2, como na parte 19 |
