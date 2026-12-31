@@ -193,7 +193,8 @@ func _na_tela(numero: int, vida: float) -> bool:
 
 ## Confere o desenho logo depois de o campo receber cada evento.
 func _observar(leitor: LeitorDaLuta) -> void:
-	if leitor != _tela.leitor() or leitor == _observada:
+	# A resposta atrasada pode chegar com a tela já fechada.
+	if not is_instance_valid(_tela) or leitor != _tela.leitor() or leitor == _observada:
 		return
 	_observada = leitor
 	_desenhados.clear()

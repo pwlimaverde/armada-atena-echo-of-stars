@@ -59,7 +59,7 @@ func montar(codigo: String, do_rival: bool, com_defletor: bool, vida_cheia: floa
 	_hangar.text = tr("PECA_HANGAR")
 	_hangar.modulate = COR_DO_HANGAR
 	_destrocos.material_override = _sem_luz(cor)
-	_explosao.material_override = _sem_luz(Color("ffb060"))
+	_explosao.material_override = _sem_luz(Color("ffb060", 0.9))
 	_explosao.visible = false
 	_vida_cheia = vida_cheia
 	_mostrar_vida(vida_cheia)
