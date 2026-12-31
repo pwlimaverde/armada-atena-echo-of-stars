@@ -1,0 +1,25 @@
+[package]
+name = "api"
+description = "Servidor do jogo: gRPC, /saude e banco"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum.workspace = true
+contrato = { workspace = true, features = ["servidor"] }
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tonic = { workspace = true, features = ["codegen", "router"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+contrato = { workspace = true, features = ["cliente"] }
+tokio = { workspace = true, features = ["io-util"] }
+tonic = { workspace = true, features = ["channel"] }
+tonic-prost.workspace = true
