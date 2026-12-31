@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Armada Atena: Eco das Estrelas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Protótipo jogável de um autobattler espacial em 3D. Tem campanha de 18 missões para reacender 9 Faróis, academia com 6 lições, Arena contra rivais de formação secreta, campo de provas, treino e desafio por código. O jogador monta naves num cubo de 3 por 3 por 3 em volta da nave-mãe, e a batalha é automática. Lembra Teamfight Tactics e Super Auto Pets.">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#170c2b;--pn:#271545;--p2:#3a2263;--ink:#f8f1ff;--mu:#c8b6e4;--ac:#ff7ac0;--ai:#2d0420;color-scheme:dark}
+:root[data-t=cin]{--bg:#24110c;--pn:#3a1f17;--p2:#542f24;--ink:#fff3ea;--mu:#e0bba6;--ac:#ff9a4a;--ai:#2b1000}
+:root[data-t=rui]{--bg:#04242a;--pn:#0a3a40;--p2:#125058;--ink:#ecfffb;--mu:#a6d8d2;--ac:#7ff0d2;--ai:#03302a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1px 1px at 20px 30px,#fff9,#0000),radial-gradient(1.5px 1.5px at 130px 90px,#fff7,#0000),radial-gradient(1px 1px at 75px 160px,#fff8,#0000),var(--bg);background-size:180px 200px,240px 220px,210px 260px,auto;color:var(--ink);font:16px/1.45 Saira,system-ui,sans-serif;overflow-x:clip;padding-block:12px 28px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,.go,.st b,#ck{font-family:"Saira Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0}h1{font-size:32px}h2{font-size:23px}p{margin:0}
+main{max-width:1000px;margin:auto;display:grid;gap:12px 22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}header{grid-column:1/-1}}
+@media(max-width:520px){h1{font-size:24px}.st{gap:12px!important}.st b{font-size:21px!important}}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.st{flex:none;display:flex;gap:16px;text-align:right}.st div{font-size:13px;color:var(--mu)}.st b{display:block;font-size:24px;color:var(--ink)}
+button{font:600 15px/1.2 Saira,sans-serif;color:var(--ink);background:var(--p2);border:2px solid transparent;border-radius:10px;min-height:44px;padding:6px 10px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{border-color:var(--ac)}button:focus-visible,g:focus-visible{outline:3px solid var(--ac);outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+.go{background:var(--ac);color:var(--ai);font-size:21px;width:100%;min-height:54px}
+.riv,.th{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.riv button{text-align:left}button small{display:block;font-weight:400;font-size:13px;color:var(--mu)}
+#tabs{display:grid;gap:10px}#tabs[hidden]{display:none}
+.hud{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:10px;align-items:end;font-size:14px}.hud b{font-size:30px;text-align:center}.hud span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bd{width:100%;max-width:480px;display:block;margin:auto;touch-action:manipulation}#bd .c{cursor:pointer}section{display:grid;gap:10px;align-content:start}
+.box{background:var(--pn);border-radius:14px;padding:14px;display:grid;gap:10px}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}.pc,.th button{padding:6px;text-align:center;font-size:13px}.pc svg,.th svg{width:44px;height:44px;display:block;margin:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.bar{height:12px;border-radius:6px;background:var(--p2);overflow:hidden}.bar i{display:block;height:100%;width:100%;background:var(--ac)}
+.mu{color:var(--mu);font-size:14px}#msg{min-height:40px}.nw{color:var(--ac);font-weight:600}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 4px;text-align:right}td:first-child{text-align:left}
+.at{display:grid;grid-template-columns:minmax(0,1fr) 44px 74px 44px;gap:6px;align-items:center}.at small{display:block;color:var(--mu);font-size:13px}.at svg{width:18px;height:18px;vertical-align:-3px}.at button{font-size:20px;padding:0}
+.pp{display:flex;gap:3px}.pp i{flex:1;height:14px;border-radius:3px;background:var(--p2)}.pp i.on{background:var(--ac)}
+.tray{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.tray button{flex:none;width:76px;padding:4px 2px;font-size:13px;text-align:center}.tray svg{width:34px;height:34px;display:block;margin:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cubo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.sec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.sec h3{grid-column:1/-1;margin:0;font:800 17px "Saira Condensed",Impact,sans-serif;text-align:center}
+.mods h2 small{font:400 14px Saira,sans-serif;color:var(--mu)}.mods h3{margin:6px 0 0;font:600 15px Saira,sans-serif;color:var(--ac)}.mods{display:grid;gap:6px;background:var(--pn);border-radius:14px;padding:12px}.mod{display:grid;grid-template-columns:34px minmax(0,1fr) 44px 50px 44px;gap:6px;align-items:center;font-size:15px}.mod svg{width:34px;height:34px}.mod small{display:block;color:var(--mu);font-size:13px}.mod b{text-align:center;font-size:14px}.mod button{padding:0;font-size:20px}.dm{grid-template-columns:34px minmax(0,1fr) 128px}.mod.dm button{font-size:14px}.q.df{border-color:#7fd4ff;box-shadow:inset 0 0 0 1px #7fd4ff}.mod .lk{grid-column:3/-1;font-size:14px}
+.q{min-height:52px;padding:2px 0;font-size:13px;line-height:1.1;background:color-mix(in srgb,var(--p2) 45%,transparent);border:1.5px solid color-mix(in srgb,var(--mu) 28%,transparent);border-radius:7px;color:var(--mu)}.q svg{width:26px;height:26px;display:block;margin:auto}.q.on{border-color:#fff;color:#fff}.q.has{background:var(--p2);color:var(--ink)}.q.ok{border-color:#ffe98a;color:#ffe98a}.q.rv.has{border-color:#ff5b5b}
+main:not(.lut) #cv{height:clamp(270px,42svh,520px)}
+.sur{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(120px,.7fr);gap:12px;align-items:center;background:var(--pn);border-radius:14px;padding:10px 12px}.sur svg{width:52px}.sur b{font-size:18px;display:block;line-height:1.2}.sur small{color:var(--mu);font-size:13px;display:block}#av{height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font:800 22px/1.25 "Saira Condensed",Impact,sans-serif;color:var(--ac)}#av[hidden]{display:none}.slot{display:grid;gap:6px}.slot h3{margin:4px 0 0;font:600 15px Saira,sans-serif}.es{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.es button{padding:6px 4px;font-size:14px}.es svg,.tg svg{width:18px;height:18px;vertical-align:-4px}.fr{font-size:18px;line-height:1.35}.fi{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:center}.fi>svg{width:40px}.tg{display:inline-block;margin-right:12px;font-size:14px}div.q{display:grid;justify-items:center;align-content:center}@media(max-width:520px){#av{font-size:19px}}
+.qm{flex:1;max-width:420px}.qm b{font:800 24px/1.05 "Saira Condensed",Impact,sans-serif;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qm small{color:var(--mu);font-size:14px}.qm .bar{height:7px;margin-top:4px}
+#cena[hidden]{display:none}main.um{max-width:680px;grid-template-columns:minmax(0,1fr)}main.home #v3 .cb,main.home #v3 .zm,main.home #inf,main.home #msg{display:none}main.home #cv{height:clamp(200px,30svh,420px)!important}
+.sur.dois{grid-template-columns:minmax(0,1fr) minmax(112px,.5fr)}.sur.dois b{overflow-wrap:anywhere}
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+#nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px max(8px,calc(50vw - 340px)) calc(6px + env(safe-area-inset-bottom,0px));background:var(--pn);border-top:1px solid var(--p2);z-index:5}#nav[hidden]{display:none}#nav button{background:none;color:var(--mu);font-size:13px;min-height:52px;padding:4px 0}#nav svg{width:24px;height:24px;display:block;margin:0 auto 2px;fill:currentColor}#nav [aria-current]{color:var(--ac);background:var(--p2)}
+.fars{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;text-align:center}.fars svg{width:100%;max-width:38px}.fars small{display:block;color:var(--mu);font-size:13px}.fars .on small{color:var(--ink)}
+.fh{margin:6px 0 0;font:600 15px Saira,sans-serif;display:flex;align-items:center;gap:6px}.fh svg{width:24px;height:24px}.box h3{margin:4px 0 0;font:600 15px Saira,sans-serif}
+.ml{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;min-height:52px}.ml i{font-style:normal;font-size:15px;color:#ffe98a;white-space:nowrap}.ml em,.st3 em{font-style:normal;opacity:.3;color:var(--mu)}.st3{font-size:34px;line-height:1;color:#ffe98a}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.seg button{padding:6px 4px;font-size:14px}.ops{display:grid;gap:8px}.ops button{min-height:54px;font-size:17px}
+.vt{justify-self:start;background:none;color:var(--ac);padding:0;min-height:44px}.lk2{background:none;color:var(--ac);padding:0;min-height:32px;font-size:14px}
+input,textarea{font:16px Saira,system-ui,sans-serif;width:100%;background:var(--bg);color:var(--ink);border:2px solid var(--p2);border-radius:10px;padding:10px;resize:vertical}textarea{font-size:13px;overflow-wrap:anywhere}input:focus-visible,textarea:focus-visible{outline:3px solid var(--ac)}.par{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}label{font-weight:600}
+.lg{display:flex;justify-content:space-between;align-items:center;gap:10px}.lg small{display:block;color:var(--mu);font-size:14px}.dst{border:2px solid var(--ac)}.ini{gap:14px}.ini h1{font-size:40px}
+.op{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.op button{padding:4px 2px}
+#v3{display:grid;gap:8px}#v3[hidden]{display:none}.vb{position:relative}#cv{display:block;width:100%;height:clamp(380px,62svh,820px);touch-action:pan-y;cursor:grab;border-radius:14px;background:#05060f;outline-offset:-3px}#cv:active{cursor:grabbing}#cv:focus-visible{outline:3px solid var(--ac)}
+.zm{position:absolute;right:8px;bottom:8px;display:grid;gap:6px}.zm button{width:44px;font-size:21px;padding:0}.cb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cb button{padding:4px 2px;font-size:14px}main.lut{max-width:1500px;grid-template-columns:minmax(0,1fr)}main.lut #side{max-width:760px;width:100%;margin-inline:auto}@media(max-width:759px){.vb{margin-inline:calc(-1*max(3vw,16px))}#cv{border-radius:0}}#inf{min-height:42px}#msg:empty{display:none}.wp{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}.wp i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}</style>
+</head>
+<body>
+<main>
+<header><div class="qm"><b id="quem"></b><small id="rk"></small><div class="bar" aria-label="Experiência"><i id="xp"></i></div></div><div class="st"><div><b id="coin"></b>moedas</div></div></header>
+<section id="cena"><div class="sur" id="riv"></div><p id="av" aria-live="polite" hidden></p><div id="v3" hidden><div class="vb"><canvas id="cv" tabindex="0" role="img" aria-label="Campo de batalha em 3D, com três setores do espaço, um embaixo do outro. Setas giram a câmera."></canvas><div class="zm"><button data-zo=".84" aria-label="Aproximar">+</button><button data-zo="1.19" aria-label="Afastar">−</button></div></div><p class="mu" id="inf"></p><div class="cb" role="group" aria-label="Câmera"><button data-cam="d" aria-pressed="true">Geral</button><button data-cam="l" aria-pressed="false">De lado</button><button data-cam="c" aria-pressed="false">Seguir nave</button><button id="gr" aria-pressed="false">Grade</button></div></div><svg id="bd" role="group" aria-label="Mapa"></svg><p class="mu" id="msg" aria-live="polite"></p><div id="tabs"></div></section>
+<section id="side"></section>
+</main>
+<nav id="nav" aria-label="Telas"></nav>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+{
+// === MOTOR: cópia exata de motor_de_batalha.js. Mudou lá, copie para cá. ===
+// MOTOR DE BATALHA. Regras aprovadas em 30/12/2026, para o protótipo 11. É a referência para a versão em Rust.
+// Não usa sorteio: as mesmas formações dão sempre o mesmo resultado.
+//
+// Mapa: célula = setor * 35 + linha * 5 + coluna, em 5 setores, 7 linhas e 5 colunas. São os quadrantes de voo.
+//   Linhas 0 a 2 são do lado B (rival), 3 é a neutra, 4 a 6 são do lado A.
+//   Distância = diferença de colunas + de linhas + de setores.
+// Tempo: 1 passo = 0,1 segundo. A batalha vai até 600 passos. Todos decidem com o mesmo mapa e os avanços saem juntos.
+//
+// Formação (entrada): lista de peças { z, s, p: código, lv: nível, a: atributos, w: arma principal, d: nível do defletor }.
+//   z setor do cubo: 0 Superior, 1 Central, 2 Inferior. s espaço de 0 a 8, da frente para trás, 3 por linha.
+//   A nave-mãe é obrigatória: { z: 1, s: 7, p: "t", lv: 1 a 3, conforme o rank }.
+//   Módulo não ocupa espaço no cubo: { z: -1, s: 0, p: "br", lv: 1 }.
+//   a só existe nas naves: L laser, M míssil, B bomba, l antilaser, m antimíssil, b antibomba.
+//     Cada atributo escolhido vale 5 pontos. São 1, 2 ou 3 atributos, conforme o nível da nave. Exemplo: { L: 5, m: 5 }.
+//   w só existe nas naves: a arma escolhida no nível 1. Sem w, a principal é a primeira na ordem L, M, B.
+//   d só existe nas naves e é opcional.
+// O motor não confere os limites de montagem. Quem chama valida pela tabela NIV e por lim(código).
+//
+// Códigos: fi si ni Interceptadores | fc sc nc Cruzadores | fa sa na Artilheiros (f Ferro, s Solar, n Névoa) | t Nave-mãe
+//          br Reator | bo Oficina | bg Gerador | ha Hangar
+//          al Canhão laser | am Lança-mísseis | ab Lança-bombas | be Superdefletor
+//
+// P (naves): [facção, movimento, passos entre avanços, alcance, vida, ataque]
+//   movimento: p Passo, r Reta, s Salto, f Flanco
+// C (constantes): B0 força inicial da arma principal | PP força por ponto | full dano com 100% | cd passos entre tiros
+//   SPL bomba nos vizinhos | SHP redução por ponto de escudo | df defletor | be superdefletor | ma arma da nave-mãe
+//   rea, ger, ofi efeito dos módulos | ha vida com que a nave volta | HT passos até ela voltar | AL alcance dos módulos e do superdefletor
+//   M2 valor do segundo módulo igual | VAN vantagem e desvantagem da arma contra a classe | EXP dano na nave-mãe exposta
+//   tw nave-mãe (alcance, passos entre avanços, passos entre pulsos, dano do pulso, vida)
+//   fac bônus por naves da mesma facção. Listas de 3 valores são por nível.
+// CLASSE, FORTE e FRACA: classe de cada nave e a classe em que cada arma causa mais ou menos dano.
+// NIV: rank, naves, encaixes e experiência de cada nível do jogador, de 1 a 9. lim: módulos iguais por nave-mãe.
+//
+// sim(A, B) devolve: win (0 A, 1 B, 2 empate), how (n nave-mãe destruída, t tempo), t passos, kf vida final das
+//   naves-mãe, al naves vivas, dl dano por arma, kd dano na nave-mãe, sd dano nas naves, ab segurado por defletor,
+//   held segurado por escudo, fix consertado, tw parte do dano nas naves que vem do pulso, ev lista de eventos
+//   [passo, tipo, ...]: m avanço, s tiro, d dano, h conserto, e carga do defletor, q queda de quem volta pelo Hangar,
+//   r volta pelo Hangar [passo, r, nave, vida, célula], x destruição.
+const W = 5,
+  H = 7,
+  N = 35,
+  Z = 5,
+  T = N * Z;
+const C = {
+  B0: 0.85,
+  PP: 0.03,
+  full: { L: 28, M: 52, B: 52 },
+  cd: { L: 6, M: 13, B: 15 },
+  SPL: 0.25,
+  SHP: 0.06,
+  df: [320, 350, 380],
+  be: [380, 420, 460],
+  ma: [0.27, 0.3, 0.33],
+  rea: [0.18, 0.21, 0.24],
+  ger: [0.18, 0.21, 0.24],
+  ofi: [9, 11, 13],
+  ha: [0.15, 0.18, 0.21],
+  HT: 30,
+  AL: 2,
+  M2: 0.5,
+  VAN: 0.2,
+  EXP: 2,
+  tw: { r: 2, iv: 25, cd: 10, d: [4, 5, 6], hp: [650, 700, 750] },
+  fac: [0, 0, 0.05, 0.08],
+};
+const P = {
+  fi: ["f", "r", 15, 1, 660, 1.24],
+  si: ["s", "s", 15, 2, 640, 1.16],
+  ni: ["n", "f", 8, 2, 560, 1.18],
+  fc: ["f", "p", 16, 1, 760, 0.98],
+  sc: ["s", "r", 24, 1, 740, 1.03],
+  nc: ["n", "f", 16, 2, 800, 0.9],
+  fa: ["f", "p", 24, 3, 480, 1.11],
+  sa: ["s", "r", 30, 3, 450, 1.18],
+  na: ["n", "s", 30, 4, 460, 1.03],
+};
+// i Interceptador, c Cruzador, a Artilheiro
+const CLASSE = { fi: "i", si: "i", ni: "i", fc: "c", sc: "c", nc: "c", fa: "a", sa: "a", na: "a" };
+const FORTE = { L: "i", M: "c", B: "a" },
+  FRACA = { L: "c", M: "a", B: "i" };
+const MOD = ["br", "bo", "bg", "al", "am", "ab", "be", "ha"],
+  lim = (p) => (p === "ha" ? 1 : 2),
+  SH = Object.keys(P),
+  NIV = [2, 2, 2, 3, 3, 3, 5, 5, 5].map((naves, i) => ({
+    rank: (i / 3) | 0,
+    naves,
+    enc: i + 3,
+    xp: [0, 40, 100, 200, 340, 520, 750, 1050, 1400][i],
+  }));
+// Quadrantes: distância = colunas + linhas + setores de diferença (sem diagonal). 6 vizinhos por quadrante.
+const AC = [...Array(T).keys()],
+  xyz = (c) => [c % W, ((c % N) / W) | 0, (c / N) | 0],
+  DD = AC.map((a) =>
+    AC.map((b) => {
+      const p = xyz(a),
+        q = xyz(b);
+      return Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
+    }),
+  ),
+  D = (a, b) => DD[a][b];
+const NB = AC.map((a) => AC.filter((b) => DD[a][b] === 1)),
+  J2 = AC.map((a) => AC.filter((b) => DD[a][b] === 2));
+const ST = AC.map((a) =>
+  NB[a].map((n) => {
+    const p = xyz(a),
+      q = xyz(n),
+      e = q.map((v, i) => 2 * v - p[i]);
+    return [
+      n,
+      e[0] >= 0 && e[0] < W && e[1] >= 0 && e[1] < H && e[2] >= 0 && e[2] < Z
+        ? e[2] * N + e[1] * W + e[0]
+        : undefined,
+    ];
+  }),
+);
+const edge = (c) => Math.min(c % W, W - 1 - (c % W));
+function moves(c, mv, free) {
+  const o = [];
+  if (mv === "s") {
+    for (const j of J2[c]) if (free(j)) o.push(j);
+    for (const j of [c - N, c + N]) if (j >= 0 && j < T && free(j)) o.push(j);
+  } else if (mv === "r") {
+    for (const [a, e] of ST[c])
+      if (free(a)) {
+        if (e !== undefined && free(e)) o.push(e);
+        o.push(a);
+      }
+  } else for (const j of NB[c]) if (free(j)) o.push(j);
+  return o;
+}
+function path(c, mv, free, ok, side) {
+  const g = new Float64Array(T).fill(1e9),
+    pr = new Int16Array(T),
+    done = new Uint8Array(T);
+  g[c] = 0;
+  const q = [c];
+  while (q.length) {
+    let bi = 0;
+    for (let i = 1; i < q.length; i++) if (g[q[i]] < g[q[bi]]) bi = i;
+    const x = q[bi];
+    q.splice(bi, 1);
+    if (done[x]) continue;
+    done[x] = 1;
+    if (x !== c && ok[x]) {
+      let y = x;
+      while (pr[y] !== c) y = pr[y];
+      return y;
+    }
+    const ms = moves(x, mv, free),
+      m = side ? (v) => (H - 1 - (((v % N) / W) | 0)) * W + (v % W) + ((v / N) | 0) * N : (v) => v;
+    ms.sort((a, b) => m(a) - m(b));
+    for (const n of ms) {
+      const k = g[x] + 1 + (mv === "f" ? edge(n % N) * 0.8 : 0);
+      if (k < g[n] - 1e-9) {
+        g[n] = k;
+        pr[n] = x;
+        q.push(n);
+      }
+    }
+  }
+  return -1;
+}
+const cell = (side, s, z) => {
+  const r = (s / 3) | 0;
+  return (z + 1) * N + (side ? 2 - r : 4 + r) * W + (s % 3) + 1;
+};
+// caminho inverso: [lado, setor, espaço] ou null, se a célula está no corredor ou na linha neutra
+const inv = (c) => {
+  const z = ((c / N) | 0) - 1,
+    k = ((c % N) % W) - 1,
+    w = ((c % N) / W) | 0;
+  return z < 0 || z > 2 || k < 0 || k > 2 || w === 3
+    ? null
+    : [w < 3 ? 1 : 0, z, (w < 3 ? 2 - w : w - 4) * 3 + k];
+};
+function sim(A, B) {
+  const U = [],
+    ev = [],
+    dl = [
+      { L: 0, M: 0, B: 0, T: 0 },
+      { L: 0, M: 0, B: 0, T: 0 },
+    ],
+    held = [0, 0],
+    ab = [0, 0],
+    fix = [0, 0];
+  const MO = [A, B].map((F) => {
+    const m = {};
+    F.forEach((x) => {
+      if (MOD.includes(x.p)) (m[x.p] = m[x.p] || []).push(x.lv - 1);
+    });
+    return m;
+  });
+  [A, B].forEach((F0, side) => {
+    const F = F0.filter((x) => !MOD.includes(x.p)),
+      fc = {};
+    F.forEach((x) => {
+      if (P[x.p]) fc[P[x.p][0]] = (fc[P[x.p][0]] || 0) + 1;
+    });
+    F.forEach((x) => {
+      const q = P[x.p],
+        l = x.lv - 1,
+        hp = q ? q[4] : C.tw.hp[l];
+      const u = {
+        id: U.length,
+        side,
+        p: x.p,
+        l,
+        ship: !!q,
+        f: q && q[0],
+        mv: q && q[1],
+        iv: q && q[2],
+        r: q ? q[3] : C.tw.r,
+        at: q && q[5],
+        a: x.a || {},
+        d: q && x.d ? C.df[x.d - 1] : 0,
+        sh: q && x.d ? C.df[x.d - 1] : 0,
+        c: cell(side, x.s, x.z),
+        hp,
+        max: hp,
+        cd: { L: 5, M: 8, B: 10 },
+        tc: 5,
+        mc: q ? q[2] >> 1 : 0,
+        fb: q ? C.fac[Math.min(3, fc[q[0]])] : 0,
+      };
+      if (q) {
+        // a arma principal vem primeiro
+        const w = ["L", "M", "B"]
+          .filter((k) => u.a[k])
+          .sort((a, b) => (b === x.w) - (a === x.w) || u.a[b] - u.a[a]);
+        u.w = w.map((k, i) => [k, C.full[k] * u.at * ((i ? 0 : C.B0) + C.PP * u.a[k])]);
+      }
+      if (x.p === "t") {
+        const m = MO[side],
+          v = (p, t) => {
+            const a = (m[p] || []).map((l) => t[l]).sort((a, b) => b - a);
+            return (a[0] || 0) + (a[1] || 0) * C.M2;
+          };
+        u.mv = "p";
+        u.iv = C.tw.iv;
+        u.mc = C.tw.iv >> 1;
+        u.sh = u.d = v("be", C.be);
+        u.w = [
+          ["L", "al"],
+          ["M", "am"],
+          ["B", "ab"],
+        ]
+          .filter((z) => m[z[1]])
+          .map(([k, p]) => [k, C.full[k] * v(p, C.ma)]);
+      }
+      u.c0 = u.c;
+      U.push(u);
+    });
+  });
+  const K = [0, 1].map((k) => U.find((u) => u.side === k && u.p === "t"));
+  const sd = [0, 0];
+  // vt: passo em que a nave volta. Enquanto ela não volta, a nave-mãe continua invulnerável
+  // Hangar ainda disponível em cada lado: vida com que a nave volta, ou 0
+  const hg = MO.map((m) => (m.ha ? C.ha[m.ha[0]] : 0));
+  // modulos valem para a nave-mae e para as naves a ate 2 quadrantes dela, enquanto estiverem ali
+  // o segundo modulo igual vale metade
+  const au = (v, p, t) => {
+    if (v.p !== "t" && D(v.c, K[v.side].c) > C.AL) return 0;
+    const m = (MO[v.side][p] || []).map((l) => t[l]).sort((a, b) => b - a);
+    return (m[0] || 0) + (m[1] || 0) * C.M2;
+  };
+  const occ = Array(T).fill(null);
+  U.forEach((u) => {
+    occ[u.c] = u;
+  });
+  const free = (c) => !occ[c];
+  const kd = [0, 0];
+  let win = -1,
+    t = 0,
+    td = [0, 0],
+    tot = 0;
+  const near = (u, f) => {
+    let b = null,
+      bd = 99;
+    for (const v of U)
+      if (v.side !== u.side && v.hp > 0 && f(v)) {
+        const d = D(u.c, v.c);
+        if (d <= u.r && (d < bd || (d === bd && v.hp < b.hp))) {
+          b = v;
+          bd = d;
+        }
+      }
+    return b;
+  };
+  const okm = (u, f) => {
+    const o = new Uint8Array(T),
+      V = U.filter((v) => v.side !== u.side && v.hp > 0 && f(v));
+    for (let c = 0; c < T; c++)
+      for (const v of V)
+        if (D(c, v.c) <= u.r) {
+          o[c] = 1;
+          break;
+        }
+    return o;
+  };
+  for (t = 1; t <= 600; t++) {
+    const hits = [],
+      mvs = [],
+      mv1 = [];
+    if (t % 10 === 0)
+      for (const u of U)
+        if (u.hp > 0 && u.hp < u.max) {
+          const h = au(u, "bo", C.ofi);
+          if (h) {
+            const o = u.hp;
+            u.hp = Math.min(u.max, u.hp + h);
+            fix[u.side] += u.hp - o;
+            ev.push([t, "h", u.id, u.hp]);
+          }
+        }
+    // Hangar: a nave sai ao lado da nave-mãe, no quadrante livre mais próximo dela, de preferência na frente
+    for (const u of U)
+      if (u.vt && t >= u.vt) {
+        const m = K[u.side],
+          fr = (c) => (((c % N) / W) | 0) * (u.side ? -1 : 1);
+        const l = AC.filter(free).sort((a, b) => D(a, m.c) - D(b, m.c) || fr(a) - fr(b) || a - b);
+        u.c = l[0];
+        occ[u.c] = u;
+        u.hp = u.vh;
+        u.dead = 0;
+        u.vt = 0;
+        u.tg = null;
+        u.mc = u.iv >> 1;
+        ev.push([t, "r", u.id, u.hp, u.c]);
+      }
+    for (let k = 0; k < U.length; k++) {
+      const u = U[(t >> 1) % 2 ? U.length - 1 - k : k];
+      if (u.hp <= 0) continue;
+      if (u.p === "t") {
+        if (--u.tc <= 0) {
+          const g = near(u, (v) => v.ship);
+          if (g) {
+            u.tc = C.tw.cd;
+            hits.push([u, g, C.tw.d[u.l] * (1 + au(u, "br", C.rea)), "T"]);
+            ev.push([t, "s", u.id, g.id, "T"]);
+          }
+        }
+      }
+      for (const w in u.cd) u.cd[w]--;
+      u.mc--;
+      const es = U.some((v) => v.ship && v.side !== u.side && v.hp > 0),
+        alvo = es ? (v) => v.ship : (v) => v.p === "t"; // primeiro as naves, depois a nave-mãe
+      const g = es && u.tg && u.tg.hp > 0 && u.tg.ship && D(u.c, u.tg.c) <= u.r ? u.tg : near(u, alvo);
+      if (!g) {
+        if (u.mc <= 0) {
+          const o = okm(u, alvo);
+          let to = path(u.c, u.mv, free, o, u.side);
+          if (to < 0) to = path(u.c, "p", free, o, u.side);
+          if (to >= 0) mvs.push([u, to]);
+        }
+        continue;
+      }
+      u.tg = g;
+      for (const [w, d0] of u.w) {
+        if (u.cd[w] > 0) continue;
+        // guarda a fração do intervalo, para o bônus da Névoa valer por inteiro
+        u.cd[w] = (u.cd[w] <= -1 ? 0 : u.cd[w]) + C.cd[w] * (u.f === "n" ? 1 - u.fb : 1);
+        const d = d0 * (u.f === "s" ? 1 + u.fb : 1) * (1 + au(u, "br", C.rea));
+        hits.push([u, g, d, w]);
+        ev.push([t, "s", u.id, g.id, w]);
+        if (w === "B")
+          for (const v of U)
+            if (v !== g && v.side === g.side && v.hp > 0 && D(v.c, g.c) === 1)
+              hits.push([u, v, d * C.SPL, w]);
+      }
+    }
+    // dois rivais querem o mesmo quadrante: passa o de avanco mais rapido, depois o de mais vida
+    for (const [u, to] of mvs) {
+      const e = mvs.find((m) => m[1] === to && m[0].side !== u.side);
+      if (
+        occ[to] ||
+        (e &&
+          (e[0].iv < u.iv ||
+            (e[0].iv === u.iv && (e[0].hp > u.hp || (e[0].hp === u.hp && (t & 1) === u.side)))))
+      )
+        continue;
+      mv1.push([u, to]);
+      occ[to] = u;
+    }
+    for (const [u, to] of mv1) {
+      if (occ[u.c] === u) occ[u.c] = null;
+      u.c = to;
+      occ[to] = u;
+      u.mc = u.iv;
+      ev.push([t, "m", u.id, to]);
+    }
+    for (const [u, v, d, w] of hits) {
+      if (v.p === "t" && U.some((q) => q.ship && q.side === v.side && (q.hp > 0 || q.vt))) continue; // invulneravel ate perder a ultima nave
+      let r =
+        d *
+        (1 - C.SHP * (v.a[w.toLowerCase()] || 0) * (w === "T" ? 0 : 1)) *
+        (v.f === "f" ? 1 - v.fb : 1) *
+        (1 - au(v, "bg", C.ger));
+      if (v.p === "t")
+        r *= C.EXP; // só recebe dano quando está exposta
+      else if (w !== "T")
+        r *= FORTE[w] === CLASSE[v.p] ? 1 + C.VAN : FRACA[w] === CLASSE[v.p] ? 1 - C.VAN : 1;
+      if (w === "L" || w === "M") {
+        // defletor acoplado: segura laser e missil; o missil gasta o dobro
+        const f = w === "M" ? 2 : 1,
+          m = K[v.side],
+          q = v.sh > 0 ? v : v.ship && m.sh > 0 && D(v.c, m.c) <= C.AL ? m : null;
+        if (q) {
+          const a = Math.min(q.sh, r * f);
+          q.sh -= a;
+          r -= a / f;
+          ab[v.side] += a / f;
+          ev.push([t, "e", q.id, q.sh]);
+          if (r <= 1e-9) continue;
+        }
+      }
+      v.hp -= r;
+      ev.push([t, "d", v.id, Math.max(0, v.hp)]);
+      dl[u.side][w] += r;
+      if (w !== "T") held[v.side] += d * C.SHP * (v.a[w.toLowerCase()] || 0);
+      if (v.p === "t") kd[u.side] += r;
+      if (v.ship) {
+        sd[u.side] += r;
+        tot += r;
+        if (w === "T") td[u.side] += r;
+      }
+    }
+    for (const v of U)
+      if (v.hp <= 0 && !v.dead) {
+        if (v.ship && hg[v.side]) {
+          // Hangar: a primeira nave perdida volta em HT passos, ao lado da nave-mãe, sem recarregar o defletor
+          v.vt = t + C.HT;
+          v.vh = v.max * hg[v.side];
+          hg[v.side] = 0;
+          v.dead = 1;
+          v.hp = 0;
+          ev.push([t, "q", v.id]);
+          if (occ[v.c] === v) occ[v.c] = null;
+          continue;
+        }
+        v.dead = 1;
+        ev.push([t, "x", v.id]);
+        if (occ[v.c] === v) occ[v.c] = null;
+      }
+    const x = K[0].hp <= 0,
+      y = K[1].hp <= 0;
+    if (x || y) {
+      win = x && y ? 2 : y ? 0 : 1;
+      break;
+    }
+  }
+  const how = win >= 0 ? "n" : "t";
+  if (win < 0) {
+    const L = (k) => 1 - Math.max(0, K[k].hp) / K[k].max,
+      d = L(1) - L(0);
+    win = Math.abs(d) > 0.005 ? (d > 0 ? 0 : 1) : sd[0] === sd[1] ? 2 : sd[0] > sd[1] ? 0 : 1;
+  }
+  return {
+    ab,
+    win,
+    how,
+    U,
+    ev,
+    dl,
+    held,
+    fix,
+    kd,
+    sd,
+    al: [0, 1].map((k) => U.filter((u) => u.ship && u.side === k && u.hp > 0).length),
+    kf: [0, 1].map((k) => Math.max(0, K[k].hp) / K[k].max),
+    t: Math.min(t, 600),
+    tw: (td[0] + td[1]) / (tot || 1),
+  };
+}
+// === FIM DO MOTOR ===
+const FAC={f:{n:'Ferro',c:'#e2553d',b:'menos dano recebido'},s:{n:'Solar',c:'#f5b92e',b:'mais dano causado'},n:{n:'Névoa',c:'#9a86ff',b:'menos espera entre os tiros'}};
+const INF={fi:['Interceptador Ferro','int'],si:['Interceptador Solar','int'],ni:['Interceptador Névoa','int'],fc:['Cruzador Ferro','cru'],sc:['Cruzador Solar','cru'],nc:['Cruzador Névoa','cru'],fa:['Artilheiro Ferro','art'],sa:['Artilheiro Solar','art'],na:['Artilheiro Névoa','art'],t:['Nave-mãe','nuc'],m:['Defletor','def'],br:['Reator','rea'],bo:['Oficina','ofi'],bg:['Gerador','ger'],ha:['Hangar','han'],al:['Canhão laser','cla'],am:['Lança-mísseis','cmi'],ab:['Lança-bombas','cbo'],be:['Superdefletor','sup']};
+const MVN={p:['Passo','1 quadrante em qualquer direção'],r:['Reta','até 2 quadrantes em linha reta'],s:['Salto','pula 2 quadrantes, passando por peças'],f:['Flanco','1 quadrante, preferindo as laterais']};
+const RN=['Bronze','Prata','Ouro'],XT=[0,40,100,200,340,520,750,1050,1400],ZN=['Superior','Central','Inferior'],CORE=[1,7],LVC=[0,100,250];
+const WN={L:['Laser','rápido, o defletor segura'],M:['Míssil','gasta o defletor em dobro'],B:['Bomba','ignora o defletor, fere vizinhos']},SHN={l:'Antilaser',m:'Antimíssil',b:'Antibomba'},WC={L:'#ff6b6b',M:'#4fc0ff',B:'#ffab3d',T:'#fff'};
+const THK=['neb','cin','rui'];
+const half=(d,c)=>`<path d="${d}" fill="${c}"/>`;
+const TH={
+neb:{n:'Nebulosa',d:'cascos lisos, gás violeta',h:['#432a78','#51348c'],ln:'#7f5fc4',m:'#b9a8e6',
+ int:c=>`<path d="M0-17 6 2 16 13 5 10 0 15-5 10-16 13-6 2Z" fill="${c}"/><path d="M0-17 6 2 16 13 5 10 0 15Z" fill="#0003"/><ellipse cy="-3" rx="2.6" ry="5" fill="#dff6ff"/>`,
+ cru:c=>`<path d="M-7-16H7L14-5V12L6 16H-6L-14 12V-5Z" fill="${c}"/><path d="M0-16H7L14-5V12L6 16H0Z" fill="#0003"/><path d="M-9-3H9V2H-9ZM-6 6H6V10H-6Z" fill="#fff9"/>`,
+ art:c=>`<path d="M-3-18H3V-4H9L13 14H-13L-9-4H-3Z" fill="${c}"/><path d="M0-18H3V-4H9L13 14H0Z" fill="#0003"/><circle cy="5" r="4.500" fill="#dff6ff"/>`,
+ nuc:'<path d="M0-19 4-9 7-2 7 1 17 5V13L8 12 6 18H-6L-8 12-17 13V5L-7 1V-2L-4-9Z" fill="#b9b4d6"/><path d="M0-19 4-9 7-2 7 1 17 5V13L8 12 6 18H0Z" fill="#0003"/><path d="M-3 3H3V11H-3ZM-1-12H1V-3H-1Z" fill="#ff9ee0"/>',
+ def:'<path d="M-16 7Q0-17 16 7L12 11Q0-7-12 11Z" fill="#9fe3ff"/><path d="M0-5Q9-4 16 7L12 11Q7 3 0 2Z" fill="#0003"/><circle cy="11" r="4.500" fill="#cdbdf5"/>',
+ base:'<circle r="15" fill="#6d5fa8"/><path d="M0-15A15 15 0 0 1 0 15Z" fill="#0003"/><circle r="10.500" fill="#efe8ff"/>'},
+cin:{n:'Cinturão',d:'mineradoras e rocha cobre',h:['#5a3328','#6a3e30'],ln:'#a8694f',m:'#e0b59c',
+ int:c=>`<path d="M-4-16H4L7-4 15 0V11H8L5 15H-5L-8 11H-15V0L-7-4Z" fill="${c}"/><path d="M0-16H4L7-4 15 0V11H8L5 15H0Z" fill="#0003"/><path d="M-3-11H3V-4H-3Z" fill="#e8f4ff"/><path d="M-14 3H-9V9H-14ZM9 3H14V9H9Z" fill="#fff8"/>`,
+ cru:c=>`<path d="M-11-15H11V-6H15V9H11V16H-11V9H-15V-6H-11Z" fill="${c}"/><path d="M0-15H11V-6H15V9H11V16H0Z" fill="#0003"/><path d="M-7-10H7V-6H-7ZM-7-2H7V2H-7ZM-7 6H7V10H-7Z" fill="#fff8"/>`,
+ art:c=>`<path d="M-8-18H-3V-3H3V-18H8V-3H12V13L8 16H-8L-12 13V-3H-8Z" fill="${c}"/><path d="M3-18H8V-3H12V13L8 16H0V-3H3Z" fill="#0003"/><path d="M-6 3H6V9H-6Z" fill="#e8f4ff"/>`,
+ nuc:'<path d="M0-19 4-9 7-2 7 1 17 5V13L8 12 6 18H-6L-8 12-17 13V5L-7 1V-2L-4-9Z" fill="#c98f6c"/><path d="M0-19 4-9 7-2 7 1 17 5V13L8 12 6 18H0Z" fill="#0003"/><path d="M-3 3H3V11H-3ZM-1-12H1V-3H-1Z" fill="#ffd08a"/>',
+ def:'<path d="M-16-4-8-10H8L16-4V6L8 10H-8L-16 6Z" fill="#d8a487"/><path d="M0-10H8L16-4V6L8 10H0Z" fill="#0003"/><path d="M-10-3-5 4M-3-3 2 4M4-3 9 4" stroke="#5a3328" stroke-width="3"/>',
+ base:'<path d="M-9-15H9L15-9V9L9 15H-9L-15 9V-9Z" fill="#a06a52"/><path d="M0-15H9L15-9V9L9 15H0Z" fill="#0003"/><circle r="10.500" fill="#fff1e4"/>'},
+rui:{n:'Ruínas',d:'cristal alienígena',h:['#0f4a50','#145a60'],ln:'#3c9a98',m:'#9adbd3',
+ int:c=>`<path d="M0-17C4-6 15-4 15 9 9 4 5 5 0 15-5 5-9 4-15 9-15-4-4-6 0-17Z" fill="${c}"/><path d="M0-17C4-6 15-4 15 9 9 4 5 5 0 15Z" fill="#0003"/><path d="M0-7 3-1 0 5-3-1Z" fill="#d9fff4"/>`,
+ cru:c=>`<path d="M0-17C14-13 17 2 9 15L0 9-9 15C-17 2-14-13 0-17Z" fill="${c}"/><path d="M0-17C14-13 17 2 9 15L0 9Z" fill="#0003"/><path d="M0-11 5-3 0 5-5-3Z" fill="#d9fff4"/>`,
+ art:c=>`<path d="M0-18 4-5C14-6 15 6 11 15 8 9 4 8 0 13-4 8-8 9-11 15-15 6-14-6-4-5Z" fill="${c}"/><path d="M0-18 4-5C14-6 15 6 11 15 8 9 4 8 0 13Z" fill="#0003"/><circle cy="1" r="4" fill="#d9fff4"/>`,
+ nuc:'<path d="M0-19 4-9 7-2 7 1 17 5V13L8 12 6 18H-6L-8 12-17 13V5L-7 1V-2L-4-9Z" fill="#5fc7b8"/><path d="M0-19 4-9 7-2 7 1 17 5V13L8 12 6 18H0Z" fill="#0003"/><path d="M-3 3H3V11H-3ZM-1-12H1V-3H-1Z" fill="#eafff6"/>',
+ def:'<path d="M-15 10-11-9-6 10ZM-5 10 0-15 5 10ZM6 10 11-9 15 10Z" fill="#8ff0dc"/><path d="M-11-9-6 10H-11ZM0-15 5 10H0ZM11-9 15 10H11Z" fill="#0003"/>',
+ base:'<path d="M0-16 14-8V8L0 16-14 8V-8Z" fill="#2f8f8b"/><path d="M0-16 14-8V8L0 16Z" fill="#0003"/><circle r="10.500" fill="#e6fff8"/>'}};
+const CN={i:'Interceptadores',c:'Cruzadores',a:'Artilheiros'},vant=k=>`+${C.VAN*100}% em ${CN[FORTE[k]]}, −${C.VAN*100}% em ${CN[FRACA[k]]}`;
+const APO=['br','bo','bg','ha'],ML=[...APO,'al','am','ab','be'],IC={han:'<path d="M-9 7V-2L0-9 9-2V7H5V0H-5V7Z" fill="#7a4fd0"/><path d="M0 1 4 6H1.500V10H-1.500V6H-4Z" fill="#7a4fd0"/>',cla:'<path d="M-5-9H-2V8H-5ZM2-9H5V8H2Z" fill="#d8343f"/>',cmi:'<path d="M-4-9 0-3V8H-8V-3ZM4-9 8-3V8H0V-3Z" fill="#2b7fd0"/><path d="M-.8-3H.8V8H-.8Z" fill="#fff"/>',cbo:'<circle r="7" fill="#e07b14"/><circle cx="-2" cy="-2" r="2.300" fill="#ffe2b0"/>',sup:'<path d="M-9 5Q0-15 9 5L6 8Q0-6-6 8Z" fill="#2f9fe0"/><circle cy="6" r="2.500" fill="#2f9fe0"/>',rea:'<path d="M2-9-6 2H0L-2 10 7-2H1Z" fill="#c22f4e"/>',ofi:'<path d="M-3-8H3V-3H8V3H3V8H-3V3H-8V-3H-3Z" fill="#1f8a53"/>',ger:'<path d="M0-9 8-6V0C8 6 3 9 0 10-3 9-8 6-8 0V-6Z" fill="#2b62c9"/>'};
+const $=s=>document.getElementById(s),nf=(v,d=1)=>v.toLocaleString('pt-BR',{maximumFractionDigits:d}),nm=p=>INF[p][0],isS=p=>!!P[p],isC=p=>MOD.includes(p);
+// CAMPANHA E ACADEMIA. Textos aqui; frotas medidas no simulador, em @@.
+const FAROL=['Partida','Cinzas','Estaleiro','Bruma','Forja','Aurora','Enxame','Muralha','Origem'],CAP=['O Cinturão','As Ruínas','A Nebulosa'],TCAP=['cin','rui','neb'];
+const PROLOGO=['Nove Faróis mantinham abertas as rotas do espaço. Numa só noite, todos se apagaram.','Quem tentou reacendê-los encontrou o Eco: uma frota sem tripulação, que aprende com cada batalha que vence.','Sua nave-mãe é tão antiga que o Eco não a conhece. Por isso, você é a melhor chance das rotas.'];
+const MIS=[
+['Sinal perdido','O Farol da Partida ainda pisca. Duas naves do Eco rondam a entrada.','São dois Interceptadores. O laser causa 20% a mais neles, e a bomba, 20% a menos.'],
+['O primeiro guardião','Um Cruzador protege o Farol, com um Artilheiro escondido atrás.','O defletor do Cruzador segura laser e míssil. A bomba passa direto.'],
+['Chuva de cinzas','No Farol das Cinzas, tudo o que o Eco dispara explode.','Aqui só há bombas, então o defletor não ajuda. A sua bomba causa 20% a mais em Artilheiros.'],
+['Casco duplo','O Eco aprendeu a se proteger. As duas naves dele têm defletor.','Escolha entre gastar os defletores com míssil, que consome o dobro da carga, ou passar por eles com bomba.'],
+['O estaleiro acordou','As máquinas do Estaleiro voltaram a lançar naves. Nenhuma tem piloto.','O inimigo tem Hangar. A primeira nave que cair volta em 3 segundos.'],
+['O fim do Cinturão','O último Farol do Cinturão tem um guardião que não sai de perto da nave-mãe.','O Superdefletor cobre quem está a até 2 quadrantes da nave-mãe. A bomba ignora essa proteção.'],
+['Dentro da bruma','Três naves da facção Névoa, capturadas pelo Eco, atacam pelos lados.','Três naves da mesma facção ligam o bônus máximo. A Névoa atira mais vezes.'],
+['Fogo distante','Os Artilheiros do Farol da Bruma acertam antes de você enxergar.','Quem atira de longe tem pouca vida. Chegue rápido ou use bomba, que é forte contra Artilheiros.'],
+['Ferro contra ferro','Na Forja, o Eco vestiu as naves da facção Ferro.','Três naves Ferro recebem menos dano. Compense com Reator ou com a arma forte contra cada classe.'],
+['A nave-mãe armada','O guardião da Forja não se esconde. A própria nave-mãe dele ataca.','As armas dela só alcançam 2 quadrantes. Lute longe dela enquanto derruba a frota.'],
+['Luz que queima','A facção Solar inteira caiu nas mãos do Eco. O ataque dela é o mais forte.','Três naves Solar causam mais dano. Um Gerador ou os escudos certos seguram o começo.'],
+['O guardião da Aurora','Atrás desta fortaleza está o caminho para a Nebulosa.','Dois Superdefletores e um Gerador cobrem a frota junta. Esta é a hora da bomba.'],
+['O enxame','Agora são cinco naves de cada lado. As do Eco vêm depressa.','Três delas são Interceptadores. O laser causa 20% a mais neles.'],
+['Cinco escudos de luz','Cada nave deste guardião tem o próprio defletor.','Laser e míssil vão gastar cinco defletores. A bomba não precisa.'],
+['A muralha','Três Cruzadores fecham a passagem.','O míssil causa 20% a mais em Cruzadores. Procure também quem está atrás deles.'],
+['Artilharia da Muralha','Os três Artilheiros do Eco atiram de dentro de uma fortaleza.','Eles contam com a proteção da nave-mãe. Obrigue a frota inimiga a sair de perto.'],
+['O Farol da Origem','Foi aqui que a primeira luz se apagou. O Eco usa tudo o que aprendeu.','A frota mistura classes, Hangar e Superdefletor. Leia a formação antes de montar a sua.'],
+['O Eco','O Eco copiou a sua frota, peça por peça. Só você sabe onde ela falha.','O Eco guarda a frota que você tinha ao chegar. Mude a sua para vencer a cópia.']];
+const LIC=[
+{t:'Como vencer',x:'Destrua as naves rivais. Quando a última cair, a nave-mãe delas perde a proteção e sofre o dobro do dano. Quem destrói a nave-mãe vence.',o:['Entrar na batalha'],c:'As naves decidem sozinhas quem atacar. O seu trabalho é preparar a frota.'},
+{t:'A arma certa',x:'O rival tem dois Artilheiros. Qual arma você põe nas suas duas naves?',o:['Bomba','Laser','Míssil'],c:'A bomba causa 20% a mais em Artilheiros. O laser é forte contra Interceptadores, e o míssil, contra Cruzadores.'},
+{t:'O escudo certo',x:'O rival só usa bombas. Como você protege a frota?',o:['Antibomba nas duas naves','Antilaser nas duas naves','Um defletor no Cruzador'],c:'O Antibomba corta 30% do dano de bomba. O defletor só segura laser e míssil.'},
+{t:'A posição',x:'Sua nave-mãe tem Oficina e Reator, que ajudam quem está a até 2 quadrantes dela. Onde ficam as naves?',o:['Juntas, com o Cruzador na frente','Espalhadas, longe da nave-mãe','O Artilheiro na frente do Cruzador'],c:'Perto da nave-mãe, as duas naves recebem conserto e mais dano. O Cruzador aguenta na frente, e o Artilheiro atira por trás.'},
+{t:'O módulo certo',x:'O rival ataca só com laser. Sobrou 1 encaixe na sua nave-mãe. O que você acopla?',o:['Superdefletor','Lança-mísseis','Hangar'],c:'O Superdefletor segura laser e míssil da nave-mãe e das naves perto dela. Contra bomba, ele não faria nada.'},
+{t:'O defletor',x:'O rival ataca com míssil e laser, e você tem 1 encaixe. Onde ele rende mais?',o:['Defletor no Artilheiro Névoa','Defletor no Cruzador Ferro','Canhão laser na nave-mãe'],c:'O Artilheiro Névoa tem o maior alcance e pouca vida. Protegido, ele atira por mais tempo.'}];
+const FLIC=[{"op":[[{"z":1,"s":7,"p":"t","lv":1},{"z":1,"s":6,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":1},{"z":2,"s":8,"p":"sa","lv":1,"w":"B","a":{"B":5},"d":0},{"z":-1,"s":0,"p":"al","lv":1},{"z":-1,"s":0,"p":"br","lv":1}]],"E":[{"z":1,"s":7,"p":"t","lv":1},{"z":0,"s":0,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0},{"z":2,"s":2,"p":"sa","lv":1,"w":"L","a":{"L":5},"d":0}]},{"op":[[{"z":1,"s":7,"p":"t","lv":1},{"z":1,"s":2,"p":"fc","lv":1,"w":"B","a":{"B":5},"d":0},{"z":2,"s":5,"p":"ni","lv":1,"w":"B","a":{"B":5},"d":0}],[{"z":1,"s":7,"p":"t","lv":1},{"z":1,"s":2,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},{"z":2,"s":5,"p":"ni","lv":1,"w":"L","a":{"L":5},"d":0}],[{"z":1,"s":7,"p":"t","lv":1},{"z":1,"s":2,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":0},{"z":2,"s":5,"p":"ni","lv":1,"w":"M","a":{"M":5},"d":0}]],"E":[{"z":1,"s":7,"p":"t","lv":1},{"z":1,"s":0,"p":"fa","lv":1,"w":"L","a":{"L":5},"d":0},{"z":2,"s":0,"p":"sa","lv":1,"w":"L","a":{"L":5},"d":0},{"z":-1,"s":0,"p":"bo","lv":1}]},{"op":[[{"z":1,"s":7,"p":"t","lv":1},{"z":2,"s":6,"p":"fc","lv":2,"w":"M","a":{"M":5,"b":5},"d":0},{"z":1,"s":4,"p":"sa","lv":2,"w":"M","a":{"M":5,"b":5},"d":0},{"z":-1,"s":0,"p":"br","lv":1}],[{"z":1,"s":7,"p":"t","lv":1},{"z":2,"s":6,"p":"fc","lv":2,"w":"M","a":{"M":5,"l":5},"d":0},{"z":1,"s":4,"p":"sa","lv":2,"w":"M","a":{"M":5,"l":5},"d":0},{"z":-1,"s":0,"p":"br","lv":1}],[{"z":1,"s":7,"p":"t","lv":1},{"z":2,"s":6,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":1},{"z":1,"s":4,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},{"z":-1,"s":0,"p":"br","lv":1}]],"E":[{"z":1,"s":7,"p":"t","lv":1},{"z":0,"s":5,"p":"sc","lv":1,"w":"B","a":{"B":5},"d":0},{"z":1,"s":3,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":0},{"z":-1,"s":0,"p":"ab","lv":1},{"z":-1,"s":0,"p":"br","lv":1}]},{"op":[[{"z":1,"s":7,"p":"t","lv":1},{"z":1,"s":4,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},{"z":1,"s":8,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"br","lv":1}],[{"z":1,"s":7,"p":"t","lv":1},{"z":0,"s":0,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},{"z":2,"s":2,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"br","lv":1}],[{"z":1,"s":7,"p":"t","lv":1},{"z":1,"s":6,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},{"z":1,"s":1,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"br","lv":1}]],"E":[{"z":1,"s":7,"p":"t","lv":1},{"z":2,"s":8,"p":"fi","lv":1,"w":"L","a":{"L":5},"d":0},{"z":1,"s":3,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"al","lv":1}]},{"op":[[{"z":1,"s":7,"p":"t","lv":1},{"z":1,"s":4,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},{"z":0,"s":7,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":0},{"z":-1,"s":0,"p":"be","lv":1}],[{"z":1,"s":7,"p":"t","lv":1},{"z":1,"s":4,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},{"z":0,"s":7,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":0},{"z":-1,"s":0,"p":"am","lv":1}],[{"z":1,"s":7,"p":"t","lv":1},{"z":1,"s":4,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},{"z":0,"s":7,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":0},{"z":-1,"s":0,"p":"ha","lv":1}]],"E":[{"z":1,"s":7,"p":"t","lv":1},{"z":1,"s":2,"p":"si","lv":1,"w":"L","a":{"L":5},"d":0},{"z":1,"s":1,"p":"sa","lv":1,"w":"L","a":{"L":5},"d":0},{"z":-1,"s":0,"p":"al","lv":1}]},{"op":[[{"z":1,"s":7,"p":"t","lv":1},{"z":2,"s":1,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":0},{"z":0,"s":1,"p":"na","lv":1,"w":"L","a":{"L":5},"d":1}],[{"z":1,"s":7,"p":"t","lv":1},{"z":2,"s":1,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":1},{"z":0,"s":1,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0}],[{"z":1,"s":7,"p":"t","lv":1},{"z":2,"s":1,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":0},{"z":0,"s":1,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0},{"z":-1,"s":0,"p":"al","lv":1}]],"E":[{"z":1,"s":7,"p":"t","lv":1},{"z":2,"s":8,"p":"ni","lv":1,"w":"M","a":{"M":5},"d":0},{"z":0,"s":8,"p":"sa","lv":1,"w":"L","a":{"L":5},"d":0},{"z":-1,"s":0,"p":"br","lv":1}]}],FMIS=[[{"s":7,"z":1,"p":"t","lv":1},{"s":2,"z":1,"p":"fi","lv":1,"w":"L","a":{"L":5},"d":0},{"s":2,"z":2,"p":"si","lv":1,"w":"L","a":{"L":5},"d":0},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"bg","lv":1},{"z":-1,"s":0,"p":"bo","lv":1}],[{"s":7,"z":1,"p":"t","lv":1},{"s":5,"z":1,"p":"fc","lv":1,"w":"B","a":{"B":5},"d":1},{"s":8,"z":0,"p":"sa","lv":1,"w":"L","a":{"L":5},"d":0},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"al","lv":1}],[{"s":7,"z":1,"p":"t","lv":1},{"s":8,"z":2,"p":"sa","lv":1,"w":"B","a":{"B":5},"d":0},{"s":3,"z":0,"p":"na","lv":1,"w":"B","a":{"B":5},"d":0},{"z":-1,"s":0,"p":"ab","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"bg","lv":1},{"z":-1,"s":0,"p":"al","lv":1}],[{"s":7,"z":1,"p":"t","lv":1},{"s":0,"z":0,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":1},{"s":1,"z":2,"p":"si","lv":1,"w":"L","a":{"L":5},"d":1},{"z":-1,"s":0,"p":"bg","lv":1},{"z":-1,"s":0,"p":"al","lv":1}],[{"s":7,"z":1,"p":"t","lv":1},{"s":3,"z":0,"p":"ni","lv":1,"w":"M","a":{"M":5},"d":0},{"s":5,"z":2,"p":"fa","lv":1,"w":"L","a":{"L":5},"d":0},{"z":-1,"s":0,"p":"ha","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"am","lv":1},{"z":-1,"s":0,"p":"bg","lv":1},{"z":-1,"s":0,"p":"bo","lv":1}],[{"s":7,"z":1,"p":"t","lv":1},{"s":6,"z":1,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":1},{"s":4,"z":0,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0},{"z":-1,"s":0,"p":"be","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"ha","lv":1}],[{"s":7,"z":1,"p":"t","lv":2},{"s":0,"z":1,"p":"ni","lv":1,"w":"M","a":{"M":5},"d":0},{"s":4,"z":0,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},{"s":5,"z":1,"p":"na","lv":1,"w":"B","a":{"B":5},"d":0},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"al","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"al","lv":1},{"z":-1,"s":0,"p":"bo","lv":1}],[{"s":7,"z":1,"p":"t","lv":2},{"s":8,"z":0,"p":"fa","lv":1,"w":"M","a":{"M":5},"d":1},{"s":2,"z":0,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},{"s":6,"z":0,"p":"na","lv":1,"w":"B","a":{"B":5},"d":0},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"be","lv":1},{"z":-1,"s":0,"p":"bg","lv":1},{"z":-1,"s":0,"p":"ab","lv":1},{"z":-1,"s":0,"p":"ha","lv":1}],[{"s":7,"z":1,"p":"t","lv":2},{"s":3,"z":0,"p":"fi","lv":1,"w":"L","a":{"L":5},"d":1},{"s":8,"z":1,"p":"fc","lv":1,"w":"M","a":{"M":5},"d":0},{"s":0,"z":2,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":0},{"z":-1,"s":0,"p":"bg","lv":1},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"ab","lv":1},{"z":-1,"s":0,"p":"ab","lv":1},{"z":-1,"s":0,"p":"ha","lv":1}],[{"s":7,"z":1,"p":"t","lv":2},{"s":4,"z":2,"p":"sc","lv":2,"w":"M","a":{"M":5,"b":5},"d":0},{"s":5,"z":1,"p":"ni","lv":2,"w":"L","a":{"L":5,"b":5},"d":0},{"s":0,"z":1,"p":"sa","lv":2,"w":"L","a":{"L":5,"B":5},"d":0},{"z":-1,"s":0,"p":"al","lv":2},{"z":-1,"s":0,"p":"am","lv":2},{"z":-1,"s":0,"p":"ab","lv":2},{"z":-1,"s":0,"p":"br","lv":2},{"z":-1,"s":0,"p":"bg","lv":2},{"z":-1,"s":0,"p":"al","lv":2},{"z":-1,"s":0,"p":"ab","lv":2}],[{"s":7,"z":1,"p":"t","lv":2},{"s":6,"z":0,"p":"si","lv":1,"w":"L","a":{"L":5},"d":1},{"s":4,"z":1,"p":"sc","lv":1,"w":"B","a":{"B":5},"d":1},{"s":2,"z":1,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"ha","lv":1},{"z":-1,"s":0,"p":"bg","lv":1},{"z":-1,"s":0,"p":"ab","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"al","lv":1}],[{"s":7,"z":1,"p":"t","lv":2},{"s":3,"z":1,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},{"s":4,"z":2,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},{"s":8,"z":1,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},{"z":-1,"s":0,"p":"be","lv":1},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"bg","lv":1},{"z":-1,"s":0,"p":"be","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"ha","lv":1},{"z":-1,"s":0,"p":"al","lv":1},{"z":-1,"s":0,"p":"al","lv":1}],[{"s":7,"z":1,"p":"t","lv":3},{"s":7,"z":2,"p":"fi","lv":1,"w":"M","a":{"M":5},"d":0},{"s":7,"z":0,"p":"si","lv":1,"w":"M","a":{"M":5},"d":0},{"s":1,"z":2,"p":"ni","lv":1,"w":"B","a":{"B":5},"d":0},{"s":6,"z":2,"p":"fc","lv":1,"w":"B","a":{"B":5},"d":0},{"s":3,"z":2,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"ha","lv":1},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"am","lv":1},{"z":-1,"s":0,"p":"am","lv":1},{"z":-1,"s":0,"p":"be","lv":1},{"z":-1,"s":0,"p":"bg","lv":1}],[{"s":7,"z":1,"p":"t","lv":3},{"s":3,"z":0,"p":"fc","lv":2,"w":"M","a":{"M":5,"l":5},"d":2},{"s":4,"z":0,"p":"sc","lv":2,"w":"M","a":{"M":5,"L":5},"d":2},{"s":1,"z":2,"p":"si","lv":2,"w":"L","a":{"L":5,"l":5},"d":2},{"s":4,"z":1,"p":"fa","lv":2,"w":"M","a":{"M":5,"m":5},"d":2},{"s":0,"z":0,"p":"sa","lv":2,"w":"M","a":{"M":5,"l":5},"d":2},{"z":-1,"s":0,"p":"bo","lv":2},{"z":-1,"s":0,"p":"bg","lv":2},{"z":-1,"s":0,"p":"ab","lv":2},{"z":-1,"s":0,"p":"al","lv":2}],[{"s":7,"z":1,"p":"t","lv":3},{"s":2,"z":1,"p":"fc","lv":1,"w":"B","a":{"B":5},"d":1},{"s":7,"z":2,"p":"sc","lv":1,"w":"L","a":{"L":5},"d":0},{"s":3,"z":0,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},{"s":8,"z":2,"p":"ni","lv":1,"w":"L","a":{"L":5},"d":0},{"s":7,"z":0,"p":"fa","lv":1,"w":"M","a":{"M":5},"d":0},{"z":-1,"s":0,"p":"bg","lv":1},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"al","lv":1},{"z":-1,"s":0,"p":"be","lv":1},{"z":-1,"s":0,"p":"be","lv":1},{"z":-1,"s":0,"p":"al","lv":1}],[{"s":7,"z":1,"p":"t","lv":3},{"s":7,"z":0,"p":"fa","lv":1,"w":"B","a":{"B":5},"d":1},{"s":8,"z":2,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},{"s":6,"z":1,"p":"na","lv":1,"w":"B","a":{"B":5},"d":0},{"s":4,"z":0,"p":"fc","lv":1,"w":"L","a":{"L":5},"d":0},{"s":4,"z":2,"p":"nc","lv":1,"w":"M","a":{"M":5},"d":0},{"z":-1,"s":0,"p":"be","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"bg","lv":1},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"be","lv":1},{"z":-1,"s":0,"p":"ha","lv":1},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"bg","lv":1}],[{"s":7,"z":1,"p":"t","lv":3},{"s":4,"z":0,"p":"fi","lv":1,"w":"L","a":{"L":5},"d":1},{"s":2,"z":0,"p":"nc","lv":1,"w":"L","a":{"L":5},"d":1},{"s":4,"z":1,"p":"ni","lv":1,"w":"B","a":{"B":5},"d":1},{"s":5,"z":0,"p":"sa","lv":1,"w":"M","a":{"M":5},"d":0},{"s":6,"z":1,"p":"na","lv":1,"w":"L","a":{"L":5},"d":0},{"z":-1,"s":0,"p":"ha","lv":1},{"z":-1,"s":0,"p":"br","lv":1},{"z":-1,"s":0,"p":"bo","lv":1},{"z":-1,"s":0,"p":"bg","lv":1},{"z":-1,"s":0,"p":"be","lv":1},{"z":-1,"s":0,"p":"be","lv":1},{"z":-1,"s":0,"p":"al","lv":1},{"z":-1,"s":0,"p":"bg","lv":1}]];
+const PXP=[10,20,30],PCO=[20,30,50],PLIC=10;
+// uma condição por mês, só no nível 9
+const COND=[['Tempestade iônica','Defletores e Superdefletores têm metade da carga.',()=>{C.df=C.df.map(x=>x/2);C.be=C.be.map(x=>x/2)}],['Vazio profundo','Módulos e Superdefletor alcançam 3 quadrantes, em vez de 2.',()=>{C.AL=3}],['Radiação','A Oficina conserta o dobro.',()=>{C.ofi=C.ofi.map(x=>x*2)}]];
+const mesN=()=>{const d=new Date;return d.getFullYear()*12+d.getMonth()},condI=(k=0)=>(mesN()+k)%3;
+const simC=(A,B,c)=>{if(c==null)return sim(A,B);const o=JSON.stringify([C.df,C.be,C.AL,C.ofi]);COND[c][2]();const r=sim(A,B);[C.df,C.be,C.AL,C.ofi]=JSON.parse(o);return r};
+const DEF=()=>({v:5,id:Math.random().toString(36).slice(2,10),nome:'',n:1,rk:0,xp:0,coin:40,theme:'neb',z:1,sc:1000,hist:{},dia:{d:'',c:0},mes:'',trn:0,lic:[],mis:[],eco:null,vis:0,def:null,log:[],vit:0,lut:0,
+ // at: um atributo por nível da nave. O primeiro é a arma principal
+ md:{t:{lv:1},m:{lv:1},br:{lv:1},al:{lv:1},fc:{lv:1,at:['L']},si:{lv:1,at:['M']},sa:{lv:1,at:['B']}},
+ // formações: F[rank][vaga] é uma lista de [setor, espaço, peça, 1 se a nave tem defletor]. Módulo usa setor -1. sl: vaga ativa de cada rank
+ sl:[0,0,0],F:[[[[1,6,'fc',1],[2,8,'sa'],[-1,0,'al'],[-1,0,'br']],[],[]],[[],[],[]],[[],[],[]]]});
+let G=DEF();try{const s=JSON.parse(localStorage.getItem('frota-p12'));if(s&&s.v===5)G={...G,...s}}catch(e){}
+const hot=window.claude?.hot;if(hot?.data?.G?.v===5)G={...G,...hot.data.G};hot?.snapshot?.(()=>({G}));
+// ctx: missão em preparo. rk e lvl são o rank e o nível que valem na montagem
+let ctx=null,licao=0,erroLic=-1,pv={r:null,a:0,b:1,c:false},amigo='',paus=false,pick=null,sel=null,mode='home',res=null,spd=1,raf=0,jump=0,sure=0;
+const rk=()=>ctx!=null?ctx/6|0:G.rk,lvl=()=>Math.min(G.n,rk()*3+3),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const save=()=>{try{localStorage.setItem('frota-p12',JSON.stringify(G))}catch(e){}},noMod=T=>T.filter(x=>!isC(x.p)),mods=T=>T.filter(x=>isC(x.p)).map(x=>x.p),F=()=>G.F[rk()][G.sl[rk()]],setF=a=>{G.F[rk()][G.sl[rk()]]=a},say=t=>$('msg').textContent=t;
+const at=(z,s)=>F().find(f=>f[0]===z&&f[1]===s),selP=()=>sel&&at(...sel),core=(z,s)=>z===CORE[0]&&s===CORE[1];
+const one=([z,s,p,d],md=G.md)=>{const m=md[p],q=m.at?.filter(Boolean);return{z,s,p,lv:m.lv,...(q?{a:Object.fromEntries(q.map(k=>[k,5])),w:q[0]}:{}),d:d?md.m.lv:0}},teamDe=(r,f,md=G.md)=>[{z:1,s:7,p:'t',lv:r+1},...f.map(x=>one(x,md))],team=()=>teamDe(rk(),F());
+const ships=()=>F().filter(f=>isS(f[2])).length,pts=()=>F().reduce((a,f)=>a+(isC(f[2])?1:0)+(f[3]?1:0),0),dock=(n=lvl())=>NIV[n-1].enc,faltaF=f=>f.filter(x=>isS(x[2])&&G.md[x[2]].at.filter(Boolean).length<G.md[x[2]].lv).map(x=>x[2]),falta=()=>faltaF(F());
+// o que impede esta formação de lutar, ou nada
+const trava=(r,f)=>{const q=NIV[Math.min(G.n,r*3+3)-1].naves,n=f.filter(x=>isS(x[2])).length,a=faltaF(f);return n<q?`Falta${q-n>1?'m':''} ${q-n} nave${q-n>1?'s':''} na formação.`:a.length?`Falta escolher atributo: ${a.map(nm).join(', ')}.`:''};
+// nível médio das peças, sem contar a nave-mãe, que evolui sozinha
+const avg=T=>{const m=new Map;T.forEach(x=>{if(x.p!=='t')m.set(x.p,x.lv);if(x.d)m.set('m',x.d)});const v=[...m.values()];return v.length?v.reduce((a,b)=>a+b,0)/v.length:1};
+// RIVAIS DO COMPUTADOR. Cada um é uma semente e a pontuação dele, medida no simulador. A frota é montada na hora.
+const SEM=[[[301,1218],[215,1184],[229,1184],[241,1166],[296,1166],[306,1166],[212,1159],[226,1159],[217,1147],[231,1147],[245,1143],[247,1143],[322,1143],[204,1136],[211,1136],[218,1136],[209,1113],[251,1099],[273,1099],[294,1099],[203,1091],[267,1079],[298,1079],[272,1058],[284,1058],[315,1058],[239,1039],[260,1039],[290,1039],[320,1039],[255,1019],[292,1019],[219,1010],[275,1000],[291,1000],[216,990],[249,981],[280,981],[329,981],[213,970],[259,961],[286,961],[224,950],[258,942],[308,942],[222,930],[232,930],[262,921],[289,901],[313,901],[257,880],[277,880],[310,880],[214,864],[234,841],[270,834],[302,809],[263,782],[328,782],[205,700]],[[441,1300],[524,1280],[418,1274],[436,1247],[439,1247],[509,1247],[434,1211],[459,1191],[471,1191],[476,1191],[480,1191],[409,1184],[442,1166],[475,1166],[478,1166],[528,1166],[484,1143],[499,1143],[437,1120],[466,1120],[422,1113],[454,1099],[473,1099],[403,1091],[463,1079],[420,1070],[446,1058],[469,1058],[423,1050],[467,1049],[492,1039],[425,1030],[482,1019],[525,1019],[414,1010],[472,1000],[508,1000],[416,990],[489,981],[407,970],[444,961],[515,961],[406,950],[487,942],[523,942],[477,921],[485,921],[517,921],[498,901],[507,901],[404,887],[433,887],[453,880],[510,880],[468,857],[449,809],[458,809],[493,782],[408,726],[481,700]],[[606,1274],[664,1247],[699,1218],[607,1211],[626,1211],[646,1191],[671,1191],[635,1184],[637,1166],[659,1166],[681,1166],[689,1166],[700,1166],[714,1166],[719,1166],[634,1159],[611,1136],[638,1120],[684,1120],[722,1120],[724,1099],[630,1091],[702,1079],[633,1070],[710,1058],[653,1039],[679,1039],[694,1039],[636,1019],[680,1019],[651,1000],[705,1000],[643,981],[718,981],[613,970],[670,961],[713,961],[665,942],[612,930],[623,930],[645,921],[650,921],[685,921],[720,921],[690,901],[725,901],[602,887],[657,880],[691,880],[600,864],[654,857],[666,857],[701,857],[708,857],[672,834],[620,816],[655,782],[721,782],[677,753],[703,700]],[[904,1300],[813,1300],[841,1280],[876,1247],[902,1247],[908,1247],[910,1247],[810,1241],[846,1218],[861,1218],[869,1218],[828,1211],[842,1191],[889,1191],[901,1191],[805,1184],[871,1166],[884,1166],[926,1166],[859,1143],[885,1143],[830,1136],[838,1120],[890,1120],[847,1099],[839,1079],[867,1079],[925,1079],[851,1058],[877,1058],[900,1058],[814,1050],[868,1039],[922,1039],[809,1030],[903,1019],[808,1010],[840,1000],[882,1000],[812,990],[886,981],[823,980],[929,961],[834,950],[852,942],[920,942],[918,921],[836,901],[803,887],[820,887],[855,880],[912,880],[864,857],[927,857],[824,841],[921,834],[825,816],[844,782],[913,753],[887,700]],[[1055,1300],[1035,1300],[1051,1280],[1062,1280],[1040,1247],[1052,1247],[1114,1247],[1119,1218],[1022,1211],[1079,1191],[1115,1191],[1028,1184],[1033,1184],[1039,1143],[1044,1143],[1057,1143],[1066,1143],[1095,1143],[1056,1120],[1099,1120],[1127,1120],[1007,1113],[1078,1099],[1111,1099],[1016,1091],[1065,1079],[1092,1079],[1010,1070],[1086,1058],[1006,1050],[1026,1050],[1048,1039],[1067,1039],[1124,1039],[1031,1030],[1081,1019],[1117,1019],[1042,1000],[1129,1000],[1008,990],[1041,981],[1077,981],[1049,961],[1005,950],[1098,942],[1113,942],[1045,921],[1093,921],[1122,921],[1021,909],[1074,901],[1015,887],[1036,880],[1103,880],[1038,834],[1025,816],[1125,782],[1080,753],[1061,720],[1088,700]],[[1306,1300],[1288,1280],[1297,1280],[1308,1280],[1313,1280],[1205,1274],[1225,1274],[1268,1247],[1218,1241],[1285,1218],[1323,1218],[1289,1191],[1295,1191],[1298,1191],[1309,1191],[1257,1166],[1274,1166],[1200,1159],[1310,1143],[1214,1136],[1238,1120],[1243,1099],[1296,1099],[1328,1099],[1300,1079],[1235,1070],[1277,1058],[1286,1058],[1224,1050],[1248,1039],[1287,1039],[1234,1030],[1271,1019],[1315,1019],[1327,1019],[1222,1010],[1251,1000],[1270,1000],[1322,1000],[1201,990],[1240,981],[1293,981],[1215,970],[1249,961],[1314,961],[1244,942],[1260,942],[1292,942],[1254,921],[1284,921],[1209,909],[1236,901],[1242,880],[1312,880],[1229,864],[1325,834],[1207,789],[1305,782],[1239,720],[1206,700]],[[1420,1300],[1447,1300],[1401,1300],[1500,1280],[1512,1247],[1528,1247],[1436,1191],[1487,1191],[1510,1191],[1458,1166],[1485,1166],[1400,1159],[1419,1159],[1440,1143],[1455,1143],[1476,1143],[1459,1120],[1477,1120],[1431,1113],[1474,1099],[1417,1091],[1441,1079],[1457,1079],[1515,1079],[1426,1070],[1461,1058],[1495,1058],[1526,1058],[1422,1050],[1491,1039],[1513,1039],[1402,1030],[1430,1030],[1499,1019],[1439,1000],[1469,1000],[1489,1000],[1409,990],[1454,981],[1472,981],[1524,981],[1410,970],[1450,961],[1446,951],[1413,950],[1456,942],[1492,942],[1451,921],[1502,921],[1506,911],[1437,901],[1514,901],[1429,864],[1484,857],[1412,841],[1463,834],[1505,809],[1407,789],[1479,753],[1521,720]],[[1650,1300],[1660,1300],[1610,1300],[1611,1241],[1676,1218],[1685,1218],[1690,1191],[1701,1191],[1712,1191],[1624,1184],[1638,1166],[1664,1166],[1726,1166],[1669,1143],[1677,1143],[1679,1143],[1722,1143],[1616,1136],[1681,1120],[1606,1113],[1665,1099],[1634,1091],[1640,1079],[1656,1079],[1727,1058],[1647,1039],[1704,1039],[1691,1019],[1608,1010],[1627,1010],[1642,1000],[1684,1000],[1711,1000],[1720,1000],[1612,990],[1658,981],[1666,981],[1721,981],[1672,961],[1706,961],[1628,950],[1637,942],[1663,942],[1700,942],[1621,930],[1641,921],[1668,921],[1693,921],[1708,921],[1725,921],[1618,909],[1683,901],[1639,880],[1631,864],[1707,834],[1702,809],[1719,782],[1705,753],[1619,726],[1695,700]],[[1837,1218],[1839,1218],[1857,1218],[1888,1218],[1920,1218],[1825,1211],[1821,1198],[1877,1191],[1907,1191],[1921,1191],[1815,1184],[1860,1166],[1924,1166],[1806,1159],[1819,1159],[1829,1159],[1851,1143],[1892,1143],[1834,1136],[1871,1120],[1820,1113],[1891,1099],[1802,1091],[1906,1079],[1862,1058],[1813,1050],[1842,1039],[1868,1039],[1881,1039],[1800,1030],[1830,1030],[1883,1019],[1811,1010],[1843,1000],[1856,1000],[1884,1000],[1804,990],[1887,981],[1814,970],[1900,961],[1911,961],[1852,942],[1889,942],[1894,921],[1912,921],[1823,909],[1849,901],[1817,887],[1835,887],[1855,880],[1827,864],[1832,864],[1861,834],[1895,834],[1854,782],[1929,782],[1809,759],[1922,753],[1838,700],[1916,700]]];
+// frota do computador: a mesma semente dá sempre a mesma frota. me é o nível médio das peças do jogador.
+const frota=(n,sem,me)=>{let s=Math.imul(sem+1,2654435761)>>>0;const R=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/2**32,pk=a=>a[R()*a.length|0];for(let i=0;i<5;i++)R();
+ const K=NIV[n-1],sh=[...SH],us=new Set([16]),F=[];for(let i=0;i<K.naves;i++){let x;do x=R()*27|0;while(us.has(x));us.add(x);const w=pk(['L','M','B']),q=[...'LMBlmb'].filter(k=>k!==w),b=q.splice(R()*5|0,1)[0];F.push({s:x%9,z:x/9|0,p:sh.splice(R()*sh.length|0,1)[0],at:[w,b,pk(q)]})}
+ for(let b=K.enc,g=0;b>0&&g++<90;){if(R()<.32){const q=F.filter(x=>x.at&&!x.d);if(q.length){pk(q).d=1;b--}}else{const p=pk(MOD);if(F.filter(x=>x.p===p).length<lim(p)){F.push({z:-1,s:0,p});b--}}}
+ // níveis das peças: a média fica perto da média do jogador
+ const M=[...new Set([...F.map(x=>x.p),...(F.some(x=>x.d)?['m']:[])])].map(p=>[R(),p]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),tot=Math.max(M.length,Math.min(3*M.length,Math.round(me*M.length))),lv={};M.forEach((p,i)=>lv[p]=(tot/M.length|0)+(i<tot%M.length?1:0));
+ return[{s:7,z:1,p:'t',lv:K.rank+1},...F.map(x=>x.at?{s:x.s,z:x.z,p:x.p,lv:lv[x.p],w:x.at[0],a:Object.fromEntries(x.at.slice(0,lv[x.p]).map(k=>[k,5])),d:x.d?lv.m:0}:{...x,lv:lv[x.p]})]};
+const NA=['Bia','Tonho','Zuleide','Raul','Íris','Dara','Nico','Marta','Vó Lunar','Tia Nova','Leo','Capitão'],NB2=['Cometa','Meteoro','Quasar','Pulsar','Vega','Zênite','Eclipse','Rigel','Halley','Órion','Aurora','Kepler'],nomeR=k=>NA[k%12]+' '+NB2[((k/12|0)+k)%12];
+const DIAS=3,LUTAS=10,hoje=()=>new Date().toLocaleDateString('sv'),feitas=()=>G.dia.d===hoje()?G.dia.c:0,premio=()=>feitas()<LUTAS;
+const FA=()=>G.F[G.rk][G.sl[G.rk]],medio=()=>avg(teamDe(G.rk,FA())),condN=()=>G.n>8?condI():null;
+const robo=(x,me)=>{const T=frota(G.n,x[0],me);return{k:x[0],sc:x[1],nome:nomeR(x[0]),T,med:avg(T),tema:THK[x[0]%3]}};
+// Arena: pontuação mais próxima entre os que não apareceram nos últimos 3 dias. Se todos apareceram, o mais antigo
+function rival(){const L=SEM[G.n-1],now=Date.now(),l=L.filter(([k])=>now-(G.hist[k]||0)>DIAS*864e5);return robo(l.length?l.reduce((a,b)=>Math.abs(b[1]-G.sc)<Math.abs(a[1]-G.sc)?b:a):L.reduce((a,b)=>G.hist[b[0]]<G.hist[a[0]]?b:a),medio())}
+// Treino: 0 fácil, 1 parecido, 2 difícil. A dificuldade vem da pontuação do time e do nível das peças
+function sparring(d){const L=[...SEM[G.n-1]].sort((a,b)=>a[1]-b[1]),i=[5,30,52][d];return robo(L[Math.max(0,Math.min(59,i+(G.trn*7)%11-5))],Math.max(1,Math.min(3,medio()+[-.3,0,.3][d])))}
+const ic=(k,x=0,y=0,z=1)=>{const w=k.toUpperCase(),c=WC[w],g={L:'<path d="M-1.500-5H1.500V5H-1.500Z"/>',M:'<path d="M0-5 5 4H-5Z"/>',B:'<circle r="4.200"/>'}[w];return`<g transform="translate(${x} ${y}) scale(${z})">${k===w?`<g fill="${c}" stroke="#120a1c" stroke-width="1.200">${g}</g>`:`<path d="M0-8 7-6V0C7 5 3 7 0 8-3 7-7 5-7 0V-6Z" fill="${c}" stroke="#120a1c" stroke-width="1.200"/><g transform="scale(.65)" fill="#120a1c">${g}</g>`}</g>`};
+const spr=(p,t)=>{const k=INF[p][1],T=TH[t];return isS(p)?T[k](FAC[P[p][0]].c):IC[k]?T.base+IC[k]:T[k]};
+const HF='-27,-10 27,-10 27,10 -27,10';
+const PZ=172,bxy=c=>{const z=c/N|0,i=c%N,r=i/W|0;return[50+(i%W)*57.2,36+z*PZ+r*22.6]};
+// no celular, os detalhes da peça ficam logo abaixo do cubo
+const cel=()=>innerWidth<760,alvoP=()=>{const c=selP();return c?c[2]:sel&&core(...sel)?'t':pick};
+let rivalView=false;
+const SL='SCI',LL='FMT',kod=(z,s)=>SL[z]+(s%3+1)+LL[s/3|0],kodc=c=>{const q=inv(c);return q?'em '+kod(q[1],q[2]):(c%N/W|0)===3?'na linha neutra':'no corredor de voo'};
+const sv=(p,t)=>`<svg viewBox="-20 -20 40 40" aria-hidden="true">${spr(p,t)}</svg>`,si9=k=>`<svg viewBox="-9 -9 18 18" aria-hidden="true">${ic(k)}</svg>`,AN=k=>WN[k]?.[0]||SHN[k];
+const cubo=(T,t,q)=>`<div class="cubo">`+ZN.map((n,z)=>`<div class="sec"><h3>${n}</h3>${[...Array(9).keys()].map(s=>{const x=T.find(x=>x.z===z&&x.s===s&&!isC(x.p)),p=x?.p,on=q&&sel&&sel[0]===z&&sel[1]===s,c=`class="q${p?' has':''}${on?' on':''}${x?.d?' df':''}${q?'':' rv'}"`,i=`${p?sv(p,t):''}${kod(z,s)}`;return q?`<button ${c} id="q${kod(z,s)}" data-q="${z},${s}" aria-label="${kod(z,s)}${p?', '+nm(p)+(x.d?', com defletor':''):', livre'}">${i}</button>`:`<div ${c}>${i}</div>`}).join('')}</div>`).join('')+'</div>';
+function tabs(){const own=SH.filter(k=>G.md[k]),old=$('tray')?.scrollLeft||0,MM=mods(team());
+ const row=k=>{const n=MM.filter(x=>x===k).length,l=G.md[k];return`<div class="mod">${sv(k,G.theme)}<div>${nm(k)}<small>${!l?'bloqueado':LN2[INF[k][1]](l.lv-1)}</small></div>${!l?`<button class="lk" id="lk${k}" data-p="${k}">Liberar: 30</button>`:`<button id="mm${k}" data-mm="${k}" aria-label="Tirar ${nm(k)}" ${n?'':'disabled'}>−</button><b>${n} de ${lim(k)}</b><button id="mp${k}" data-mp="${k}" aria-label="Acoplar ${nm(k)}" ${n<lim(k)?'':'disabled'}>+</button>`}</div>`},rows=[['Armas',['al','am','ab']],['Proteção',['be']],['Apoio',APO]].map(([n,l])=>`<h3>${n}</h3>`+l.map(row).join('')).join('');
+ const DF=`<div class="mods"><h2>Defletores nas naves</h2><p class="mu">Absorve ${C.df[G.md.m.lv-1]} de dano de laser e míssil. Ocupa 1 encaixe.</p>${F().filter(f=>isS(f[2])).map(f=>`<div class="mod dm">${sv(f[2],G.theme)}<div>${nm(f[2])}<small>em ${kod(f[0],f[1])}</small></div><button id="df${f[2]}" data-df="${f[2]}" aria-pressed="${!!f[3]}">${f[3]?'Com defletor':'Acoplar'}</button></div>`).join('')||'<p class="mu">Coloque uma nave no cubo primeiro.</p>'}</div>`;
+ $('tabs').innerHTML=`${vagas()}<p class="mu">A formação escolhida ataca e defende${ctx!=null?' nas missões do '+RN[rk()]:''}.</p><div class="tray" id="tray">${own.map(k=>{const f=F().find(x=>x[2]===k);return`<button id="y${k}" data-p="${k}" aria-pressed="${pick===k}">${sv(k,G.theme)}${nm(k).replace('Interceptador','Interc.').replace('Artilheiro','Artilh.')}<small>${f?'em '+kod(f[0],f[1]):'fora'}</small></button>`}).join('')}</div>
+ ${cubo(team(),G.theme,1)}${cel()&&alvoP()?panel(alvoP()):''}<p class="mu">Final do código: F é frente, M é meio e T é trás. Na luta, as naves também voam no corredor em volta do cubo. Contorno azul: nave com defletor.</p>${DF}<div class="mods"><h2>Equipar a nave-mãe <small>${pts()} de ${dock()} encaixes em uso</small></h2>${pts()>=dock()?'<p class="nw">Encaixes cheios. Para acoplar outro, tire um módulo ou um defletor.</p>':''}${rows}</div>`;$('tray').scrollLeft=old}
+function field(){const rt=res.R.tema;let o='';for(let c=0;c<T;c++){const w=(c%N)/W|0,[x,y]=bxy(c),T=TH[w<3?rt:G.theme];o+=`<polygon points="${HF}" transform="translate(${x} ${y})" fill="${w===3?'none':T.h[(w+c)%2]}" stroke="${w===3?'#fff3':T.ln}" stroke-width="1.200"/>`}
+ ZN.forEach((n,z)=>o+=`<text x="322" y="${16+(z+1)*PZ}" text-anchor="end" font-size="13" font-weight="600" fill="#fffc">${n}</text>`);
+ const U=[...res.U].sort((a,b)=>a.ship-b.ship);o+=U.map(u=>{const[x,y]=bxy(u.c0),k=u.p==='t'?.95:u.ship?.8:.68;return`<g id="u${u.id}" transform="translate(${x} ${y})"><g transform="translate(0 -5) scale(${k})${u.side&&u.ship?' rotate(180)':''}">${spr(u.p,u.side?rt:G.theme)}</g><rect id="g${u.id}" ${u.ship||u.p==='t'?'':'display="none"'} x="-13" y="-25" width="26" height="${u.ship||u.p==='t'?5:3}" rx="1.500" fill="#000a"/><rect id="b${u.id}" ${u.ship||u.p==='t'?'':'display="none"'} x="-13" y="-25" width="26" height="${u.ship||u.p==='t'?5:3}" rx="1.500" fill="${u.ship||u.p==='t'?(u.side?'#ff5555':'#46e08f'):'#cfcfda'}"/></g>`}).join('');
+ $('bd').setAttribute('viewBox','0 0 330 890');$('bd').innerHTML=o+'<g id="fx"></g>'}
+// TELAS. mode: home, edit (Frota), camp, mis, treinar, lic, perfil, run (luta) e end (resultado)
+const IA={home:['Base','<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3Z"/>'],edit:['Frota','<path d="M12 2 21 7v10l-9 5-9-5V7Zm0 3L6.500 8 12 11l5.500-3Z"/>'],camp:['Campanha','<path d="M10 9h4l2 12H8ZM9 4h6v4H9ZM2 4l5 2-5 2ZM22 4l-5 2 5 2Z"/>'],treinar:['Treinar','<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12Zm0 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>'],perfil:['Perfil','<path d="M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM3 22c0-5 4-8 9-8s9 3 9 8Z"/>']};
+const aba=()=>mode==='mis'?'camp':mode==='lic'?'treinar':mode==='edit'&&ctx!=null?'camp':mode,feito=i=>G.mis[i]>0,prox=()=>{for(let i=0;i<18;i++)if(!feito(i))return i;return-1},nvM=i=>(i/2|0)+1,abre=i=>nvM(i)<=G.n&&(i===0||feito(i-1)),nLic=()=>G.lic.filter(Boolean).length,acesos=()=>[...Array(9).keys()].filter(i=>feito(2*i+1)).length;
+const farol=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10h4l2 12H8ZM9 4h6v5H9Z" fill="${on?'var(--ac)':'color-mix(in srgb,var(--mu) 45%,transparent)'}"/>${on?'<path d="M2 3l6 3-6 3ZM22 3l-6 3 6 3Z" fill="#ffe98a"/>':''}</svg>`;
+// o próximo passo do jogador, sempre um só
+function passo(){const l=LIC.findIndex((_,i)=>!G.lic[i]),m=prox();
+ if(l===0)return['Primeira lição',LIC[0].t,'Começar','lic:0'];
+ if(m>=0&&m<2&&l>2&&abre(m))return[`Missão ${m+1}`,MIS[m][0],'Ver missão','mis:'+m];
+ if(l>0)return[`Academia, lição ${l+1} de 6`,LIC[l].t,'Aprender','lic:'+l];
+ if(m>=0&&abre(m))return[`Missão ${m+1}: Farol da ${FAROL[m/2|0]}`.replace('da Estaleiro','do Estaleiro').replace('da Enxame','do Enxame').replace('da Cinzas','das Cinzas'),MIS[m][0],'Ver missão','mis:'+m];
+ if(!premio())return['Lutas com prêmio de hoje concluídas','Teste ideias novas sem perder nada','Treinar','ir:treinar'];
+ return m>=0?[`Chegue ao nível ${nvM(m)}`,`para abrir o ${dF(m/2|0)}`,'Desafiar','arena']:['Todos os Faróis estão acesos','Suba na classificação do mês','Desafiar','arena']}
+const dF=i=>'Farol '+(['Estaleiro','Enxame'].includes(FAROL[i])?'do ':FAROL[i]==='Cinzas'?'das ':'da ')+FAROL[i];
+const xpBar=()=>{const a=XT[G.n-1],b=XT[G.n];return G.n>8?100:Math.min(100,(G.xp-a)/(b-a)*100)};
+const curto=T=>{const v=T.filter(x=>isS(x.p));return v.map(x=>`${nm(x.p)} em ${kod(x.z,x.s)}`).join(', ')||'vazia'};
+function top(){document.documentElement.dataset.t=G.theme;const M=document.querySelector('main'),luta=mode==='run'||mode==='end',tres=mode==='home'||mode==='edit'||luta;
+ $('quem').textContent=G.nome||'Comandante';$('rk').textContent=`${RN[G.rk]}, nível ${G.n}`;$('xp').style.width=xpBar()+'%';$('coin').textContent=G.coin;
+ M.className=luta?(V3?'lut':''):mode==='edit'?'':mode==='home'?'home':'um';$('cena').hidden=!tres;$('nav').hidden=luta||!G.nome;$('tabs').hidden=mode!=='edit';$('av').hidden=!luta;$('nav').innerHTML=Object.entries(IA).map(([k,[n,i]])=>`<button id="n${k}" data-ir="${k}" ${aba()===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg>${n}</button>`).join('');
+ const q=(t,s,b,a,x='',id='pp')=>{$('riv').className='sur dois';$('riv').innerHTML=`<div><small>${t}</small><b>${s}</b>${x}</div><button class="go" id="${id}" data-act="${a}">${b}</button>`};
+ if(mode==='home'){const p=passo();q('Próximo passo: '+p[0],p[1],p[2],p[3])}
+ else if(mode==='edit'){if(ctx!=null)q(`Preparando a missão ${ctx+1}`,MIS[ctx][0],'Lutar','lutarM',`<button class="lk2" data-act="mis:${ctx}">Ver o inimigo</button>`);else{const r=rival();q('Próximo rival da Arena',r.nome,premio()?'Desafiar':'Treinar',premio()?'arena':'ir:treinar',`<small>${motivo()}</small>`)}tabs()}
+ else if(luta){$('riv').className='hud';$('riv').innerHTML=`<div><span id="na">Sua nave-mãe</span><div class="bar"><i id="ha" style="background:#46e08f"></i></div></div><b id="ck">60</b><div><span id="nb">Nave-mãe de ${esc(res.R.nome)}</span><div class="bar"><i id="hb" style="background:#ff5555"></i></div></div>`}}
+const motivo=()=>`Time do computador. Mesmo nível, peças parecidas, força próxima`;
+const vagas=()=>`<div class="seg" role="group" aria-label="Formação ativa">${[0,1,2].map(i=>`<button id="sl${i}" data-sl="${i}" aria-pressed="${G.sl[rk()]===i}">Formação ${i+1}<small>${G.F[rk()][i].filter(x=>isS(x[2])).length||'sem'} naves</small></button>`).join('')}</div>`;
+const mapa=()=>`<div class="fars">${FAROL.map((n,i)=>`<div class="${feito(2*i+1)?'on':''}" title="${dF(i)}">${farol(feito(2*i+1))}<small>${i+1}</small></div>`).join('')}</div>`;
+const nomeT={arena:'Arena',treino:'Treino',licao:'Academia',missao:'Campanha',prova:'Campo de provas',codigo:'Desafio por código'};
+function lobby(){const r=rival(),n=nxt(),d=G.def;let o='';
+ if(d)o+=`<div class="box dst"><h2>Enquanto você estava fora</h2><p>Sua frota foi atacada ${d.a} ${d.a>1?'vezes':'vez'} e venceu ${d.v}.${d.x?` Quem passou: ${d.x}.`:' Ninguém passou.'}</p><p class="mu">Você não perde nada quando a defesa cai. Aqui, os ataques são simulados com times do computador.</p><button id="okd">Entendi</button></div>`;
+ o+=`<div class="box"><div class="row"><h2>Reacenda os 9 Faróis</h2><span>${acesos()} de 9</span></div>${mapa()}<p class="mu">${acesos()<9?'Cada nível de jogador abre um Farol. Vença o guardião para acendê-lo.':'As rotas estão abertas. Agora prove na Arena que é o melhor comandante.'}</p>${n}<button data-ir="camp">Abrir a campanha</button></div>`;
+ const a=G.lic[0];o+=`<div class="box"><div class="row"><h2>Arena</h2><span>${premio()?`${LUTAS-feitas()} de ${LUTAS} com prêmio hoje`:'prêmios de hoje concluídos'}</span></div>${a?`<p>Seu rival: <b>${r.nome}</b>, peças de nível médio ${nf(r.med)}. Formação secreta.</p><p class="mu">${motivo()}.</p>${condN()!=null?`<p class="mu">Condição do mês: ${COND[condI()][0]}. ${COND[condI()][1]}</p>`:''}${G.n>8?`<p class="mu">Classificação do mês: ${nf(G.sc,0)} pontos.</p>`:''}<button class="go" data-act="${premio()?'arena':'ir:treinar'}">${premio()?'Desafiar':'Treinar'}</button>`:'<p class="mu">Abre depois da primeira lição.</p>'}</div>`;
+ return o}
+function campanha(){return`<div class="box"><h1>Campanha</h1><p>${PROLOGO.join(' ')}</p><div class="row"><b>Faróis acesos: ${acesos()} de 9</b><span class="mu">Estrelas: ${G.mis.reduce((a,b)=>a+(b||0),0)} de 54</span></div></div>`+CAP.map((c,k)=>`<div class="box"><div class="row"><h2>${k+1}. ${c}</h2><span class="mu">${RN[k]}, ${NIV[k*3].naves} naves</span></div>${[...Array(6).keys()].map(j=>{const i=k*6+j,ok=abre(i),s=G.mis[i]||0;return`${j%2?'':`<h3 class="fh">${farol(feito(i+1))} ${dF(i/2|0)}</h3>`}<button class="ml" id="m${i}" data-act="mis:${i}" ${ok?'':'disabled'}><span><b>${i+1}. ${ok||feito(i)?MIS[i][0]:'Bloqueada'}</b><small>${ok?(j%2?'Guardião. ':'')+`Prêmio: ${PXP[k]} de experiência e ${PCO[k]} moedas`:nvM(i)>G.n?`Abre no nível ${nvM(i)}`:'Vença a anterior'}</small></span><i aria-label="${s} de 3 estrelas">${'★'.repeat(s)}<em>${'★'.repeat(3-s)}</em></i></button>`}).join('')}</div>`).join('')}
+const inimigo=i=>i<17?FMIS[i]:G.eco;
+function missao(){const i=ctx,k=i/6|0,s=G.mis[i]||0,f=G.F[k][G.sl[k]],tr=trava(k,f);if(i===17&&!G.eco&&!tr){G.eco=teamDe(k,f);save()}const E=inimigo(i);
+ return`<div class="box"><button class="vt" data-ir="camp">Voltar para a campanha</button><p class="mu">${CAP[k]}, ${dF(i/2|0)}. Missão ${i+1} de 18</p><h1>${MIS[i][0]}</h1><p class="fr">${MIS[i][1]}</p><p>${MIS[i][2]}</p><p class="mu">${s?'Prêmio já recebido. Lute de novo pelas estrelas.':`Prêmio na primeira vitória: ${PXP[k]} de experiência e ${PCO[k]} moedas.`} Estrelas: 1 por vencer, 2 se perder no máximo uma nave, 3 se não perder nenhuma.</p>${tr?`<p class="nw">${tr}</p>`:''}<button class="go" data-act="${tr?'prep':'lutarM'}">${tr?'Preparar a frota':'Lutar'}</button>${tr?'':'<button data-act="prep">Preparar a frota</button>'}</div>${E?`<div class="box"><h2>A frota do Eco</h2><p class="mu">Na campanha, você vê o inimigo antes. Tente quantas vezes quiser.</p>${ficha(E,TCAP[k])}</div>`:''}`}
+const resP=()=>{const r=pv.r??G.rk;return{r,a:G.F[r][pv.a],b:G.F[r][pv.b]}};
+const semCod=()=>{const t=trava(G.rk,FA());return t&&`Para gerar o código, complete a formação ativa. ${t}`};
+function treinar(){const{r,a,b}=resP(),ta=trava(r,a),tb=trava(r,b),V=(w,x)=>`<div class="seg">${[0,1,2].map(i=>`<button id="p${w}${i}" data-pv="${w},${i}" aria-pressed="${x===i}">Formação ${i+1}</button>`).join('')}</div>`;
+ return`<div class="box"><h1>Treinar</h1><p>Aprenda e teste sem risco. Aqui nada se perde.</p></div>
+ <div class="box"><div class="row"><h2>Academia</h2><span>${nLic()} de 6 lições</span></div><p class="mu">Seis lutas curtas, uma ideia em cada. A primeira vez dá ${PLIC} de experiência e ${PLIC} moedas.</p>${LIC.map((l,i)=>`<button class="ml" id="l${i}" data-act="lic:${i}" ${i&&!G.lic[i-1]?'disabled':''}><span><b>${i+1}. ${l.t}</b></span><i>${G.lic[i]?'Concluída':i&&!G.lic[i-1]?'Bloqueada':'Fazer'}</i></button>`).join('')}</div>
+ <div class="box" id="prova"><h2>Campo de provas</h2><p class="mu">Coloque uma formação sua contra outra. O resultado também mostra o que acontece com os lados trocados.</p>${G.rk?`<div class="seg">${RN.slice(0,G.rk+1).map((n,i)=>`<button id="pr${i}" data-pr="${i}" aria-pressed="${r===i}">${n}</button>`).join('')}</div>`:''}<h3>Seu lado</h3>${V('a',pv.a)}<p class="mu">${curto(teamDe(r,a))}</p><h3>Outro lado</h3>${V('b',pv.b)}<p class="mu">${curto(teamDe(r,b))}</p>${G.n>8&&r===2?`<button id="pc" aria-pressed="${pv.c}">Usar a condição do mês: ${COND[condI()][0]}</button>`:''}${ta||tb?`<p class="nw">${ta?`Formação ${pv.a+1}: ${ta}`:`Formação ${pv.b+1}: ${tb}`}</p>`:''}<button class="go" data-act="prova" ${ta||tb?'disabled':''}>Testar</button><p class="nw" id="er2"></p><div class="row"><button data-act="copia">Copiar a ativa para a formação ${pv.b+1}</button><button data-act="edP">Editar a formação ${pv.b+1}</button></div></div>
+ <div class="box"><h2>Contra o computador</h2><p class="mu">Formação secreta, como na Arena. Sem limite e sem prêmio.</p><div class="seg">${['Fácil','Parecido','Difícil'].map((n,i)=>`<button data-act="treino:${i}" ${G.lic[0]?'':'disabled'}>${n}</button>`).join('')}</div></div>
+ <div class="box"><h2>Desafio por código</h2><p class="mu">Mande seu código a um amigo. Ele enfrenta a sua frota, sem ver a formação antes. Neste protótipo, o código leva a frota dentro dele. No jogo final, terá 8 letras e números.</p>${semCod()?`<p class="nw">${semCod()}</p>`:`<textarea id="meu" readonly rows="3" aria-label="Seu código">${gera()}</textarea><button id="cp">Copiar meu código</button>`}<h3>Código de um amigo</h3><textarea id="am" rows="3" placeholder="Cole o código aqui" aria-label="Código de um amigo">${esc(amigo)}</textarea><p class="nw" id="er"></p><button class="go" data-act="codigo">Enfrentar</button></div>`}
+function aula(){const l=LIC[licao],E=licao?FLIC[licao].E:FLIC[0].E;return`<div class="box"><button class="vt" data-ir="treinar">Voltar</button><p class="mu">Academia, lição ${licao+1} de 6</p><h1>${l.t}</h1><p class="fr">${l.x}</p><div class="ops">${ordem(licao).map(i=>`<button id="o${i}" data-op="${i}" class="${licao?'':'go'}">${l.o[i]}</button>`).join('')}</div>${licao?'<p class="mu">Escolha uma. A luta mostra o resultado.</p>':''}</div>${licao?`<div class="box"><h2>Rival</h2>${ficha(E,'cin')}</div>${licao===3?'':`<div class="box"><h2>Sua frota na lição</h2>${cubo(FLIC[licao].op[0].map(x=>({...x,d:0})),G.theme,0)}<p>${curto(FLIC[licao].op[0])}.${licao===2?' Módulo: Reator.':''}</p></div>`}`:''}`}
+// a ordem das respostas muda de uma lição para outra, mas não de uma visita para outra
+const ordem=i=>i?[[0,1,2],[1,0,2],[2,1,0],[1,2,0],[2,0,1],[1,0,2]][i]:[0];
+function perfil(){return`<div class="box"><h1>Perfil</h1><label for="nome">Nome de comandante</label><div class="par"><input id="nome" maxlength="16" value="${esc(G.nome)}"><button id="sn">Salvar</button></div><p class="mu">Arena: ${G.vit} vitórias em ${G.lut} lutas. Academia: ${nLic()} de 6. Faróis: ${acesos()} de 9.</p></div>
+ <div class="box"><h2>Classificação do mês</h2>${G.n>8?`<p><b>${nf(G.sc,0)} pontos.</b> Prêmio só de aparência: um emblema no perfil.</p><p class="mu">Condição deste mês: ${COND[condI()][0]}. ${COND[condI()][1]} No próximo: ${COND[condI(1)][0]}.</p>`:'<p class="mu">Abre no nível 9. Cada mês é uma temporada nova, com uma condição do espaço.</p>'}</div>
+ <div class="box"><h2>Últimas lutas</h2>${G.log.length?G.log.map((l,i)=>`<div class="lg"><div><b>${l.w===0?'Vitória':l.w===1?'Derrota':'Empate'}</b> contra ${esc(l.n)}<small>${nomeT[l.t]}</small></div><button data-act="rever:${i}">Rever</button></div>`).join(''):'<p class="mu">Suas lutas aparecem aqui.</p>'}</div>
+ <div class="box"><h2>Temas</h2><p class="fr">Dinheiro real nunca compra vantagem. Aqui só se vende aparência.</p><p class="mu">Neste protótipo, os três temas estão liberados.</p><div class="th">${Object.entries(TH).map(([k,t])=>`<button id="t${k}" data-t="${k}" aria-pressed="${G.theme===k}"><svg viewBox="-20 -20 40 40" aria-hidden="true">${t.nuc}</svg>${t.n}<small>${t.d}</small></button>`).join('')}</div></div>
+ <div class="box"><h2>Atalhos de teste</h2><p class="mu">Só do protótipo, para experimentar tudo sem esperar.</p><div class="th">${XT.map((_,i)=>`<button id="k${i+1}" data-k="${i+1}" aria-pressed="${G.n===i+1}">Nível ${i+1}<small>${RN[i/3|0]}</small></button>`).join('')}</div><div class="row"><button id="mo">+500 moedas</button><button id="mt">Todas as peças no nível 3</button><button id="am2">Abrir missões até o meu nível</button><button id="zd">Novo dia de lutas</button><button id="fo">Simular 8 horas fora</button><button id="rs">${sure?'Confirmar: apagar tudo':'Recomeçar do zero'}</button></div><p class="nw" id="ms2"></p></div>`}
+const inicio=()=>`<div class="box ini"><p class="mu">Armada Atena: Eco das Estrelas</p><h1>Reacenda os 9 Faróis</h1>${PROLOGO.map(p=>`<p>${p}</p>`).join('')}<label for="nome">Como devemos chamar você?</label><input id="nome" maxlength="16" placeholder="Nome de comandante" autocomplete="off"><p class="nw" id="ms2"></p><button class="go" id="sn">Assumir o comando</button></div>`;
+function montar(){let o='';const K=NIV[lvl()-1],fc={};F().forEach(f=>{if(isS(f[2]))fc[P[f[2]][0]]=(fc[P[f[2]][0]]||0)+1});const cs=selP(),p=cs?cs[2]:sel&&core(...sel)?'t':pick,fa=falta();
+ o+=`<div class="box"><div class="row"><h2>Naves ${ships()} de ${K.naves}</h2><span>Encaixes ${pts()} de ${dock()}</span></div><div class="bar"><i style="width:${pts()/dock()*100}%"></i></div>${fa.length?`<p class="nw">Falta escolher atributo: ${fa.map(nm).join(', ')}. Toque na nave para escolher.</p>`:''}${Object.entries(fc).filter(x=>x[1]>1).map(([k,n])=>`<p class="mu">Facção ${FAC[k].n}: ${nf(C.fac[Math.min(3,n)]*100)}% ${FAC[k].b}.</p>`).join('')}</div>`;
+ if(p&&!cel())o+=panel(p);
+ return o+`<div class="box"><div class="row"><h2>Naves</h2><button id="cl">Limpar cubo</button></div><div class="pal">${SH.map(card).join('')}</div><h2>Defletor e módulos</h2><p class="mu">O defletor se acopla numa nave, e os módulos, na nave-mãe. Cada um ocupa 1 encaixe. Toque para ver o efeito e subir de nível.</p><div class="pal">${['m',...ML].map(card).join('')}</div></div>`}
+function fim(){const t=res.tipo,w=res.win,g=res.ganho,pq=Math.abs(res.kf[0]-res.kf[1])>.005?'Venceu quem feriu mais a nave-mãe rival.':'Venceu quem causou mais dano às naves rivais.',why=res.how==='n'?(w===2?'As duas naves-mãe caíram juntas.':(w?'Sua nave-mãe':'A nave-mãe rival')+` foi destruída em ${nf(res.t/10,0)} s.`):'O tempo acabou. '+pq,certo=t==='licao'&&w===0,B=(n,a,go)=>`<button ${go?'class="go"':''} data-act="${a}">${n}</button>`;
+ let tit=w===0?'Vitória':w===1?'Derrota':'Empate',fr=frase(res),bt='';
+ if(t==='licao'){tit=certo?'Isso mesmo':'Ainda não';fr=certo?LIC[res.i].c:`${LIC[res.i].o[res.op]}: não deu certo desta vez. Olhe a frota rival e tente outra resposta.`;bt=certo?(res.i<5?B('Próxima lição','lic:'+(res.i+1),1):B('Ir para a campanha','ir:camp',1)):B('Tentar outra resposta','lic:'+res.i,1)}
+ else if(t==='missao'){const n=prox();if(w===0&&res.i%2)fr=`${dF(res.i/2|0)} está aceso. `+fr;if(w===0&&res.i===17){tit='O Eco silenciou';fr='Os nove Faróis brilham de novo, e as rotas estão abertas. Agora falta provar, na Arena, quem é o melhor comandante.'}bt=w===0?(n>=0&&abre(n)?B('Próxima missão','mis:'+n,1):B('Voltar para a base','ir:home',1)):B('Ajustar a frota','prep',1)+B('Tentar de novo','lutarM');bt+=w===0?B('Ver a campanha','ir:camp'):''}
+ else if(t==='arena')bt=premio()?B('Próximo rival','arena',1)+B('Ajustar a frota','ir:edit'):B('Voltar para a base','ir:home',1);
+ else if(t==='treino')bt=B('Treinar de novo','treino:'+res.i,1)+B('Ajustar a frota','ir:edit');
+ else if(t==='prova')bt=B('Voltar ao campo de provas','ir:treinar',1);
+ else bt=B('Voltar','ir:treinar',1);
+ if(res.up)bt=t==='arena'?B('Usar o que você ganhou','ir:edit',1)+B('Voltar para a base','ir:home'):bt+B('Usar o que você ganhou','ir:edit');
+ if(res.rev)bt=B('Voltar ao perfil','ir:perfil',1);
+ return`<div class="box"><p class="mu">${nomeT[t]}</p><h1>${tit}</h1>${t==='missao'&&w===0?`<p class="st3" aria-label="${res.est} de 3 estrelas">${'★'.repeat(res.est)}<em>${'★'.repeat(3-res.est)}</em></p>`:''}<p class="fr">${fr}</p><p class="mu">${why} ${g?`+${g[0]} de experiência e +${g[1]} moedas.`:'Sem prêmio.'}${t==='arena'&&G.n>8?` Classificação: ${nf(G.sc,0)} pontos.`:''}${res.cond!=null?` Condição: ${COND[res.cond][0]}.`:''}</p>${t==='prova'?`<p class="nw">${res.troca}</p>`:''}${res.up?`<p class="nw">Você subiu para o nível ${res.up}: agora são ${dock(res.up)} encaixes${(res.up-1)%3?'':` e ${NIV[res.up-1].naves} naves. Bem-vindo ao ${RN[NIV[res.up-1].rank]}`}. O ${dF(res.up-1)} está ao seu alcance.</p>`:''}${bt}<button id="rp">Ver de novo</button></div>
+ <div class="box"><h2>${t==='prova'?'O outro lado':`A frota${deQ(res)}`}</h2>${t==='arena'&&!res.rev?`<p class="mu">Agora dá para ver tudo. Use para melhorar a sua.</p>`:''}${ficha(res.B,res.R.tema)}</div>`+numeros()}
+let avT=0;const aviso=(t,ms=3200)=>{clearTimeout(avT);$('av').textContent=t;if(ms)avT=setTimeout(()=>$('av').textContent='',ms)};
+const LN2={rea:l=>`+${nf(C.rea[l]*100)}% de dano`,ofi:l=>`conserta ${C.ofi[l]} de vida por segundo`,ger:l=>`−${nf(C.ger[l]*100)}% de dano sofrido`,han:l=>`a primeira nave perdida volta em ${C.HT/10} s, ao lado da nave-mãe, com ${nf(C.ha[l]*100)}% da vida`,def:l=>`absorve ${C.df[l]} de dano de laser e míssil na nave em que está. O míssil gasta o dobro, e a bomba passa direto`,cla:l=>`${nf(C.full.L*C.ma[l])} de dano a cada ${nf(C.cd.L/10)} s. ${vant('L')}`,cmi:l=>`${nf(C.full.M*C.ma[l])} de dano a cada ${nf(C.cd.M/10)} s. ${vant('M')}`,cbo:l=>`${nf(C.full.B*C.ma[l])} de dano a cada ${nf(C.cd.B/10)} s, ignora defletores. ${vant('B')}`,sup:l=>`absorve ${C.be[l]} de dano da nave-mãe e das naves perto dela`,nuc:l=>`avança e atira nas naves rivais com as armas que você acoplar, além de ${C.tw.d[l]} de dano por segundo da torre própria. Fica invulnerável até a frota perder todas as naves. Depois, sofre o dobro do dano`};
+const life=(p,l)=>isS(p)?P[p][4]:C.tw.hp[l];
+const vale=(p,k,s)=>WN[k]?`${nf(C.full[k]*P[p][5]*(s?5*C.PP:C.B0+5*C.PP),0)} a cada ${nf(C.cd[k]/10)} s`:`−${nf(C.SHP*500)}% de ${WN[k.toUpperCase()][0].toLowerCase()}`;
+// k pode ir para o nível s? Se já está em outro nível, os dois trocam de lugar
+const pode=(m,s,k)=>{const j=m.at.indexOf(k);return j<0||j===s||!!m.at[s]&&(j>0||!!WN[m.at[s]])};
+function panel(p){const m=p==='t'?{lv:rk()+1}:G.md[p],l=m.lv-1,q=P[p],up=p==='t'?0:LVC[m.lv],k=INF[p][1];
+ return`<div class="box"><div class="row"><div><h2>${nm(p)}</h2><span class="mu">Nível ${m.lv}. ${isC(p)?'Módulo da nave-mãe':p==='m'?'Acoplado na nave':'Vida '+nf(life(p,l),0)}${q?`. Alcance ${q[3]}`:''}</span></div>${selP()&&p!=='t'?'<button id="rm">Remover</button>':''}</div>${q?`<p class="mu">${MVN[q[1]][0]}: ${MVN[q[1]][1]}, a cada ${nf(q[2]/10)} s. No mapa 3D, os cubos acesos mostram o alcance.</p>${[...Array(m.lv).keys()].map(s=>`<div class="slot"><h3 class="${m.at[s]?'':'nw'}">Nível ${s+1}: ${s?(m.at[s]?'arma extra ou escudo':'escolha um atributo'):'arma principal'}</h3><div class="es">${[...(s?'LMBlmb':'LMB')].map(a=>`<button id="a${s}${a}" data-at="${s},${a}" aria-pressed="${m.at[s]===a}" ${pode(m,s,a)?'':'disabled'}>${si9(a)} ${AN(a)}<small>${vale(p,a,s)}</small></button>`).join('')}</div></div>`).join('')}${m.at.filter(a=>WN[a]).map(a=>`<p class="mu">${AN(a)}: ${WN[a][1]}. ${vant(a)}.</p>`).join('')}`:`<p>Efeito: ${LN2[k](l)}.</p>${isC(p)?`<p class="mu">${p==='ha'?'Vale uma vez por batalha, para a frota toda. A nave sai ao lado da nave-mãe, sem recarregar o defletor, e fica com uma bolha roxa. Só cabe 1.':(APO.includes(p)?'Vale para a nave-mãe e para as naves a até 2 quadrantes dela, enquanto estiverem ali.':p==='be'?'Cobre a nave-mãe e as naves a até 2 quadrantes dela. O míssil gasta o dobro, e a bomba passa direto.':'Atira nas naves rivais e, quando elas acabam, na nave-mãe.')+' O segundo módulo igual vale metade.'}</p>`:''}${up?`<p class="mu">No nível ${m.lv+1}: ${LN2[k](l+1)}.</p>`:''}`}
+ ${up?`<button id="lv" ${G.coin>=up?'':'disabled'}>Subir para o nível ${m.lv+1}: ${up} moedas</button>`:`<p class="mu">${p==='t'?'A nave-mãe evolui sozinha quando você muda de rank.':'Nível máximo.'}</p>`}</div>`}
+const card=k=>{const w=G.md[k],c=F().filter(f=>f[2]===k).length;return`<button class="pc" id="c${k}" data-p="${k}" aria-pressed="${pick===k}"><svg viewBox="-20 -20 40 40" style="${w?'':'opacity:.4'}">${spr(k,G.theme)}</svg>${nm(k)}<small>${!w?'liberar: 30 moedas':isS(k)?(c?'no cubo':MVN[P[k][1]][0]+', alcance '+P[k][3]):isC(k)?`${c} de ${lim(k)}`:'1 por nave'}</small></button>`};
+const nxt=()=>{if(G.n>8)return`<p class="mu">Nível máximo. Classificação do mês: ${nf(G.sc,0)} pontos.</p>`;const a=XT[G.n-1],b=XT[G.n],k=G.n/3|0;return`<p class="mu">Nível ${G.n}: ${G.xp-a} de ${b-a} de experiência. No nível ${G.n+1} você ganha 1 encaixe${G.n%3?'':` e passa para ${RN[k]}, com ${NIV[G.n].naves} naves`}.</p>`};
+// uma frase com o momento decisivo: a queda que pôs o vencedor na frente até o fim
+const deQ=r=>({missao:' do Eco',licao:' do rival',prova:' da outra formação'})[r.tipo]||' de '+esc(r.R.nome);
+function frase(r){if(r.win===2)return'Luta parelha até o último instante.';const U=r.U,hp=U.map(u=>u.max),sh=U.map(u=>u.d||0),ps=U.map(u=>u.c0),tk=U.map(()=>({})),mae=[0,1].map(k=>U.findIndex(u=>u.side===k&&u.p==='t')),soma=k=>U.reduce((s,u,i)=>s+(u.ship&&u.side===k?Math.max(0,hp[i])+sh[i]:0),0),tot=[soma(0),soma(1)],Q=[];let lead=0,des=0;
+ for(const[t,k,a,b,w]of r.ev){if(k==='m')ps[a]=b;else if(k==='s'){if(w!=='T')tk[b][w]=(tk[b][w]||0)+C.full[w]}else if(k==='e')sh[a]=b;else if(k==='d'||k==='h')hp[a]=b;else if(k==='r'){hp[a]=b;ps[a]=w}else{if(U[a].ship)Q.push({t,a,d:D(ps[a],ps[mae[U[a].side]]),sh:sh[a],w:Object.entries(tk[a]).sort((x,y)=>y[1]-x[1])[0]?.[0],r:k==='q'});hp[a]=0;if(k==='x')sh[a]=0}
+  const v=soma(0)/tot[0]-soma(1)/tot[1];if(Math.abs(v)>.03&&Math.sign(v)!==lead){lead=Math.sign(v);des=t}}
+ const L=1-r.win,q=Q.filter(x=>U[x.a].side===L),x=q.find(x=>x.t>=des)||q.at(-1);
+ if(lead!==(r.win?-1:1)||!x)return`${r.win?'O rival':'Você'} virou no fim, com a nave-mãe exposta sofrendo o dobro do dano.`;
+ const u=U[x.a],D9=u.d?(x.sh>0?(tk[x.a].B?', com o defletor ainda carregado, porque a bomba passa direto':', com o defletor ainda carregado'):', com o defletor já gasto'):', sem defletor',f=x.w&&FORTE[x.w]===CLASSE[u.p]?`. Pesou ${{L:'o laser',M:'o míssil',B:'a bomba'}[x.w]}, forte contra ${CN[CLASSE[u.p]]}`:'';
+ return`Aos ${nf(x.t/10,0)} s, ${L?'o':'seu'} ${nm(u.p)}${L?deQ(r):''} caiu a ${x.d} ${x.d>1?'quadrantes':'quadrante'} da nave-mãe${D9}${x.r?', e gastou o Hangar':''}${f}.`}
+const ficha=(T,t)=>`${cubo(T,t,0)}${T.filter(x=>isS(x.p)).map(x=>`<div class="fi">${sv(x.p,t)}<div>${nm(x.p)} <span class="mu">em ${kod(x.z,x.s)}, nível ${x.lv}${x.d?', com defletor':''}</span><br>${[x.w,...Object.keys(x.a).filter(k=>k!==x.w)].map(k=>`<span class="tg">${si9(k)} ${AN(k)}</span>`).join('')}</div></div>`).join('')}<p>Módulos: ${[...new Set(mods(T))].map(p=>{const n=mods(T).filter(x=>x===p).length;return nm(p)+(n>1?' (2)':'')}).join(', ')||'nenhum'}.</p>`;
+const numeros=()=>{const pc=x=>Math.round(x*100)+'%',n=k=>nf(k,0);return`<div class="box"><h2>Números da luta</h2><table><tr><th></th><th>Você</th><th>Rival</th></tr><tr><td>Nave-mãe no fim</td><td>${pc(res.kf[0])}</td><td>${pc(res.kf[1])}</td></tr><tr><td>Naves restantes</td><td>${res.al[0]}</td><td>${res.al[1]}</td></tr>${['L','M','B'].map(k=>`<tr><td>Dano de ${WN[k][0].toLowerCase()}</td><td>${n(res.dl[0][k])}</td><td>${n(res.dl[1][k])}</td></tr>`).join('')}<tr><td>Segurado pelo defletor</td><td>${n(res.ab[0])}</td><td>${n(res.ab[1])}</td></tr><tr><td>Segurado por escudo</td><td>${n(res.held[0])}</td><td>${n(res.held[1])}</td></tr><tr><td>Consertado</td><td>${n(res.fix[0])}</td><td>${n(res.fix[1])}</td></tr></table></div>`};
+function side(){$('side').innerHTML=!G.nome&&mode!=='run'&&mode!=='end'?inicio():mode==='home'?lobby():mode==='edit'?montar():mode==='camp'?campanha():mode==='mis'?missao():mode==='treinar'?treinar():mode==='lic'?aula():mode==='perfil'?perfil():mode==='end'?fim():`<div class="op">${`<button id="pa">Pausar</button>`+[.5,1,2].map(s=>`<button data-sp="${s}" aria-pressed="${spd===s}">${nf(s)}x</button>`).join('')}<button id="sk">Pular</button></div><div class="wp">${[['L','Laser'],['M','Míssil'],['B','Bomba'],['T','Pulso da nave-mãe']].map(([k,n])=>`<span><i style="background:${WC[k]}"></i>${n}</span>`).join('')}</div><p class="mu">A nave-mãe fica invulnerável até perder todas as naves. Depois, sofre o dobro do dano. Vence quem destruir a nave-mãe rival.</p>`}
+// VISÃO 3D. Só desenha o que o motor devolve; nenhuma regra mora aqui.
+// Eixos: x = coluna, z = linha (seu lado perto da câmera), y = setor. HG = distância visual entre setores. Tempo em passos do motor (0,1 s).
+const V3=(()=>{
+ if(!window.THREE)return null;
+ const X=THREE,PI=Math.PI,cv=$('cv'),HG=6,CX=6,Y=new X.Vector3(0,1,0),V=(x,y,z)=>new X.Vector3(x,y,z),rnd=(a=1)=>(Math.random()-.5)*2*a;let R;
+ try{R=new X.WebGLRenderer({canvas:cv,antialias:true})}catch(e){return null}
+ R.toneMapping=X.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
+ const S=new X.Scene(),cam=new X.PerspectiveCamera(32,1,.3,900),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const sun=new X.DirectionalLight('#fff0d8',3.4);sun.position.set(9,11,7);const rim=new X.DirectionalLight('#6fa0ff',1.5);rim.position.set(-9,-3,-8);S.add(sun,rim,new X.AmbientLight('#8fa0d0',.55));
+ const cpos=c=>{const r=(c%N)/W|0,k=c%N%W;return V((k-2)*CX,(2-(c/N|0))*HG,(r-3)*CX)};
+ const TC=['#3df0a0','#ff4d55'],SKY={neb:['#5b1f8f','#1c2f86','#e05aa8'],cin:['#7a2a12','#3a1838','#ff9a4a'],rui:['#0b5a62','#12306a','#5fe6c8']};
+ const add=(c,o=1)=>({color:c,transparent:true,opacity:o,blending:X.AdditiveBlending,depthWrite:false,toneMapped:false});
+ const tex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new X.CanvasTexture(c);t.colorSpace=X.SRGBColorSpace;return t};
+ const GT=tex(64,64,g=>{const a=g.createRadialGradient(32,32,0,32,32,32);a.addColorStop(0,'#fff');a.addColorStop(.22,'#fffa');a.addColorStop(.5,'#fff3');a.addColorStop(1,'#fff0');g.fillStyle=a;g.fillRect(0,0,64,64)});
+ const glow=(c,s,o=1)=>{const m=new X.Sprite(new X.SpriteMaterial({map:GT,...add(c,o)}));m.scale.setScalar(s);return m};
+ const NOISE=`float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}`;
+ // céu: nebulosa calculada uma vez por tema e usada também como reflexo nos cascos
+ let skyRT=null;const skyM=new X.ShaderMaterial({uniforms:{a:{value:new X.Color()},b:{value:new X.Color()},c:{value:new X.Color()}},depthTest:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`varying vec2 u;uniform vec3 a,b,c;${NOISE}void main(){float t=(u.x-.5)*6.28318,p=(u.y-.5)*3.14159;vec3 d=vec3(cos(p)*cos(t),sin(p),cos(p)*sin(t));vec3 w=d*2.2+vec3(fb(d*2.+3.),fb(d*2.+9.),fb(d*2.+17.))*1.5;float f=fb(w),g=fb(w*1.7+5.),k=smoothstep(.42,.8,f);vec3 o=vec3(.004,.005,.013)+a*k*.55+b*smoothstep(.4,.85,g)*.42+c*pow(k,3.)*smoothstep(.45,.7,g)*.75;o*=1.-.75*smoothstep(.45,.7,fb(w*2.6+21.));gl_FragColor=vec4(o,1.);}`});
+ const skyS=new X.Scene();skyS.add(new X.Mesh(new X.PlaneGeometry(2,2),skyM));let env=null,skyT='';
+ const planet=new X.Group(),pm=new X.ShaderMaterial({uniforms:{a:{value:new X.Color()},c:{value:new X.Color()},t:{value:0}},vertexShader:'varying vec3 n0,p0,v0;void main(){p0=position;n0=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);v0=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:`varying vec3 n0,p0,v0;uniform vec3 a,c;uniform float t;${NOISE}void main(){vec3 q=normalize(p0);float s=fb(vec3(q.x*2.,q.y*9.+fb(q*4.+t)*1.6,q.z*2.)),l=max(0.,dot(n0,normalize(vec3(.75,.55,.2))));vec3 o=mix(a*.5,c*.8,smoothstep(.3,.7,s))*pow(l,.8)*.8;float r=pow(1.-max(0.,dot(n0,v0)),3.);o+=c*r*(.12+l)*.9;gl_FragColor=vec4(o,1.);
+  #include <colorspace_fragment>
+  }`});planet.add(new X.Mesh(new X.SphereGeometry(16,56,40),pm));const pr=new X.Mesh(new X.RingGeometry(21,31,80,1),new X.MeshBasicMaterial({transparent:true,opacity:.22,side:X.DoubleSide,depthWrite:false,map:tex(256,256,g=>{for(let i=128;i>0;i--){g.fillStyle=`hsl(30 20% ${45+40*Math.sin(i*1.7)*Math.sin(i*.43)}%)`;g.beginPath();g.arc(128,128,i,0,7);g.fill()}})}));pr.rotation.x=1.25;planet.add(pr);planet.rotation.z=.35;S.add(planet);
+ function sky(t){if(t===skyT)return;skyT=t;const[a,b,c]=SKY[t];skyM.uniforms.a.value.set(a);skyM.uniforms.b.value.set(b);skyM.uniforms.c.value.set(c);pm.uniforms.a.value.set(a);pm.uniforms.c.value.set(c);skyRT?.dispose();skyRT=new X.WebGLRenderTarget(1536,768,{type:X.HalfFloatType,depthBuffer:false});skyRT.texture.mapping=X.EquirectangularReflectionMapping;const tm=R.toneMapping;R.toneMapping=X.NoToneMapping;R.setRenderTarget(skyRT);R.render(skyS,cam);R.setRenderTarget(null);R.toneMapping=tm;const g=new X.PMREMGenerator(R);env?.dispose();env=g.fromEquirectangular(skyRT.texture);g.dispose();S.background=skyRT.texture;S.environment=env.texture}
+ {const mk=(n,s,o)=>{const a=[],c=[];for(let i=0;i<n;i++){const v=V(rnd(),rnd(),rnd()).normalize().multiplyScalar(420);a.push(v.x,v.y,v.z);const k=new X.Color().setHSL(Math.random()<.5?.6:.09,.6,.55+Math.random()*.4);c.push(k.r,k.g,k.b)}const g=new X.BufferGeometry();g.setAttribute('position',new X.Float32BufferAttribute(a,3));g.setAttribute('color',new X.Float32BufferAttribute(c,3));S.add(new X.Points(g,new X.PointsMaterial({map:GT,vertexColors:true,size:s,sizeAttenuation:false,transparent:true,opacity:o,depthWrite:false,blending:X.AdditiveBlending})))};mk(2600,2.6,.75);mk(260,6,.95)}
+ // poeira que passa pela câmera e asteroides ao fundo dão a sensação de deslocamento
+ const DN=170,dp=new Float32Array(DN*3).map((_,i)=>rnd([26,20,26][i%3])),dgm=new X.BufferGeometry();dgm.setAttribute('position',new X.BufferAttribute(dp,3));const dust=new X.Points(dgm,new X.PointsMaterial({map:GT,color:'#cfe0ff',size:.12,transparent:true,opacity:.5,depthWrite:false,blending:X.AdditiveBlending}));dust.frustumCulled=false;S.add(dust);
+ const rockG=new X.IcosahedronGeometry(1,2);{const a=rockG.attributes.position;for(let i=0;i<a.count;i++){const v=V(a.getX(i),a.getY(i),a.getZ(i)),k=.8+.2*Math.sin(v.x*3.1+v.y*2.3)+.13*Math.sin(v.z*7+v.x*5)+.06*Math.sin(v.y*17+v.z*13);a.setXYZ(i,v.x*k,v.y*k*.8,v.z*k)}rockG.computeVertexNormals()}
+ const RN3=90,belt=new X.InstancedMesh(rockG,new X.MeshStandardMaterial({color:'#3f3b4a',roughness:1,flatShading:true}),RN3),BR=[...Array(RN3)].map((_,i)=>{const a=Math.random()*2*PI,near=i<14,r=near?26+Math.random()*22:96+Math.random()*90;return{a,r,y:near?-20-Math.random()*14:rnd(34)-6,s:near?.3+Math.random()*.7:.8+Math.random()**3*6.4,q:Math.random()*6}});belt.frustumCulled=false;S.add(belt);
+ // partículas: faíscas, fumaça e rastros num só objeto
+ const PN=1500,pp=new Float32Array(PN*3),pc=new Float32Array(PN*3),ps=new Float32Array(PN),pv=[...Array(PN)].map(()=>({l:0,m:1,v:V(0,0,0),s:0,c:new X.Color(),d:.97})),pg=new X.BufferGeometry();pg.setAttribute('position',new X.BufferAttribute(pp,3));pg.setAttribute('pc',new X.BufferAttribute(pc,3));pg.setAttribute('ps',new X.BufferAttribute(ps,1));
+ const pmat=new X.ShaderMaterial({uniforms:{k:{value:600}},transparent:true,depthWrite:false,blending:X.AdditiveBlending,vertexShader:'attribute vec3 pc;attribute float ps;uniform float k;varying vec3 c;void main(){c=pc;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=min(90.,ps*k/-m.z);gl_Position=projectionMatrix*m;}',fragmentShader:'varying vec3 c;void main(){float r=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-r),1.8);gl_FragColor=vec4(c*a,a);}'}),parts=new X.Points(pg,pmat);parts.frustumCulled=false;S.add(parts);let pi=0;
+ const emit=(p,v,c,s,l,d=.93)=>{const q=pv[pi],i=pi*3;pi=(pi+1)%PN;pp[i]=p.x;pp[i+1]=p.y;pp[i+2]=p.z;q.v.copy(v);q.c.set(c);q.s=s;q.l=q.m=l;q.d=d},T0=V(0,0,0);
+ const spark=(p,c,n,sp,s=.13,l=6)=>{for(let i=0;i<n;i++)emit(p,T0.set(rnd(),rnd(),rnd()).normalize().multiplyScalar(sp*(.3+Math.random())),i%3?c:'#fff3d0',s*(.6+Math.random()),l*(.5+Math.random()),.9)};
+ // materiais e peças
+ const MC={},mat=(c,o={})=>MC[c+JSON.stringify(o)]??=new X.MeshStandardMaterial({color:c,roughness:.36,metalness:.62,...o});
+ const lamp=(c,i=2.2)=>mat(c,{emissive:c,emissiveIntensity:i,metalness:0});
+ const mesh=(g,m,x=0,y=0,z=0,a=0,b=0,c=0)=>{const o=new X.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(a,b,c);return o};
+ const box=(w,h,d,m,...p)=>mesh(new X.BoxGeometry(w,h,d),m,...p),cyl=(a,b,h,n,m,...p)=>mesh(new X.CylinderGeometry(a,b,h,n),m,...p),tor=(r,t,n,m,...p)=>mesh(new X.TorusGeometry(r,t,8,n),m,...p),ball=new X.SphereGeometry(1,20,14);
+ const slab=(pts,h,m,...p)=>{const s=new X.Shape(pts.map(q=>new X.Vector2(...q))),g=new X.ExtrudeGeometry(s,{depth:h,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:1});g.rotateX(PI/2);return mesh(g,m,...p)};// contorno em (x,z)
+ // junta as peças de mesmo material: menos trabalho para celulares simples
+ function pack(g){g.updateMatrixWorld(true);const by=new Map(),o=new X.Group();g.traverse(m=>{if(!m.isMesh)return;let e=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();e.applyMatrix4(m.matrixWorld);by.set(m.material,[...(by.get(m.material)||[]),e])});
+  for(const[m,L]of by){const e=new X.BufferGeometry();for(const n of['position','normal']){const t=new Float32Array(L.reduce((a,x)=>a+x.attributes[n].array.length,0));let i=0;for(const x of L){t.set(x.attributes[n].array,i);i+=x.attributes[n].array.length}e.setAttribute(n,new X.BufferAttribute(t,3))}o.add(new X.Mesh(e,m))}return o}
+ const HUL={neb:['#b9b4d6','#3b3760',18],cin:['#a58d7c','#43332d',6],rui:['#96bdb9','#1f4549',4]},KIT={};
+ const nose=-PI/2;// cilindros com a ponta para a frente (-z)
+ function ship(p,t){const k=p+t;if(KIT[k])return KIT[k];const g=new X.Group(),[hc,dc,N]=HUL[t],fl={flatShading:N<9},H=mat(hc,fl),K=mat(dc,{...fl,roughness:.6}),F=mat(FAC[P[p][0]].c,{metalness:.35,roughness:.4,...fl}),W=lamp('#bfe6ff',1.6),A=(...o)=>g.add(...o),k2=INF[p][1],eng=[],two=f=>[-1,1].forEach(f);
+  if(k2==='int'){const b=new X.Group();b.add(cyl(.02,.17,.95,N,H,0,0,-.62,nose),cyl(.17,.2,.7,N,H,0,0,.2,nose),cyl(.2,.13,.18,N,K,0,0,.63,nose));b.scale.y=.78;A(b);const c=mesh(ball,mat('#0c1c30',{metalness:.9,roughness:.08}),0,.12,-.24);c.scale.set(.09,.08,.25);A(c);
+   two(s=>{A(slab([[s*.1,-.28],[s*.86,.44],[s*.86,.62],[s*.1,.5]],.035,F,0,.02,0),slab([[s*.14,-.06],[s*.5,.32],[s*.5,.42],[s*.14,.38]],.05,H,0,.045,0),box(.035,.035,.62,K,s*.86,0,.24),box(.03,.3,.24,F,s*.24,.2,.52,-.35,0,-s*.35),cyl(.085,.1,.42,10,K,s*.2,-.02,.56,nose));eng.push([s*.2,-.02,.82,.34])})}
+  else if(k2==='cru'){A(box(.5,.26,1.15,H,0,0,.1),slab([[-.25,-.46],[-.1,-1.02],[.1,-1.02],[.25,-.46]],.2,H,0,.1,0),box(.36,.1,.8,K,0,.17,.12),box(.24,.17,.26,H,0,.28,.36),box(.25,.035,.02,W,0,.32,.225),box(.03,.24,.03,K,.06,.45,.42),slab([[-.12,-.5],[-.05,-.96],[.05,-.96],[.12,-.5]],.04,F,0,.14,0));
+   two(s=>{A(box(.17,.3,.95,F,s*.38,-.02,.2),box(.1,.18,.3,H,s*.38,-.02,-.4),box(.012,.05,.75,W,s*.47,.03,.2),box(.05,.02,.6,K,s*.38,.14,.2));eng.push([s*.38,-.02,.72,.36])});[[-.18],[.02]].forEach(([z])=>A(cyl(.09,.11,.07,8,K,0,.25,z),box(.022,.022,.3,H,-.035,.28,z-.18),box(.022,.022,.3,H,.035,.28,z-.18)));eng.push([0,0,.72,.42])}
+  else{A(cyl(.075,.1,1.35,N,H,0,.03,-.52,nose),cyl(.12,.12,.14,N,K,0,.03,-1.14,nose),box(.44,.32,.66,H,0,0,.4),box(.3,.12,.42,K,0,.2,.42),box(.18,.03,.02,W,0,.22,.2));[-.86,-.58,-.3].forEach((z,i)=>A(tor(.125+i*.015,.028,14,F,0,.03,z)));A(cyl(.055,.055,.02,10,lamp('#ffd98a',3),0,.03,-1.215,nose));
+   two(s=>{A(slab([[s*.2,.12],[s*.68,.46],[s*.68,.7],[s*.2,.66]],.06,F,0,.03,0,0,0,-s*.22),box(.06,.08,.5,K,s*.67,-.12,.5));eng.push([s*.13,0,.78,.36])})}
+  const f=P[p][0];if(f==='f')two(s=>A(box(.05,.2,.44,F,s*(k2==='int'?.36:.5),.08,k2==='int'?.36:.3,0,0,s*.25)));else if(f==='n')A(tor(k2==='int'?.36:.46,.022,26,lamp(FAC.n.c,1.3),0,.02,.5));else two(s=>A(box(.42,.015,.17,mat('#ffcf5a',{metalness:.85,roughness:.2}),s*(k2==='cru'?.68:.5),k2==='cru'?.04:.1,.62,0,0,s*.3)));
+  const o=pack(g);o.userData.eng=eng;o.userData.raw=g;return KIT[k]=o}
+ // estruturas
+ const shV='varying vec3 n0,v0,p0;void main(){p0=position;n0=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);v0=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}',
+  shF=`varying vec3 n0,v0,p0;uniform vec3 c;uniform float hit;float hx(vec2 p){vec2 s=vec2(1.,1.732),a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5;vec2 g=dot(a,a)<dot(b,b)?a:b;g=abs(g);return .5-max(dot(g,normalize(s)),g.x);}
+  void main(){float r=pow(1.-abs(dot(n0,v0)),2.),l=1.-smoothstep(.0,.07,hx(vec2(atan(p0.x,-p0.z),p0.y)*vec2(5.2,5.2)));float e=smoothstep(.72,.5,abs(p0.y))*smoothstep(1.02,.8,abs(atan(p0.x,-p0.z)));float a=(.13+r*.5+l*(.6+hit)+hit*.5)*e;gl_FragColor=vec4(c*a,a);}`,
+  shG=new X.SphereGeometry(.95,28,16,PI/2-1,2,.75,PI-1.5);shG.rotateY(PI/2*0);{const a=shG.attributes.position;/* a calota aponta para -z */if(a.getZ((a.count/2)|0)>0)shG.rotateY(PI)}
+ const DOME='varying vec3 n0,v0,p0;uniform vec3 c;uniform float o;void main(){float r=pow(1.-abs(dot(n0,v0)),2.2);vec3 q=abs(fract(p0*4.)-.5);float l=smoothstep(.46,.5,max(q.x,max(q.y,q.z)));float a=(.05+r*.75+l*.16)*o;gl_FragColor=vec4(c*a,a);}';
+ const EG=new X.ConeGeometry(.5,1,10,1,true);EG.translate(0,.5,0);EG.rotateX(PI/2);
+ const NC={neb:'#d79bff',cin:'#ff8a3d',rui:'#59f0d0'};
+ function base(p,t,q){const g=new X.Group(),[hc,dc,N]=HUL[t],fl={flatShading:N<9},H=mat(hc,fl),K=mat(dc,{roughness:.6}),W=lamp('#bfe6ff',1.5);
+  if(p==='t'){const c=NC[t],F=mat(TC[q.u.side],{metalness:.4,roughness:.45}),L=lamp(c,1.1),h=new X.Group(),a=(...o)=>h.add(...o),two=f=>[-1,1].forEach(f);
+   a(slab([[0,-1.85],[.3,-1.45],[.46,-.5],[.62,.45],[.5,1.25],[-.5,1.25],[-.62,.45],[-.46,-.5],[-.3,-1.45]],.4,H,0,.2,0),slab([[0,-1.2],[.2,-.95],[.34,.2],[.3,1],[-.3,1],[-.34,.2],[-.2,-.95]],.2,K,0,.38,0),slab([[-.26,-.9],[.26,-.9],[.36,.95],[-.36,.95]],.2,K,0,-.16,0),box(.42,.34,.5,H,0,.55,.6),box(.6,.13,.26,H,0,.76,.5),box(.52,.045,.02,W,0,.77,.36),box(.36,.03,.02,W,0,.6,.345),cyl(.012,.02,.6,6,K,.12,1.1,.62),cyl(.012,.02,.4,6,K,-.12,1,.66),box(.09,.03,1.1,L,0,.395,-.45),mesh(ball,lamp(TC[q.u.side],3),.12,1.42,.62));
+   two(x=>{a(box(.02,.13,.62,L,x*.6,.03,.3),box(.34,.12,.3,K,x*.68,.02,.75),box(.34,.12,.3,K,x*.6,.02,-.2),slab([[x*.3,.78],[x*.62,1.02],[x*.62,1.32],[x*.3,1.25]],.08,F,0,.5,0),box(.03,.05,1.3,W,x*.56,.13,.35),cyl(.05,.07,.1,8,K,x*.24,.43,-.75),box(.03,.03,.3,H,x*.24,.46,-.92))});
+   [[-.34,0],[0,-.04],[.34,0]].forEach(([x,y])=>a(cyl(.15,.19,.3,12,K,x,y,1.35,-PI/2)));h.children[10].scale.setScalar(.05);
+   g.add(pack(h));[[-.34,0],[0,-.04],[.34,0]].forEach(([x,y])=>{const f=mesh(EG,new X.MeshBasicMaterial({...add(TC[q.u.side],.7),side:X.DoubleSide}),x,y,1.5),l=glow(TC[q.u.side],.8,.7);f.scale.set(.26,.26,.55);l.position.set(x,y,1.52);g.add(f,l)});
+   // armas nos encaixes da frente, o resto atrás e embaixo
+   const HP6=[[-.98,.02,-.3],[.98,.02,-.3],[0,-.62,-.45],[0,-.62,.5],[-1.05,.02,.75],[1.05,.02,.75],[-.72,-.42,.2],[.72,-.42,.2],[-.8,-.4,1.05],[.8,-.4,1.05],[0,-.6,1.1],[0,.62,-.75]];q.sp=[];
+   [...MODS[q.u.side]].sort((a,b)=>ML.slice(4).includes(b)-ML.slice(4).includes(a)).slice(0,12).forEach((k,i)=>{const x={u:q.u},o=base(k,t,x);o.scale.setScalar(k[0]==='a'?.75:.5);o.position.set(...HP6[i]);g.add(o);if(x.sp)q.sp.push(...x.sp)});
+   q.dome=new X.Mesh(ball,new X.ShaderMaterial({uniforms:{c:{value:new X.Color(TC[q.u.side])},o:{value:.85}},transparent:true,depthWrite:false,blending:X.AdditiveBlending,vertexShader:shV,fragmentShader:DOME}));q.dome.scale.set(1.5,1.32,2.05);g.add(q.dome);g.scale.setScalar(1.3)}
+  else if(p==='m'){const c={neb:'#8fd8ff',cin:'#ffb27a',rui:'#6ff5d6'}[t],m=q.sh=new X.ShaderMaterial({uniforms:{c:{value:new X.Color(c)},hit:{value:0}},transparent:true,depthWrite:false,side:X.DoubleSide,blending:X.AdditiveBlending,vertexShader:shV,fragmentShader:shF});const sm=new X.Mesh(shG,m);sm.scale.set(1.8,1.8,1.8);g.add(sm,cyl(.1,.16,.26,6,H,0,0,.12,nose),tor(.2,.03,18,K,0,0,.1),box(.5,.03,.1,K,0,0,.18),mesh(ball,lamp(c,2.5),0,0,-.03));g.children[4].scale.setScalar(.07);g.rotation.y=q.u.side?PI:0}
+  else if(p==='al'){const L=lamp('#ff5a5a',2);g.add(box(.3,.2,.4,H),cyl(.14,.17,.12,10,K,0,.14,0),...[-1,1].flatMap(x=>[cyl(.035,.045,.75,8,K,x*.09,.18,-.4,nose),cyl(.04,.04,.03,8,L,x*.09,.18,-.79,nose)]))}
+  else if(p==='am'){g.add(box(.42,.34,.55,H),box(.44,.06,.3,mat('#2b7fd0'),0,.19,.05));for(const x of[-.12,0,.12])for(const y of[-.08,.08])g.add(cyl(.045,.045,.08,8,lamp('#4fc0ff',1.6),x,y,-.3,nose))}
+  else if(p==='ab'){g.add(box(.34,.22,.4,H),cyl(.13,.17,.5,12,K,0,.14,-.22,nose+.35),mesh(ball,lamp('#ffab3d',2),0,.23,-.46));g.children[2].scale.setScalar(.09)}
+  else if(p==='be'){const r=tor(.42,.045,28,lamp('#6fcaff',2));g.add(cyl(.12,.2,.34,10,H),mesh(ball,lamp('#6fcaff',1.8),0,.22,0),r,tor(.42,.07,6,K,0,0,0,PI/2));g.children[1].scale.setScalar(.14);q.sp=[[r,'y',.06]]}
+  else{const c={br:'#ff4668',bo:'#45e08a',bg:'#4f9dff',ha:'#b48aff'}[p],L=lamp(c,.9);if(p==='br'){const o=mesh(ball,L);o.scale.setScalar(.24);const r=new X.Group();for(let i=0;i<4;i++){const y=i*PI/2;r.add(box(.09,.7,.14,H,Math.sin(y)*.36,0,Math.cos(y)*.36,0,y))}r.add(tor(.36,.04,24,K,0,.34,0,PI/2),tor(.36,.04,24,K,0,-.34,0,PI/2));g.add(o,r,glow(c,1.4,.3));q.sp=[[r,'y',.05]]}
+   else if(p==='ha'){g.add(box(.8,.08,.8,H,0,-.2,0),box(.08,.42,.8,H,-.38,0,0),box(.08,.42,.8,H,.38,0,0),box(.84,.08,.8,K,0,.24,0),box(.5,.03,.6,L,0,-.14,0),glow(c,1,.25))}
+   else if(p==='bo'){const r=new X.Group();r.add(box(.8,.1,.1,H),box(.1,.1,.8,H),...[[.42,0],[-.42,0],[0,.42],[0,-.42]].map(([x,z])=>box(.17,.2,.17,L,x,0,z)));g.add(cyl(.22,.22,.5,8,H),cyl(.13,.13,.62,8,K),r,box(.3,.07,.07,L,0,.34,0),box(.07,.07,.3,L,0,.34,0));q.sp=[[r,'y',.035]]}
+   else{const r=new X.Group();r.add(tor(.44,.03,30,L),tor(.44,.03,30,H,0,0,0,PI/2));g.add(cyl(.05,.24,.34,N<9?N:14,H,0,-.22,0),mesh(new X.OctahedronGeometry(.2),L,0,.1,0),r,glow(c,1.2,.25));r.position.y=.08;q.sp=[[r,'x',.04]]}}
+  return g}
+
+ const CORN=(()=>{const a=[],h=[1.41,1.41,1.41],L=.3;for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1]){const p=[x*h[0],y*h[1],z*h[2]];[x,y,z].forEach((s,d)=>{const q=[...p];q[d]-=s*L;a.push(...p,...q)})}return new X.BufferGeometry().setAttribute('position',new X.Float32BufferAttribute(a,3))})();
+ const BF=`varying vec3 n0,v0,p0;uniform vec3 c;uniform float hit,o;float hx(vec2 p){vec2 s=vec2(1.,1.732),a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5;vec2 g=dot(a,a)<dot(b,b)?a:b;g=abs(g);return .5-max(dot(g,normalize(s)),g.x);}
+  void main(){float r=pow(1.-abs(dot(n0,v0)),2.),l=1.-smoothstep(.0,.08,hx(vec2(atan(p0.y,p0.x)*2.55,p0.z*3.4)));float a=(.03+r*.6+l*(.16+.8*hit)+hit*.35)*o;gl_FragColor=vec4(c*a,a);}`,BZ={int:[1.35,.8,1.75],cru:[1.25,.95,1.75],art:[1.25,.85,2.05],nuc:[2.15,1.8,2.9]};
+ function piece(u,t){const g=new X.Group(),q={g,u,ph:u.id*2.4,yaw:u.side?PI:0,pit:0,hot:0},b=q.b=new X.Group();g.position.copy(cpos(u.c0));g.add(b);
+  if(u.ship){const k=ship(u.p,t),m=new X.Group();k.children.forEach(c=>m.add(new X.Mesh(c.geometry,c.material)));q.kit=m;q.raw=k.userData.raw;m.scale.setScalar(1.4);b.add(m);b.rotation.order='YXZ';b.rotation.y=q.yaw;q.fl=ship(u.p,t).userData.eng.map(([x,y,z,s])=>{const c=mesh(EG,new X.MeshBasicMaterial({...add(TC[u.side],.75),side:X.DoubleSide}),x*1.4,y*1.4,z*1.4),h=glow(TC[u.side],s*1.5,.9);h.position.set(x*1.4,y*1.4,z*1.4+.03);c.scale.set(s*.75,s*.75,.6);b.add(c,h);return c})}
+  else{b.add(base(u.p,t,q));if(u.p==='t')b.rotation.y=q.yaw}
+  {const l=new X.LineSegments(CORN,new X.LineBasicMaterial({...add(TC[u.side],u.ship||u.p==='t'?.8:.35)}));q.cn=l;g.add(l)}
+  const big=u.ship||u.p==='t',bar=new X.Group(),mk=(c,o)=>{const s=new X.Sprite(new X.SpriteMaterial({color:c,depthTest:false,transparent:true,toneMapped:false,opacity:o===8?.65:1}));s.center.set(0,.5);s.renderOrder=o;return s};q.bg=mk('#05070f',8);q.f=mk(big?TC[u.side]:'#c9cfe0',9);q.w=big?1.15:.75;if(u.d){q.sh=new X.ShaderMaterial({uniforms:{c:{value:new X.Color('#6fcaff')},hit:{value:0},o:{value:1}},transparent:true,depthWrite:false,side:X.DoubleSide,blending:X.AdditiveBlending,vertexShader:shV,fragmentShader:BF});q.bub=new X.Mesh(ball,q.sh);q.bub.scale.set(...BZ[INF[u.p][1]]);b.add(q.bub);q.sf=mk('#6fcaff',9);q.sf.scale.set(q.w,.07,1);bar.add(q.sf)}q.bg.scale.set(q.w+.08,.15,1);q.f.scale.set(q.w,.08,1);bar.add(q.bg,q.f);bar.position.y=u.p==='t'?2.1:1;bar.visible=big;q.bar=bar;g.add(bar);
+  g.traverse(o=>o.userData.id=u.id);return q}
+ // quadrantes: só pequenas marcas nos cantos do volume, e o código de cada um durante a montagem
+ const hexG=new X.BoxGeometry(CX*.96,.3,CX*.96),cubG=new X.BoxGeometry(CX*.8,HG*.8,CX*.8),FL=[0,1,2].map(z=>{const g=new X.Group(),m=new X.InstancedMesh(hexG,new X.MeshBasicMaterial(),N);m.visible=false;for(let i=0;i<N;i++){const p=cpos((z+1)*N+i);m.setMatrixAt(i,new X.Matrix4().makeTranslation(p.x,p.y,p.z))}
+  const n=new X.Group();for(let s=0;s<9;s++){const c=cell(0,s,z),t=new X.Sprite(new X.SpriteMaterial({map:tex(128,64,c=>{c.font='700 46px Saira,system-ui,sans-serif';c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(kod(z,s),64,34)}),transparent:true,depthTest:false,opacity:.75,toneMapped:false}));t.scale.set(3,1.5,1);t.position.copy(cpos(c));t.position.y-=HG*.36;t.renderOrder=7;n.add(t)}
+  g.add(m,n);g.m=m;g.n=n;S.add(g);return g});
+ const GL=(()=>{const a=[],c=[],k=new X.Color();for(let x=0;x<=W;x++)for(let y=0;y<=Z;y++)for(let z=0;z<=7;z++){k.set(z<3?TC[1]:z>4?TC[0]:'#7f93c0').lerp(new X.Color('#8fb0ff'),.3);const p=[(x-W/2)*CX,(y-Z/2)*HG,(z-3.5)*CX],L=.2;for(let d=0;d<3;d++)for(const e of[-L,L]){const q=[...p];q[d]+=e;a.push(...q);c.push(k.r,k.g,k.b)}}const g=new X.BufferGeometry();g.setAttribute('position',new X.Float32BufferAttribute(a,3));g.setAttribute('color',new X.Float32BufferAttribute(c,3));const l=new X.LineSegments(g,new X.LineBasicMaterial({...add('#fff',.5),vertexColors:true}));S.add(l);return l})();
+ const KB=[0,1].map(s=>{const b=new X.LineSegments(new X.EdgesGeometry(new X.BoxGeometry(3*CX,3*HG,3*CX)),new X.LineBasicMaterial(add(TC[s],.55)));b.position.z=s?-2*CX:2*CX;S.add(b);return b});
+ const BX=new X.LineSegments(new X.EdgesGeometry(new X.BoxGeometry(W*CX,Z*HG,H*CX)),new X.LineBasicMaterial(add('#8fb0ff',.3)));BX.visible=false;S.add(BX);
+ const RG=new X.InstancedMesh(cubG,new X.MeshBasicMaterial(add('#fff',.07)),T);RG.frustumCulled=false;S.add(RG);
+ const lit=(f,c)=>{for(let i=0;i<T;i++){const p=cpos(i),k=f&&f(i)?.9:0;RG.setMatrixAt(i,new X.Matrix4().makeTranslation(p.x,p.y,p.z).scale(V(k,k,k)))}RG.instanceMatrix.needsUpdate=true;RG.material.color.set(c||'#fff')};
+ let MODS=[[],[]],Q=[],fx=[],junk=[],hook=null,sel3=-1,grid=false,clock=0,shake=0,on=false,last=0,az=.62,el=.27,zm=1,G1={az,el,zm},vw='d',free=false,war=false,pickCb=null;const tg=V(0,0,0);
+ const eff=(o,d,up,end)=>{S.add(o);fx.push({o,d,t:0,up,end});up(0,o)},kill=e=>{S.remove(e.o);e.o.traverse(m=>m.material?.dispose())};
+ const pos=q=>q.g.position.clone().add(q.b.position),fwd=q=>V(-Math.sin(q.b.rotation.y),0,-Math.cos(q.b.rotation.y));
+ const boom=(p,c,s,d=5)=>{const g=glow(c,.1);g.position.copy(p);eff(g,d,(k,o)=>{o.scale.setScalar(s*(.5+1.4*Math.sqrt(k)));o.material.opacity=(1-k)**1.5})};
+ const wave=(p,c,s,d)=>{const m=new X.Mesh(ball,new X.ShaderMaterial({uniforms:{c:{value:new X.Color(c)},o:{value:1}},transparent:true,depthWrite:false,blending:X.AdditiveBlending,vertexShader:shV,fragmentShader:'varying vec3 n0,v0,p0;uniform vec3 c;uniform float o;void main(){float a=pow(1.-abs(dot(n0,v0)),3.)*o;gl_FragColor=vec4(c*a,a);}'}));m.position.copy(p);eff(m,d,(k,o)=>{o.scale.setScalar(.1+s*Math.sqrt(k));o.material.uniforms.o.value=(1-k)*1.3})};
+ const boltG=new X.CylinderGeometry(1,1,1,6);
+ const bolt=(a,q,c,w,len,d,end)=>{const g=new X.Group(),m=new X.Mesh(boltG,new X.MeshBasicMaterial(add('#fff',1))),n=new X.Mesh(boltG,new X.MeshBasicMaterial(add(c,.6))),h=glow(c,w*13,.55);g.add(m,n,h);eff(g,d,k=>{const b=pos(q),v=b.clone().sub(a),L=v.length()||1,l=Math.min(len,L*.6);g.position.copy(a).addScaledVector(v,k);g.quaternion.setFromUnitVectors(Y,v.divideScalar(L));m.scale.set(w*.45,l,w*.45);n.scale.set(w*1.15,l*1.1,w*1.15)},end)};
+ const orb=(a,q,c,s,d,side,trail,end)=>{const g=new X.Group(),h=glow(c,s*4),m=new X.Mesh(ball,new X.MeshBasicMaterial(add('#fff',1)));m.scale.setScalar(s*.55);g.add(h,m);const L=V(0,0,0);let pk=0;eff(g,d,k=>{const b=pos(q),e=k*k*(1.6-.6*k);L.lerpVectors(a,b,Math.min(1,e)).addScaledVector(side,Math.sin(PI*Math.min(1,k))*1);g.position.copy(L);if(k>pk){trail(L);pk=k}},end)};
+ const api={cpos,get on(){return on},get sel(){return sel3},
+  build(U,th,md=[[],[]]){MODS=md;sky(th[0]);Q.forEach(q=>S.remove(q.g));fx.forEach(kill);fx=[];junk.forEach(j=>S.remove(j.o));junk=[];pv.forEach(p=>p.l=0);Q=U.map(u=>piece(u,th[u.side]));Q.forEach(q=>{q.to=q.g.position.clone();q.c=q.u.c0;q.g.scale.setScalar(2);S.add(q.g)});if(!Q[sel3]?.u.ship)sel3=-1;const w0=war;war=false;if(w0&&vw==='d')api.view('d');
+   api.mark();api.grid(grid)},
+  show(v){$('v3').hidden=!v;$('bd').style.display=v?'none':'';if(v&&!on){on=true;last=0;requestAnimationFrame(tick)}on=v},
+  run(f){hook=f;if(f){war=true;Q.forEach(q=>{q.g.scale.setScalar(1);q.cn.scale.setScalar(2)});if(vw==='d')api.view('d');api.grid(grid)}},clear(){fx.forEach(kill);fx=[]},onpick(f){pickCb=f},
+  move(id,c){const q=Q[id],a=q.to.clone();q.c=c;q.to=cpos(c);aim(q,a,q.to);q.burn=9;if(id===sel3)api.mark()},
+  hp(id,v){const q=Q[id];q.k=v/q.u.max;q.bar.visible=true;q.f.scale.x=q.w*Math.max(.001,q.k)},
+  shield(id,v){const q=Q[id];if(!q.bub?.visible)return;const k=v/q.u.d;q.hot=1;q.sf.scale.x=q.w*Math.max(.001,k);q.sh.uniforms.o.value=.35+.65*k;if(k<=0){q.bub.visible=q.sf.visible=false;const p=pos(q);wave(p,'#6fcaff',2.6,8);boom(p,'#6fcaff',1.6,5);spark(p,'#9fdcff',34,.22,.15,11)}},
+  shot(a,b,w){const p=Q[a],q=Q[b],c=WC[w];if(p.u.ship)aim(p,p.g.position,q.g.position);const cap=p.u.p==='t',mz=()=>{const s=pos(p).addScaledVector(fwd(p),cap?1.7:1.1);if(cap){const k=Math.random()<.5?-1:1,f=fwd(p);s.x-=f.z*k*1.1;s.z+=f.x*k*1.1}return s},A=mz();const L=A.distanceTo(q.g.position)/2,hitS=()=>{if(q.sh&&w!=='B')q.hot=1};
+   if(w==='L'){boom(A,c,.4,1.6);[0,1.1].forEach((dl,i)=>later(dl,()=>{const s=mz();bolt(s,q,c,cap?.085:.05,cap?1.6:1,.9+L*.28,()=>{hitS();const e=pos(q);boom(e,c,.55,2);spark(e,c,5,.13,.09,4)})}))}
+   else if(w==='T')bolt(A,q,'#dfe8ff',.03,.8,1+L*.3,()=>boom(pos(q),'#dfe8ff',.4,2));
+   else if(w==='M')[-1,1].forEach((s,i)=>later(i*.8,()=>orb(mz(),q,c,cap?.11:.075,4+L*.35,V(-fwd(p).z*s*.9,.5,fwd(p).x*s*.9),P0=>emit(P0,V(rnd(.01),rnd(.01),rnd(.01)),i%2?'#4fa8ff':'#9cc4ee',.2,8),()=>{hitS();const e=pos(q);boom(e,'#ffd9a0',1.1,4);spark(e,c,9,.17,.13,6)})));
+   else{boom(A,c,.8,2.5);orb(A,q,c,cap?.24:.16,4.5+L*.4,V(0,.8,0),P0=>emit(P0,V(rnd(.02),rnd(.02),rnd(.02)),c,.26,6),()=>{hitS();const e=pos(q);boom(e,c,2,5);wave(e,c,1.9,6);spark(e,c,20,.24,.17,9);[-1,1].forEach(s=>{const y=q.g.position.y+s*HG;if(Math.abs(y)<HG*2+1)for(let i=0;i<9;i++)emit(e,V(rnd(.05),s*(.25+i*.08),rnd(.05)),c,.18,9,.98)})})}},
+  die(id){const q=Q[id],p=pos(q),big=q.u.p==='t',s=big?3:q.u.ship?1.3:.8;q.dead=1;boom(p,'#fff',s*1.6,4);boom(p,'#ff9a4a',s*3,big?16:9);wave(p,big?NC.neb:'#ffc48a',s*2.6,big?18:9);spark(p,'#ff8a3a',big?170:q.u.ship?60:26,big?.45:.26,big?.34:.22,big?26:14);shake=Math.max(shake,big?1:q.u.ship?.3:.1);
+   const src=[];q.g.updateMatrixWorld(true);(q.raw||q.b).traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)src.push(o)});src.filter((_,i)=>i%(src.length>16?2:1)===0).slice(0,big?18:9).forEach(o=>{const m=new X.Mesh(o.geometry,o.material);M4.copy(o.matrixWorld);if(q.raw)M4.premultiply(q.kit.matrixWorld);M4.decompose(m.position,m.quaternion,m.scale);const v=m.position.clone().sub(p).normalize().multiplyScalar(.02+Math.random()*(big?.09:.05)).add(V(rnd(.02),rnd(.02),rnd(.02)));S.add(m);junk.push({o:m,v,w:V(rnd(.12),rnd(.12),rnd(.12)),l:90,s:m.scale.clone()})});
+   if(big)for(let i=0;i<5;i++)later(2+i*2.2,()=>{const e=p.clone().add(V(rnd(),rnd(.7),rnd()));boom(e,'#ffc070',2,7);spark(e,'#ff7a3a',26,.25,.2,12)});if(id===sel3){sel3=-1;api.mark()}},
+  expose(side){const q=Q.find(q=>q.u.side===side&&q.u.p==='t');if(!q||q.dead||!q.dome?.visible)return;q.dome.visible=false;const p=pos(q);wave(p,TC[side],3.4,12);boom(p,TC[side],3,8);spark(p,TC[side],70,.3,.2,14)},
+  // a nave sai de dentro da nave-mãe e fica com uma bolha roxa, para dar para reconhecer
+  back(id,v,c){const q=Q[id],m=Q.find(x=>x.u.side===q.u.side&&x.u.p==='t');q.dead=0;q.g.visible=true;q.g.position.copy(m.g.position);q.c=c;q.to=cpos(c);if(!q.hal){q.hal=new X.Mesh(ball,new X.ShaderMaterial({uniforms:{c:{value:new X.Color('#b46cff')},o:{value:1.5}},transparent:true,depthWrite:false,blending:X.AdditiveBlending,vertexShader:shV,fragmentShader:DOME}));q.hal.scale.setScalar(2.1);q.b.add(q.hal)}api.hp(id,v);const p=pos(m);wave(p,'#b48aff',4,16);boom(p,'#d8c2ff',3,9);spark(p,'#b48aff',60,.3,.2,14)},
+  rise(id){const q=Q[id],p=pos(q);wave(p,'#b48aff',2.8,14);boom(p,'#d8c2ff',2.4,8);spark(p,'#b48aff',50,.24,.17,12)},
+  mark(f,c){const q=Q[sel3];if(f)lit(f,c);else if(q)lit(i=>i!==q.c&&D(q.c,i)<=q.u.r,TC[q.u.side]);else lit();info()},
+  select(id){sel3=id;api.mark()},
+  grid(v){grid=v;GL.visible=v;BX.visible=v&&war;GL.material.opacity=war?.3:.55;Q.forEach(q=>q.cn.visible=v||!war);FL.forEach((f,z)=>{f.n.visible=!war&&!rivalView;f.n.children.forEach(t=>t.material.opacity=z===G.z?.95:.4)});KB.forEach((k,i)=>k.visible=!war&&rivalView===!!i);btn()},
+  view(n){free=false;const[a,e]={d:war&&cv.clientWidth<cv.clientHeight?[.3,.62]:[.62,.27],l:[PI/2,.1],c:[G1.az,.24]}[n];G1={az:a,el:e,zm:1};vw=n;btn()}};
+ const later=(d,f)=>fx.push({o:new X.Group(),d,t:0,up(){},end:f});
+ function aim(q,a,b){if(q.u.p==='t'&&Math.hypot(b.x-a.x,b.z-a.z)<.1)return;const d=b.clone().sub(a),h=Math.hypot(d.x,d.z);if(h>.05)q.yaw=Math.atan2(-d.x,-d.z);q.pit=Math.max(-.7,Math.min(.7,Math.atan2(d.y,h+1.5)))}
+ function btn(){document.querySelectorAll('#v3 [data-cam]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cam===vw&&!free));$('gr').setAttribute('aria-pressed',grid)}
+ function info(){const q=Q[sel3];if(!q){$('inf').textContent='Toque numa nave para ver o alcance dela. Arraste para girar.';return}
+  const r=q.u.r;$('inf').textContent=`${nm(q.u.p)} ${q.u.side?'rival':'(sua)'} ${kodc(q.c)}. Alcance ${r}: some colunas, linhas e alturas até o alvo.`}
+ let sw=0,sh2=0,ql=1.75,slow=16;function size(){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(ql,devicePixelRatio||1);if(!w||!h||w===sw&&h===sh2)return;sw=w;sh2=h;R.setPixelRatio(d);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();pmat.uniforms.k.value=h*d/(2*Math.tan(cam.fov*PI/360))}
+ let foll=null;function frame(dt){const k=calm?1:Math.min(1,dt/260),ch=vw==='c'&&war;let r=0;const T=V(0,.2,war?0:rivalView?-1.8*CX:1.8*CX),HZ=1.7*CX,WX=1.5,E=[WX*CX,WX*HG,HZ];let PV=null;if(war&&!ch){const v=Q.filter(q=>!q.dead);if(v.length){PV=v.map(q=>q.to);for(const e of['x','y','z']){const p=PV.map(o=>o[e]);T[e]=(Math.min(...p)+Math.max(...p))/2}}}
+  if(ch){if(!foll||foll.dead||!Q.includes(foll))foll=null;if(sel3>=0&&Q[sel3])foll=Q[sel3];foll=foll||Q.find(q=>q.u.ship&&!q.dead&&!q.u.side)||Q.find(q=>q.u.ship&&!q.dead);if(foll){T.copy(foll.g.position);T.y+=.5;T.addScaledVector(fwd(foll),1.6);if(!free)G1.az=foll.yaw+.42}}
+  let da=G1.az-az;if(ch)da=Math.atan2(Math.sin(da),Math.cos(da));az+=da*k*(ch?.45:1);el+=(G1.el-el)*k;zm+=(G1.zm-zm)*k;tg.lerp(T,k*.8);const a2=az+(calm||free||!war||ch?0:.16*Math.sin(clock*.012));
+  const d=V(Math.sin(a2)*Math.cos(el),Math.sin(el),Math.cos(a2)*Math.cos(el)),rt=V(Math.cos(a2),0,-Math.sin(a2)),up=d.clone().cross(rt),tv=Math.tan(cam.fov*PI/360),th=tv*cam.aspect;
+  if(ch&&foll)r=15/Math.min(1,cam.aspect)**.8;else if(PV)for(const o of PV){const p=o.clone().sub(T),f=p.dot(d);r=Math.max(r,(Math.abs(p.dot(rt))+2.3)/th+f,(Math.abs(p.dot(up))+2.6)/tv+f,30)}else for(const x of[-E[0],E[0]])for(const y of[-E[1],E[1]])for(const z of[-E[2],E[2]]){const p=V(x,y,z),f=p.dot(d);r=Math.max(r,Math.abs(p.dot(rt))/th+f,Math.abs(p.dot(up))/tv+f)}
+  cr+=(r-cr)*(cr?k:1);cam.position.copy(d).multiplyScalar(cr*(war?1:1.1)*zm).add(tg);if(shake>.01&&!calm)cam.position.add(V(rnd(shake*.3),rnd(shake*.3),rnd(shake*.3)));cam.lookAt(tg);
+  // o planeta acompanha a câmera, no canto da cena
+  planet.position.copy(cam.position).addScaledVector(d,-280).addScaledVector(rt,th*280*.72).addScaledVector(up,tv*280*.66);planet.scale.setScalar(2.24)}let cr=0;
+ const M4=new X.Matrix4(),E3=new X.Euler(),Q4=new X.Quaternion();
+ function tick(now){if(!on)return;requestAnimationFrame(tick);const dt=last?Math.min(60,now-last):16;last=now;slow+=(dt-slow)*.03;if(slow>36&&ql>1){ql-=.375;slow=16;sw=0}size();const bt=hook?hook(dt):dt/100;clock+=bt;shake*=Math.pow(.86,bt);const ease=n=>1-Math.pow(n,bt);
+  for(const q of Q){if(q.dead){q.g.visible=false;continue}const c=clock+q.ph*9;
+   if(q.u.ship){const w=calm?0:war?1:.35,mv=q.to.distanceTo(q.g.position);q.g.position.lerp(q.to,ease(.8));const K=INF[q.u.p][1],A=(K==='int'?.75:K==='art'?.4:.24)*w,sp=K==='int'?1.35:K==='art'?.7:.5,fw=Math.sin(c*.13*sp)*A;q.b.position.set(Math.sin(c*.09*sp)*A-Math.sin(q.yaw)*fw*.8,Math.sin(c*.071*sp+q.ph)*A*.8,Math.cos(c*.08*sp)*A*.5-Math.cos(q.yaw)*fw*.8);
+    let y=q.yaw+Math.sin(c*.07)*.16*w-q.b.rotation.y;y=Math.atan2(Math.sin(y),Math.cos(y));q.b.rotation.y+=y*ease(.72);q.b.rotation.x+=(q.pit-q.b.rotation.x)*ease(.72);q.b.rotation.z+=(y*1.1-Math.cos(c*.09*sp)*A*.75-q.b.rotation.z)*ease(.8);
+    const pow=.45+Math.min(1.5,mv*.9)+.12*Math.sin(c*3);q.fl.forEach(f=>f.scale.z=pow);if(mv>.12&&bt>0){const e=pos(q).addScaledVector(fwd(q),-1.2);emit(e,fwd(q).multiplyScalar(-.03),TC[q.u.side],.24,9)}
+    if(q.k<.4&&bt>0&&Math.random()<.35)emit(pos(q).add(V(rnd(.25),.1,rnd(.25))),V(rnd(.015),.03,rnd(.015)),Math.random()<.5?'#ff7a30':'#6a5650',.24,9,.98)}
+   else if(q.u.p==='t'){q.g.position.lerp(q.to,ease(.93));const w=calm?0:war?1:.3;q.b.position.set(Math.sin(c*.03)*.35*w,Math.sin(c*.041)*.18*w,0);let y=q.yaw+Math.sin(c*.025)*.42*w-q.b.rotation.y;y=Math.atan2(Math.sin(y),Math.cos(y));q.b.rotation.y+=y*ease(.93);q.b.rotation.z=-Math.cos(c*.03)*.07*w;if(q.k<.45&&bt>0&&Math.random()<.5)emit(pos(q).add(V(rnd(.7),.5,rnd(1.3))),V(rnd(.02),.04,rnd(.02)),Math.random()<.6?'#ff7a30':'#6a5650',.4,12,.98)}
+   else if(!calm)q.b.position.y=Math.sin(c*.05)*.06;
+   if(q.sp)for(const[o,a,s]of q.sp)o.rotation[a]+=s*bt;if(q.sh){q.hot*=Math.pow(.75,bt);q.sh.uniforms.hit.value=q.hot}}
+  for(let i=fx.length;i--;){const e=fx[i];if(!e)continue;e.t+=bt;const k=Math.min(1,e.t/e.d);if(k>=1){fx.splice(i,1);kill(e);e.end?.()}else e.up(k,e.o)}
+  for(let i=junk.length;i--;){const j=junk[i];j.l-=bt;if(j.l<=0){S.remove(j.o);junk.splice(i,1);continue}j.o.position.addScaledVector(j.v,bt);j.o.rotation.x+=j.w.x*bt;j.o.rotation.y+=j.w.y*bt;j.o.scale.copy(j.s).multiplyScalar(Math.min(1,j.l/30))}
+  for(let i=0;i<PN;i++){const p=pv[i];if(p.l<=0){ps[i]=0;continue}p.l-=bt;const k=Math.max(0,p.l/p.m),j=i*3;pp[j]+=p.v.x*bt;pp[j+1]+=p.v.y*bt;pp[j+2]+=p.v.z*bt;p.v.multiplyScalar(Math.pow(p.d,bt));pc[j]=p.c.r*k;pc[j+1]=p.c.g*k;pc[j+2]=p.c.b*k;ps[i]=p.s*(1.4-.4*k)}for(const n of['position','pc','ps'])pg.attributes[n].needsUpdate=true;
+  if(!calm){for(let i=0;i<DN;i++){dp[i*3]+=bt*.035;if(dp[i*3]>26)dp[i*3]=-26}dgm.attributes.position.needsUpdate=true}
+  BR.forEach((b,i)=>{const a=b.a+clock*.00012*(i<14?3:1);belt.setMatrixAt(i,M4.compose(V(Math.cos(a)*b.r,b.y,Math.sin(a)*b.r),Q4.setFromEuler(E3.set(b.q+clock*.006,b.q*2+clock*.004,0)),V(b.s,b.s,b.s)))});belt.instanceMatrix.needsUpdate=true;
+  frame(dt);const rx=cam.matrixWorld.elements[0],ry=cam.matrixWorld.elements[2];for(const q of Q)if(q.bar.visible){const o=q.w/2;q.bar.scale.setScalar(war?Math.max(.6,Math.min(2,cam.position.distanceTo(q.g.position)/38)):1);q.f.position.set(-rx*o,0,-ry*o);if(q.sf)q.sf.position.set(-rx*o,.16,-ry*o);q.bg.position.set(-rx*(o+.04),0,-ry*(o+.04))}
+  R.render(S,cam)}
+ // toque, giro e zoom
+ const P2=new Map();let mv=0,pd=0;const ray=new X.Raycaster(),zoom=k=>G1.zm=Math.max(.3,Math.min(1.5,G1.zm*k)),turn=(a,e)=>{G1.az+=a;G1.el=Math.max(-.6,Math.min(1.45,G1.el+e));free=true;btn()};
+ cv.addEventListener('pointerdown',e=>{P2.set(e.pointerId,[e.clientX,e.clientY]);if(P2.size===1)mv=0;pd=0});
+ cv.addEventListener('pointermove',e=>{const p=P2.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];P2.set(e.pointerId,[e.clientX,e.clientY]);mv+=Math.abs(dx)+Math.abs(dy);if(mv>8&&P2.size===1){try{cv.setPointerCapture(e.pointerId)}catch(_){}}
+  if(P2.size===2){const[a,b]=[...P2.values()],l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(pd/l);pd=l;mv=99}else if(mv>8){turn(-dx*.008,dy*.006);az=vw==='c'?az:G1.az;el=G1.el}});
+ const upp=e=>{const p=P2.get(e.pointerId);P2.delete(e.pointerId);pd=0;if(e.type!=='pointerup'||!p||mv>8)return;const b=cv.getBoundingClientRect();ray.setFromCamera(new X.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),cam);
+  const vis=Q.filter(q=>!q.dead);let hit=null;for(const h of ray.intersectObjects(vis.map(q=>q.b),true))if(h.object.isMesh){hit=h.object.userData.id;break}
+  if(hit==null){let bd=30;for(const q of vis)if(q.u.ship){const v=pos(q).project(cam),l=Math.hypot((v.x+1)/2*b.width-(e.clientX-b.left),(1-v.y)/2*b.height-(e.clientY-b.top));if(l<bd){bd=l;hit=q.u.id}}}
+  const cs=FL.map((f,z)=>{const h=ray.intersectObject(f.m)[0];return h?(z+1)*N+h.instanceId:null});pickCb?.(hit,cs)};
+ cv.addEventListener('pointerup',upp);cv.addEventListener('pointercancel',upp);
+ cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!cv.matches(':focus'))return;e.preventDefault();zoom(Math.exp(e.deltaY*.0012))},{passive:false});
+ cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(k){e.preventDefault();turn(...k)}else if(e.key==='+'||e.key==='-')zoom(e.key==='+'?.9:1.1)});
+ $('v3').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cam)api.view(b.dataset.cam);else if(b.dataset.zo)zoom(+b.dataset.zo);else if(b.id==='gr')api.grid(!grid)});
+ return api})();
+
+function plan(){const U=noMod(team()).map((x,id)=>({id,side:0,p:x.p,ship:isS(x.p),d:isS(x.p)&&x.d||x.p==='t'&&F().some(y=>y[2]==='be')?1:0,r:isS(x.p)?P[x.p][3]:C.tw.r,c0:cell(0,x.s,x.z),max:1}));V3.build(U,[G.theme,'cin'],[mods(team()),[]]);V3.run(null);
+ const cs=selP(),c=cs&&cell(0,cs[1],cs[0]);V3.select(cs?U.findIndex(u=>u.c0===c&&u.ship):-1)}
+V3?.onpick((id,cs)=>{if(mode!=='edit'){const u=id!=null&&res.U[id];V3.select(u&&u.ship&&V3.sel!==id?id:-1);return}
+ const c=id!=null?noMod(team()).map(x=>cell(0,x.s,x.z))[id]:[cs[G.z],...cs].find(x=>x!=null&&inv(x)),v=c==null?null:inv(c);if(!v||v[0])return;G.z=v[1];tap(v[2]);save();draw()});
+const draw=()=>{top();if(!G.nome&&mode!=='run'&&mode!=='end'){$('cena').hidden=true;document.querySelector('main').className='um'}else if(mode==='edit'||mode==='home'){V3?.show(true);$('bd').style.display='none';V3&&plan()}else if(mode!=='run'&&mode!=='end'){V3?.show(false);$('bd').style.display='none'}side()};
+const ir=(m,fica)=>{mode=m;sel=pick=null;if(!fica)ctx=null;say(m==='edit'?'Toque numa peça e depois num código. Para mover, toque na peça e no código novo.':'');save();draw();scrollTo(0,0)};let avs='';
+// começa uma luta. tipo: arena, treino, licao, missao, prova ou codigo
+function luta(tipo,A,B,R,x={}){const c=x.cond??null;res=simC(A,B,c);Object.assign(res,{A,B,md:[mods(A),mods(B)],R,tipo,cond:c,nw:1,up:0,ganho:null,...x});res.tut=tipo==='licao'&&x.i===0;sel=pick=null;say('');play();scrollTo(0,0)}
+function agir(a){const[k,v]=a.split(':'),i=+v;
+ if(k==='ir')return ir(v);
+ if(k==='lic'){licao=i;ctx=null;mode='lic';save();draw();return scrollTo(0,0)}
+ if(k==='mis'){ctx=i;mode='mis';sel=pick=null;save();draw();return scrollTo(0,0)}
+ if(k==='prep'){ctx??=res?.i;return ir('edit',1)}
+ if(k==='arena'){ctx=null;const t=trava(G.rk,FA());if(t){ir('edit');return say(t+' Complete a formação para desafiar.')}const R=rival();return luta('arena',teamDe(G.rk,FA()),R.T,R,{cond:condN()})}
+ if(k==='lutarM'){const m=ctx??res?.i;ctx=m;const r=m/6|0,f=G.F[r][G.sl[r]],t=trava(r,f);if(t){ir('edit',1);return say(t)}if(m===17&&!G.eco)G.eco=teamDe(r,f);return luta('missao',teamDe(r,f),inimigo(m),{nome:m===17?'Eco':m%2?'Guardião':'Patrulha do Eco',tema:TCAP[r]},{i:m})}
+ if(k==='treino'){const t=trava(G.rk,FA());if(t){ir('edit');return say(t)}const R=sparring(i);return luta('treino',teamDe(G.rk,FA()),R.T,R,{i,cond:condN()})}
+ if(k==='prova'){const{r,a,b}=resP(),A=teamDe(r,a),B=teamDe(r,b),c=pv.c&&G.n>8&&r===2?condI():null,w=simC(A,B,c).win,z=simC(B,A,c).win,q=w===0&&z===1?`A formação ${pv.a+1} vence dos dois lados.`:w===1&&z===0?`A formação ${pv.b+1} vence dos dois lados.`:'Muito parelho: com os lados trocados, o resultado muda.';return luta('prova',A,B,{nome:`Formação ${pv.b+1}`,tema:G.theme},{cond:c,troca:q})}
+ if(k==='copia'||k==='edP'){const r=pv.r??G.rk;if(k==='copia'){const o=G.sl[r];if(o===pv.b)return erro('er2','A formação ativa já é a '+(pv.b+1)+'. Escolha outra no outro lado.');G.F[r][pv.b]=G.F[r][o].map(x=>[...x]);save();return draw()}G.sl[r]=pv.b;ctx=r!==G.rk?r*6:null;return ir('edit',1)}
+ if(k==='codigo'){amigo=$('am').value.trim();const o=le(amigo);if(o.erro)return erro('er',o.erro);const r=Math.min(G.rk,o.k),t=trava(r,G.F[r][G.sl[r]]);if(t)return erro('er',t);if(!o.f[r].length)return erro('er',`Seu amigo não tem uma formação completa no ${RN[r]}.`);const A=teamDe(r,G.F[r][G.sl[r]]),B=teamDe(r,o.f[r],o.m);return luta('codigo',A,B,{nome:o.n,tema:o.t})}
+ if(k==='rever'){const l=G.log[i];return luta(l.t,l.A,l.B,{nome:l.n,tema:l.tm},{cond:l.c,rev:1,nw:0,i:l.i,op:l.op,troca:l.tr,est:l.e})}}
+const erro=(id,t)=>{const e=$(id);if(e){e.textContent=t;e.scrollIntoView({block:'nearest'})}};
+// código de desafio: leva as formações ativas e as peças. Quem recebe confere tudo antes de usar
+const b64=s=>btoa(unescape(encodeURIComponent(s))),d64=s=>decodeURIComponent(escape(atob(s)));
+const gera=()=>{const usa=new Set(['m']),f=G.F.map((r,i)=>i<=G.rk&&!trava(i,r[G.sl[i]])?r[G.sl[i]]:[]);f.flat().forEach(x=>usa.add(x[2]));const m=Object.fromEntries([...usa].map(p=>[p,[G.md[p].lv,(G.md[p].at||[]).join('')]]));return'FR1.'+b64(JSON.stringify([G.id,G.nome,G.theme,G.rk,f,m]))};
+function le(s){try{if(!s.startsWith('FR1.'))return{erro:'Este código não é de um desafio.'};const[id,n,t,k,f,m]=JSON.parse(d64(s.slice(4)));if(id===G.id)return{erro:'Este é o seu próprio código. Para lutar contra você, use o campo de provas.'};const M={};
+ for(const p in m){const[l,a]=m[p];if(!(isS(p)||isC(p)||p==='m')||![1,2,3].includes(l))throw 0;M[p]={lv:l};if(isS(p)){if(!/^[LMB][LMBlmb]{0,2}$/.test(a)||new Set(a).size!==a.length||a.length>l)throw 0;M[p].at=[...a]}}
+ if(![0,1,2].includes(k)||!TH[t]||!Array.isArray(f)||f.length!==3)throw 0;
+ const g=f.map((r,i)=>{if(i>k||i<k&&!r.length)return[];const K=NIV[i*3+2],q=new Set(['1,7']),v=r.filter(x=>isS(x[2]));if(v.length!==K.naves||new Set(v.map(x=>x[2])).size!==v.length)throw 0;let e=0;const o=r.map(x=>{const[z,s,p,d]=x;if(!M[p]||p==='m')throw 0;if(isS(p)){if(![0,1,2].includes(z)||!(Number.isInteger(s)&&s>=0&&s<9)||q.has(z+','+s))throw 0;q.add(z+','+s);if(d)e++;return[z,s,p,d?1:0]}e++;return[-1,0,p]});if(e>K.enc||MOD.some(p=>o.filter(x=>x[2]===p).length>lim(p)))throw 0;return o});
+ return{n:String(n).slice(0,16)||'Comandante',t,k,f:g,m:M}}catch(e){return{erro:'O código está incompleto ou com erro. Peça para copiar de novo.'}}}
+function play(){mode='run';jump=0;paus=false;if(V3)document.querySelector('main').className='lut';top();side();if(V3)return play3();$('bd').style.display='';field();const pos=res.U.map(u=>bxy(u.c0)),to=pos.map(p=>[...p]),hp=res.U.map(u=>u.max),sh=[],K=[0,1].map(s=>res.U.find(u=>u.side===s&&u.p==='t'));let t=0,i=0,last=0;
+ const step=now=>{if(mode!=='run')return;const dt=paus?0:last?Math.min(60,now-last):16;last=now;t=jump?res.t+5:t+dt/100*spd;
+  while(i<res.ev.length&&res.ev[i][0]<=t){const[t0,k,a,b,w]=res.ev[i++];if(k==='m')to[a]=bxy(b);else if(k==='s')sh.push([a,b,w,t]);else if(k==='e');else if(k==='x'||k==='q')$('u'+a).setAttribute('display','none');else if(k==='r'){$('u'+a).removeAttribute('display');to[a]=bxy(w);hp[a]=b;$('b'+a).setAttribute('width',26*b/res.U[a].max)}else{hp[a]=b;if(!res.U[a].ship)['g','b'].forEach(q=>$(q+a).removeAttribute('display'));$('b'+a).setAttribute('width',Math.max(0,26*b/res.U[a].max))}}
+  const e=jump?1:Math.min(1,.13*spd);pos.forEach((p,j)=>{if(!res.U[j].ship&&res.U[j].p!=='t')return;const q=to[j];p[0]+=(q[0]-p[0])*e;p[1]+=(q[1]-p[1])*e;$('u'+j).setAttribute('transform',`translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})`)});
+  let o='';for(let j=sh.length;j--;){const[a,b,w,s]=sh[j],ln=w==='L'||w==='T',k=(t-s)/(ln?1.5:3);if(k>=1||jump){sh.splice(j,1);continue}const p=pos[a],q=pos[b],x=p[0]+(q[0]-p[0])*k,y=p[1]+(q[1]-p[1])*k-5;o+=ln?`<line x1="${p[0]}" y1="${p[1]-5}" x2="${q[0]}" y2="${q[1]-5}" stroke="${WC[w]}" stroke-width="${w==='T'?1.5:2.5}" ${w==='T'?'stroke-dasharray="3 3"':''} opacity="${1-k}"/>`:k>.8&&w==='B'?`<ellipse cx="${q[0]}" cy="${q[1]}" rx="${30*k}" ry="${15*k}" fill="${WC.B}" opacity=".55"/>`:`<circle cx="${x}" cy="${y}" r="${w==='B'?5:3.5}" fill="${WC[w]}" stroke="#fff"/>`}
+  $('fx').innerHTML=o;$('ck').textContent=Math.max(0,Math.ceil(60-Math.min(t,res.t)/10));['ha','hb'].forEach((e,s)=>$(e).style.width=100*hp[K[s].id]/K[s].max+'%');
+  if(t>res.t+4)end();else raf=requestAnimationFrame(step)};cancelAnimationFrame(raf);raf=requestAnimationFrame(step)}
+function play3(){let t=0,i=0;const K=[0,1].map(s=>res.U.find(u=>u.side===s&&u.p==='t')),hp=K.map(k=>k.max);V3.select(-1);V3.build(res.U,[G.theme,res.R.tema],res.md);V3.show(true);const al=[0,1].map(s=>res.U.filter(u=>u.ship&&u.side===s).length),lab=()=>['na','nb'].forEach((e,s)=>{const w=s?'Rival':'Você',n=al[s];$(e).textContent=n?`${w}: ${n} ${n>1?'naves':'nave'}`:`${w}: exposta`});lab();aviso(res.tut?'Destrua as naves':'',res.tut?5000:0);
+ V3.run(dt=>{const d=paus&&!jump?0:dt/100*spd;t=jump?res.t+60:t+d;
+  while(i<res.ev.length&&res.ev[i][0]<=t){const[,k,a,b,w]=res.ev[i++];if(k==='m')V3.move(a,b);else if(k==='s'){if(!jump)V3.shot(a,b,w)}else if(k==='e')V3.shield(a,b);else if(k==='q'){V3.die(a);if(mode==='run'&&!jump)aviso(`${nm(res.U[a].p)} caiu. O Hangar vai lançá-lo de novo`,2900)}else if(k==='r'){V3.back(a,b,w);if(!jump&&mode==='run')aviso(`${nm(res.U[a].p)} voltou pelo Hangar`)}else if(k==='x'){V3.die(a);const u=res.U[a];if(u.ship&&!--al[u.side]){V3.expose(u.side);if(mode==='run'&&!jump)aviso(res.tut?'A nave-mãe ficou exposta':u.side?'Nave-mãe rival sofre dano em dobro':'Sua nave-mãe sofre dano em dobro',5000)}if(mode==='run')lab()}else{V3.hp(a,b);const s=K.findIndex(q=>q.id===a);if(s>=0)hp[s]=b}}
+  if(mode==='run'){$('ck').textContent=Math.max(0,Math.ceil(60-Math.min(t,res.t)/10));['ha','hb'].forEach((e,s)=>$(e).style.width=100*hp[s]/K[s].max+'%')}
+  if(jump){V3.clear();jump=0;t=res.t+60}
+  if(t>res.t+22){V3.run(null);end()}return d})}
+function end(){cancelAnimationFrame(raf);if(res.nw){res.nw=0;const w=res.win,t=res.tipo,dar=(x,c)=>{G.xp+=x;G.coin+=c;res.ganho=[x,c]};
+  if(t==='arena'){G.dia={d:hoje(),c:feitas()+1};G.hist[res.R.k]=Date.now();G.lut++;if(w===0)G.vit++;dar(w===0?20:10,w===0?30:10);
+   // pontuação oculta: 25 por luta. No nível 9 vale a classificação do mês, que pesa a força do rival
+   if(G.n<9)G.sc+=w===0?25:w===1?-25:0;else{const e=1/(1+10**((res.R.sc-G.sc)/400));G.sc=Math.round(G.sc+32*((w===0?1:w===2?.5:0)-e))}}
+  else if(t==='treino')G.trn++;
+  else if(t==='licao'&&w===0&&!G.lic[res.i]){G.lic[res.i]=1;dar(PLIC,PLIC)}
+  else if(t==='missao'&&w===0){const p=res.A.filter(x=>isS(x.p)).length-res.al[0],e=p<1?3:p<2?2:1,k=res.i/6|0;res.est=e;if(!G.mis[res.i])dar(PXP[k],PCO[k]);G.mis[res.i]=Math.max(G.mis[res.i]||0,e)}
+  G.log.unshift({t,n:res.R.nome,tm:res.R.tema,w,A:res.A,B:res.B,c:res.cond,i:res.i,op:res.op,tr:res.troca,e:res.est});G.log.length=Math.min(12,G.log.length);
+  const n=Math.max(G.n,XT.reduce((a,m,i)=>G.xp>=m?i+1:a,1));if(n>G.n){res.up=n;G.sc=1000;setLv(n)}save()}
+ mode='end';aviso(res.tut?(res.win===0?'Você venceu':'Quase. Tente de novo'):'',0);$('coin').textContent=G.coin;$('rk').textContent=`${RN[G.rk]}, nível ${G.n}`;$('xp').style.width=xpBar()+'%';side();if(innerWidth<760)$('side').scrollIntoView({block:'nearest'})}
+function setLv(n){G.n=n;G.rk=(n-1)/3|0;ctx=null;for(let r=1;r<=G.rk;r++)if(!G.F[r].some(x=>x.length)){G.F[r][0]=G.F[r-1][G.sl[r-1]].map(x=>[...x]);G.sl[r]=0}
+ // ao baixar de nível pelos atalhos, corta o que não cabe
+ G.F[G.rk]=G.F[G.rk].map(f=>{let s=NIV[n-1].naves,b=dock(n);return f.filter(x=>isS(x[2])?s-->0:true).filter(x=>{if(isC(x[2]))return b-->0;if(x[3]&&b--<=0)x.length=3;return true})});sel=pick=null}
+// defesa: no protótipo, times do computador atacam a cada hora e meia fora, até 8 vezes
+function defesas(h){const f=FA();if(trava(G.rk,f)||!G.lic[0])return;const k=Math.min(8,Math.floor(h/1.5));if(k<1)return;const T=teamDe(G.rk,f);let v=0;const x=[];for(let i=0;i<k;i++){const R=robo(SEM[G.n-1][(Math.random()*60)|0],medio());if(simC(R.T,T,condN()).win===1)v++;else x.push(R.nome)}G.def={a:k,v,x:[...new Set(x)].join(', ')}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.closest('#v3'))return;const d=b.dataset,id=b.id,cs=selP(),p=cs?cs[2]:sel&&core(...sel)?'t':pick,m=G.md[p];if(id!=='rs')sure=0;
+ if(d.ir)return ir(d.ir);if(d.act)return agir(d.act);
+ if(d.op){const i=+d.op,L=FLIC[licao];return luta('licao',licao?L.op[i]:L.op[0],L.E,{nome:licao?'Rival da lição':'Piloto de treino',tema:'cin'},{i:licao,op:i})}
+ if(d.q){const[z,q]=d.q.split(',').map(Number);G.z=z;tap(q)}
+ else if(d.sl){G.sl[rk()]=+d.sl;sel=pick=null;say(F().length?'':'Formação vazia. Escolha uma peça na faixa, ou copie outra em Treinar.')}
+ else if(d.pv){const[w,i]=d.pv.split(',');pv[w]=+i}else if(d.pr){pv.r=+d.pr}else if(id==='pc')pv.c=!pv.c;
+ else if(id==='okd')G.def=null;
+ else if(id==='sn'){const v=$('nome').value.trim().replace(/\s+/g,' ');if(v.length<3)return erro('ms2',''),$('nome').focus(),$('ms2').textContent='Use pelo menos 3 letras.';const novo=!G.nome;G.nome=v;if(novo){save();return agir('lic:0')}}
+ else if(id==='cp'){const t=$('meu');t.select();(navigator.clipboard?.writeText(t.value)||Promise.reject()).catch(()=>document.execCommand('copy'));b.textContent='Código copiado';return}
+ else if(d.p){if(!G.md[d.p]){if(G.coin>=30){G.coin-=30;sel=null;if(isS(d.p)){G.md[d.p]={lv:1,at:['L']};pick=d.p;say(nm(d.p)+' liberado. Toque no código onde a nave vai ficar.')}else{G.md[d.p]={lv:1};pick=null;if(pts()<dock()){F().push([-1,0,d.p]);say(nm(d.p)+' liberado e acoplado na nave-mãe.')}else say(nm(d.p)+' liberado. '+full())}}else say(`Faltam ${30-G.coin} moedas. Vença missões e lutas da Arena para ganhar mais.`)}else{pick=pick===d.p?null:d.p;sel=null;say(!pick?'':isC(pick)||pick==='m'?'Acople na parte de baixo do cubo.':'Toque no código onde a peça vai ficar.')}}
+ else if(d.df){const f=F().find(x=>x[2]===d.df);if(f[3])f.length=3;else if(pts()>=dock())say(full());else{f[3]=1;say('')}}else if(d.mm){const i=F().findLastIndex(f=>f[2]===d.mm);if(i>=0)F().splice(i,1);say('')}else if(d.mp){if(pts()>=dock())say(full());else{F().push([-1,0,d.mp]);say('')}}
+ else if(d.at){const[s,k]=d.at.split(','),j=m.at.indexOf(k);if(j>=0&&j!==+s)m.at[j]=m.at[+s];m.at[+s]=k;say('')}
+ else if(d.t)G.theme=d.t;else if(d.k){setLv(+d.k);G.xp=XT[G.n-1];G.sc=1000;avs=(`Nível ${G.n}, ${RN[G.rk]}: ${NIV[G.n-1].naves} naves e ${dock()} encaixes.`)}
+ else if(d.sp){spd=+d.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+ else if(id==='lv'){G.coin-=LVC[m.lv];m.lv++;say(`${nm(p)} no nível ${m.lv}${isS(p)?'. Escolha mais um atributo':''}.`)}
+ else if(id==='rm'){setF(F().filter(f=>f!==cs));sel=null}else if(id==='cl'){setF([]);sel=null;say('Cubo limpo. A nave-mãe sempre fica. Escolha uma peça.')}
+ else if(id==='zd'){G.dia={d:'',c:0};G.hist={};avs=('Novo dia: 10 lutas com prêmio, e todos os rivais voltaram.')}else if(id==='mo'){G.coin+=500;avs='+500 moedas.'}else if(id==='mt'){SH.concat(MOD,'m').forEach(p=>{const o=G.md[p];G.md[p]={lv:3};if(isS(p)){const a=[...(o?.at?.filter(Boolean)||['L'])];for(const k of'mblLMB')if(a.length<3&&!a.includes(k))a.push(k);G.md[p].at=a}});avs='Todas as peças liberadas no nível 3.'}else if(id==='am2'){for(let i=0;i<2*G.n-1;i++)G.mis[i]=G.mis[i]||1;for(let i=0;i<6;i++)G.lic[i]=1;avs='Academia concluída e missões abertas até a '+(2*G.n)+'.'}else if(id==='fo'){defesas(8);save();return ir('home')}else if(id==='rs'){if(sure){G=DEF();sure=0;save();return ir('home')}else sure=1}
+ else if(id==='pa'){paus=!paus;b.textContent=paus?'Retomar':'Pausar';return}else if(id==='sk')return void(jump=1);else if(id==='rp')return play();
+ save();draw();if(avs&&$('ms2'))$('ms2').textContent=avs;avs='';if(id)$(id)?.focus({preventScroll:true})});
+const full=()=>`Os ${dock()} encaixes estão em uso. Tire um módulo ou defletor antes${lvl()<9?', ou suba de nível para ganhar outro':''}.`;
+function tap(s){const z=G.z,here=at(z,s),cs=selP(),K=NIV[lvl()-1];
+ if(pick&&!isS(pick))pick=null;
+ if(core(z,s)){if(pick||cs)say('C2T é sempre da nave-mãe.');else sel=sel&&core(...sel)?null:[z,s];return}
+ if(pick&&!here){const n=F().filter(f=>f[2]===pick).length;
+  if(isS(pick)){if(n)return say('Só pode haver uma nave de cada modelo. '+nm(pick)+' já está no cubo.');if(ships()>=K.naves)return say(`No ${RN[rk()]} são ${K.naves} naves. Remova uma antes.`)}
+  F().push([z,s,pick]);say('');if(isS(pick)){sel=[z,s];pick=null}return}
+ pick=null;say('');if(cs&&!here){cs[0]=z;cs[1]=s;sel=null;return}
+ sel=here&&here!==cs?[z,s]:null}
+// no mês novo, a classificação do nível 9 recomeça
+if(G.n>8&&G.mes!==hoje().slice(0,7))G.sc=1000;G.mes=hoje().slice(0,7);
+if(G.vis&&!G.def)defesas((Date.now()-G.vis)/36e5);G.vis=Date.now();save();setInterval(()=>{G.vis=Date.now();save()},6e4);
+draw();
+}
+</script>
+</body>
+</html>
