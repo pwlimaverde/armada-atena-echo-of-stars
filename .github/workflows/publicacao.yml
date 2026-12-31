@@ -168,7 +168,7 @@ jobs:
           ./firewall.sh aplicar
           iptables -S | cmp - uma.txt
           # Só entraram linhas, e todas da ponte do jogo.
-          diff antes.txt uma.txt | grep '^[<>]' | tee novas.txt
+          (diff antes.txt uma.txt || true) | grep '^[<>]' | tee novas.txt
           test "$(grep -c '^> .*armada0' novas.txt)" = 3
           test "$(wc -l < novas.txt)" = 3
 
