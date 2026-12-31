@@ -64,18 +64,54 @@ copiar() {
   mkdir -p copias
   local arquivo
   arquivo=copias/$(date -u +%Y%m%dT%H%M%SZ)-$1.dump
-  compor exec -T banco pg_dump -U armada -Fc armada > "$arquivo.parte"
-  compor exec -T banco pg_restore --list < "$arquivo.parte" > /dev/null
+  # O "|| return" vale mesmo onde o "set -e" não vale: cópia pela metade nunca ganha o nome final.
+  compor exec -T banco pg_dump -U armada -Fc armada > "$arquivo.parte" || return 1
+  compor exec -T banco pg_restore --list < "$arquivo.parte" > /dev/null || return 1
   mv "$arquivo.parte" "$arquivo"
   echo "$arquivo"
 }
 
+# As diárias contam à parte: um dia de muitas publicações não as empurra para fora.
 limpar_copias() {
   local antiga
+  mkdir -p copias
   find copias -name '*.dump.parte' -delete
-  find copias -name '*.dump' | sort -r | tail -n +$((COPIAS_GUARDADAS + 1)) | while read -r antiga; do
+  {
+    find copias -name '*-diaria.dump' | sort -r | tail -n +$((COPIAS_GUARDADAS + 1))
+    find copias -name '*.dump' ! -name '*-diaria.dump' | sort -r | tail -n +$((COPIAS_GUARDADAS + 1))
+  } | while read -r antiga; do
     [ "$antiga" = "$COPIA" ] || rm -- "$antiga"
   done
+}
+
+# $1: cópia. $2: banco novo, ao lado do que está no ar; sobra de uma tentativa interrompida é apagada.
+# Tudo nasce do usuário do servidor, mesmo em cópia de quando ele não existia.
+restaurar_em() {
+  compor exec -T banco dropdb -U armada --if-exists --force "$2"
+  compor exec -T banco createdb -U armada -O armada_api "$2"
+  compor exec -T banco pg_restore -U armada -d "$2" --no-owner --no-acl --role=armada_api --single-transaction --exit-on-error < "$1"
+}
+
+# Prova que a cópia serve, sem tocar no banco do jogo: restaura em outro, confere e apaga.
+testar_copia() {
+  local arquivo=${1:-} situacao
+  [ -n "$arquivo" ] || arquivo=$(find copias -name '*.dump' | sort | tail -n 1)
+  [ -s "$arquivo" ] || falhar "não há cópia para testar"
+  disco_com_folga || falhar "libere espaço antes de restaurar"
+  restaurar_em "$arquivo" armada_teste
+  # Contas cujo saldo não bate com os movimentos: tem de ser zero. O caminho fixo impede que o
+  # administrador chame algo que veio na cópia.
+  situacao=$(compor exec -T banco psql -U armada -d armada_teste -qAtX -v ON_ERROR_STOP=1 -c "
+    SET search_path = pg_catalog;
+    SELECT format('%s migrações, %s jogadores, %s lutas, %s movimentos, %s saldos errados',
+      (SELECT count(*) FROM public._sqlx_migrations WHERE success), (SELECT count(*) FROM public.jogador),
+      (SELECT count(*) FROM public.batalha), (SELECT count(*) FROM public.movimento_moedas),
+      (SELECT count(*) FROM public.jogador j WHERE moedas <>
+        (SELECT COALESCE(sum(valor), 0) FROM public.movimento_moedas WHERE jogador_id = j.id)))")
+  compor exec -T banco dropdb -U armada --force armada_teste
+  echo "$arquivo: $situacao"
+  [[ $situacao != "0 migrações"* && $situacao == *", 0 saldos errados" ]] || falhar "a cópia restaurada está errada"
+  echo "RESTAURAÇÃO DE TESTE OK"
 }
 
 # Restaura ao lado e só então troca: uma cópia ruim não apaga o banco. Sempre existe
@@ -84,11 +120,8 @@ restaurar() {
   local atual
   preparar_banco
   # Sobras de uma tentativa interrompida.
-  compor exec -T banco dropdb -U armada --if-exists --force armada_nova
   compor exec -T banco dropdb -U armada --if-exists --force armada_velha
-  compor exec -T banco createdb -U armada -O armada_api armada_nova
-  # Tudo nasce do usuário do servidor, mesmo em cópia de quando ele não existia.
-  compor exec -T banco pg_restore -U armada -d armada_nova --no-owner --no-acl --role=armada_api --single-transaction --exit-on-error < "$1"
+  restaurar_em "$1" armada_nova
   compor stop servidor
   atual=$(copiar antes-de-voltar)
   echo "cópia do estado atual: $atual"
@@ -204,11 +237,20 @@ conferir_env() {
   [ -s ca/ca.key ] || falhar "falta a autoridade do certificado: rode './certificado.sh ca'"
 }
 
-# Para rodar todo dia: avisa do disco, renova o certificado e confere o jogo. Sai com erro se
+# Roda a manutenção todo dia, por um arquivo só do jogo em /etc/cron.d.
+agendar() {
+  sed "s|@PASTA@|$PWD|g" armada-atena.cron > /etc/cron.d/armada-atena
+  chmod 644 /etc/cron.d/armada-atena
+  echo "manutenção diária agendada em /etc/cron.d/armada-atena"
+}
+
+# Para rodar todo dia: copia o banco, avisa do disco, renova o certificado e confere o jogo. Sai com erro se
 # algo pedir atenção.
 manutencao() {
   local problema=0
-  disco_com_folga || problema=1
+  # Entre parênteses: sem espaço, a cópia encerra só a si mesma, e o resto continua.
+  (copiar diaria) || problema=1
+  limpar_copias
   if https_ligado; then
     ./firewall.sh conferir || problema=1
     ./certificado.sh folha || problema=1
@@ -283,5 +325,7 @@ case $comando in
   estado) [ ! -f versao.env ] || cat versao.env; compor ps; disco_com_folga || true ;;
   registros) compor logs --tail 100 ;;
   copiar) copiar manual; limpar_copias ;;
-  *) echo "uso: publicar.sh iniciar | publicar <digest> | voltar [--com-banco] | conferir | manutencao | estado | registros | copiar" ;;
+  testar-copia) testar_copia "${2:-}" ;;
+  agendar) agendar ;;
+  *) echo "uso: publicar.sh iniciar | publicar <digest> | voltar [--com-banco] | conferir | manutencao | estado | registros | copiar | testar-copia [arquivo] | agendar" ;;
 esac

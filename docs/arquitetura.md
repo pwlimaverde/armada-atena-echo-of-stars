@@ -201,7 +201,7 @@ pedir Lutar -H 'authorization: Bearer <token>' \
 - **Dados no aparelho:** `user://` é a pasta `Armada Atena`, em `%APPDATA%` no Windows. Mudar o nome depois perde o que o jogador guardou.
 - **Endereço do servidor:** `armada/servidor/endereco`, em `project.godot`. Um `override.cfg` ao lado do executável troca o valor.
 - **Renderizador:** Mobile também no Windows, para o PC mostrar o mesmo que o celular.
-- **Certificados:** hoje o app embute as raízes públicas (`tls-webpki-roots`), sem depender do Android. O servidor já está pronto para a autoridade própria; falta o app, que passa a fixar o certificado dela ([HTTPS](publicacao.md#https-público-desligado)).
+- **Certificados:** hoje o app embute as raízes públicas (`tls-webpki-roots`), sem depender do Android. O servidor já está pronto para a autoridade própria; falta o app, que passa a fixar o certificado dela ([HTTPS](publicacao.md#https-público)).
 
 ### Plano B
 
@@ -276,3 +276,4 @@ Na P1, no CI: a biblioteca carregou no Godot 4.7.2 do Linux e do Windows, recebe
 | 31/12/2026 | Na R1, por delegação do Paulo: no lugar do DuckDNS, o HTTPS usa uma autoridade própria, criada na VPS e restrita ao nome do jogo, com certificado de 90 dias, na porta 8443 e só em IPv4. O domínio não entra no repositório nem no registro do CI |
 | 31/12/2026 | Na R1, por delegação do Paulo, tetos técnicos para o jogo não encher o disco que divide com outros sistemas: 500 lutas sem prêmio por conta por dia, 100 delas guardadas, 1.000 contas novas por dia no servidor e 15 GB livres para copiar ou publicar. Pedido sem conta provada passa a ter limite por endereço |
 | 31/12/2026 | Na R1, por delegação do Paulo: o servidor usa o banco sem superpoder (`armada_api`), e a luta é calculada fora das threads da rede. Paulo autorizou regras de firewall só para a rede do jogo: a entrada não abre conexão com ninguém |
+| 31/12/2026 | Na R1, por delegação do Paulo: o piloto não tem autoridade reserva, e trocar a autoridade exige um instalador novo; a manutenção diária, com cópia do banco, roda por um arquivo próprio em `/etc/cron.d`; e o endereço e o certificado público da autoridade vão para o app pelos secrets `ENDERECO_DO_SERVIDOR` e `CERTIFICADO_DA_AUTORIDADE` |
