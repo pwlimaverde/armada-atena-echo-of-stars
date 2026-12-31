@@ -54,12 +54,15 @@ impl LeitorDaLuta {
                 Acao::Defletor { carga } => sinais.defletor_mudou().emit(peca, carga),
                 Acao::Queda => sinais.caiu().emit(peca),
                 Acao::Volta { vida, celula } => sinais.voltou().emit(peca, vida, lugar(celula)),
-                Acao::Destruicao { expoe } => {
-                    sinais.destruida().emit(peca);
-                    if let Some(nave_mae) = expoe {
-                        sinais.exposta().emit(numero(nave_mae));
-                    }
-                }
+                Acao::Destruicao { .. } => sinais.destruida().emit(peca),
+            }
+            if let Acao::Destruicao {
+                expoe: Some(nave_mae),
+            } = evento.acao
+            {
+                // O gdext só aceita um sinal por `signals()`.
+                drop(sinais);
+                self.signals().exposta().emit(numero(nave_mae));
             }
         }
         if self.leitor.terminou() && !self.avisou_o_fim {
