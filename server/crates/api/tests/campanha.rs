@@ -793,3 +793,93 @@ async fn pedido_malformado_ou_sem_token_nao_luta(banco: PgPool) {
     let lutas = sqlx::query_scalar!(r#"SELECT count(*) AS "total!" FROM batalha"#);
     assert_eq!(lutas.fetch_one(&banco).await.unwrap(), 0);
 }
+
+fn pedir_licao(chave: Uuid, licao: i32, token: &str) -> tonic::Request<v1::LutarLicaoPedido> {
+    let pedido = v1::LutarLicaoPedido {
+        chave: chave.to_string(),
+        licao,
+        opcao: 1,
+    };
+    com_token(pedido, token)
+}
+
+fn pedir_missao(chave: Uuid, token: &str) -> tonic::Request<v1::LutarMissaoPedido> {
+    let pedido = v1::LutarMissaoPedido {
+        chave: chave.to_string(),
+        missao: 1,
+    };
+    com_token(pedido, token)
+}
+
+/// Um pedido inválido com a chave da luta que valeu não abre vaga para outra.
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn recusa_com_a_chave_de_quem_lutou_nao_libera_o_segundo(banco: PgPool) {
+    let mut cliente = conectar(&banco, Opcoes::default()).await;
+    let token = criar(&mut cliente, "Cometa").await;
+    let chave = Uuid::new_v4();
+    cliente
+        .lutar_licao(pedir_licao(chave, 1, &token))
+        .await
+        .unwrap();
+
+    let invalido = cliente.lutar_licao(pedir_licao(chave, 99, &token)).await;
+    let segunda = cliente
+        .lutar_missao(pedir_missao(Uuid::new_v4(), &token))
+        .await;
+
+    conferir_recusa(
+        &invalido.unwrap_err(),
+        Code::InvalidArgument,
+        "licao_invalida",
+    );
+    conferir_recusa(
+        &segunda.unwrap_err(),
+        Code::ResourceExhausted,
+        "lutas_demais",
+    );
+}
+
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn recusa_com_a_chave_de_uma_luta_em_andamento_nao_libera_o_segundo(banco: PgPool) {
+    let mut cliente = conectar(&banco, Opcoes::default()).await;
+    let token = criar(&mut cliente, "Cometa").await;
+    let chave = Uuid::new_v4();
+    // Segura a primeira luta no meio: ela espera a linha do jogador.
+    let mut trava = banco.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM jogador FOR UPDATE")
+        .execute(&mut *trava)
+        .await
+        .unwrap();
+    let mut outro = cliente.clone();
+    let pedido = pedir_licao(chave, 1, &token);
+    let primeira = tokio::spawn(async move { outro.lutar_licao(pedido).await });
+    // Só este banco: os outros testes rodam no mesmo PostgreSQL.
+    while !sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                        WHERE datname = current_database() AND wait_event_type = 'Lock')",
+    )
+    .fetch_one(&banco)
+    .await
+    .unwrap()
+    {
+        tokio::task::yield_now().await;
+    }
+
+    let invalido = cliente.lutar_licao(pedir_licao(chave, 99, &token)).await;
+    let segunda = cliente
+        .lutar_missao(pedir_missao(Uuid::new_v4(), &token))
+        .await;
+    trava.commit().await.unwrap();
+
+    conferir_recusa(
+        &invalido.unwrap_err(),
+        Code::InvalidArgument,
+        "licao_invalida",
+    );
+    conferir_recusa(
+        &segunda.unwrap_err(),
+        Code::ResourceExhausted,
+        "lutas_demais",
+    );
+    primeira.await.unwrap().unwrap();
+}
