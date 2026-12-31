@@ -339,7 +339,7 @@ jobs:
           export AUTORIDADE OUTRA_AUTORIDADE SERVIDOR_HTTPS=$https OUTRO_NOME=https://loja.exemplo.test:8443 SERVIDOR_DO_JOGO=$https
           (cd app/rust && timeout 600 cargo test --locked -p cliente_nucleo --test servidor_do_jogo --test https -- --ignored) \
             | tee "$RUNNER_TEMP/nucleo.txt"
-          grep -q "3 passed" "$RUNNER_TEMP/nucleo.txt"
+          grep -q "4 passed" "$RUNNER_TEMP/nucleo.txt"
           grep -q "2 passed" "$RUNNER_TEMP/nucleo.txt"
 
           # Cada vez é o jogo aberto de novo.
@@ -397,6 +397,22 @@ jobs:
             {"vaga": 2, "ativa": true, "naves": [{"peca": "fc", "quadrante": "C3M"}, {"peca": "sa", "quadrante": "I1T", "defletor": true}], "modulos": ["al"]}
           ]' "$RUNNER_TEMP/formacoes.json"
 
+          echo "== evoluir pela tela, com dois toques em cada compra: o servidor cobrou uma vez"
+          jogo=postgres://postgres@127.0.0.1:5432/jogo
+          # Dá para liberar e subir duas peças, e não para o nível 3, que precisa ser recusado.
+          psql "$jogo" -v ON_ERROR_STOP=1 -f app/godot/testes/dar_moedas.sql
+          timeout 300 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_evolucao.tscn > "$RUNNER_TEMP/evolucao.txt" 2>&1 || true
+          conferir evolucao
+          "$RUNNER_TEMP/grpcurl" -max-time 10 -cacert "$RUNNER_TEMP/https/ca/ca.pem" -import-path server/crates/contrato/proto \
+            -proto armada/v1/jogo.proto -H 'x-versao: 0.1.0' -H "authorization: Bearer $token" \
+            jogo.exemplo.test:8443 armada.v1.Jogo/VerEu | jq -c .modelos | tee "$RUNNER_TEMP/modelos.json"
+          jq -e 'map(select(.nivel > 1 or .peca == "fi")) == [
+            {"peca": "br", "nivel": 2}, {"peca": "fi", "nivel": 2, "atributos": "LB"}
+          ]' "$RUNNER_TEMP/modelos.json"
+          psql "$jogo" -At -c "SELECT motivo, referencia, valor FROM movimento_moedas m JOIN jogador j ON j.id = m.jogador_id
+            WHERE j.apelido = 'Bia Cometa' AND valor < 0 ORDER BY m.id" | tee "$RUNNER_TEMP/gastos.txt"
+          printf 'liberar|fi:1|-30\nsubir|fi:2|-100\nsubir|br:2|-100\n' | diff - "$RUNNER_TEMP/gastos.txt"
+
           test "$(cat "$guardada")" = "$token"
           if grep -lF "$token" "$RUNNER_TEMP"/*.txt; then exit 1; fi
           docker rm --force entrada
@@ -405,7 +421,7 @@ jobs:
       - if: failure()
         run: docker logs --tail 50 entrada || true
       # Sem placa de vídeo: o Mesa desenha por software. Prova a aparência, não o desempenho.
-      - name: Capturar as telas da luta e da frota, deitada e em pé
+      - name: Capturar as telas da luta, da frota e da evolução, deitada e em pé
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb mesa-vulkan-drivers libgl1 libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon0 > /dev/null
@@ -436,6 +452,12 @@ jobs:
               "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/frota_na_tela.txt"
             if grep "SCRIPT ERROR" "$RUNNER_TEMP/frota_na_tela.txt"; then exit 1; fi
             grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/frota_na_tela.txt"
+            psql postgres://postgres@127.0.0.1:5432/telas -v ON_ERROR_STOP=1 -f app/godot/testes/dar_moedas.sql
+            timeout 400 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
+              --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_evolucao.tscn -- \
+              "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/evolucao_na_tela.txt"
+            if grep "SCRIPT ERROR" "$RUNNER_TEMP/evolucao_na_tela.txt"; then exit 1; fi
+            grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/evolucao_na_tela.txt"
           done
           pkill -TERM -x api
           rm app/godot/override.cfg

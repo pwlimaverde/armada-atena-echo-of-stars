@@ -5,6 +5,8 @@ use std::collections::HashMap;
 
 use contrato::v1;
 
+use crate::evolucao::{Modelo, PecaDoJogo};
+
 /// Código do Defletor no contrato.
 const DEFLETOR: &str = "m";
 /// O quadrante central de trás, reservado pelo servidor.
@@ -22,6 +24,11 @@ pub struct Jogador {
     /// Um por rank a que ele chegou, do Bronze em diante. Vazio se o servidor é
     /// anterior a este campo.
     pub limites: Vec<LimitesDoRank>,
+    pub moedas: i32,
+    /// As peças liberadas.
+    pub modelos: Vec<Modelo>,
+    /// Todas as que existem. Vazio se o servidor é anterior a este campo.
+    pub pecas: Vec<PecaDoJogo>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -453,6 +460,9 @@ impl From<v1::Eu> for Jogador {
             apelido: eu.apelido,
             formacoes: eu.formacoes.into_iter().map(Into::into).collect(),
             limites: eu.limites.into_iter().map(Into::into).collect(),
+            moedas: eu.moedas,
+            modelos: eu.modelos.into_iter().map(Into::into).collect(),
+            pecas: eu.pecas.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -489,7 +499,7 @@ impl From<v1::LimitesDoRank> for LimitesDoRank {
     }
 }
 
-fn quantidade(valor: i32) -> usize {
+pub(crate) fn quantidade(valor: i32) -> usize {
     usize::try_from(valor).unwrap_or_default()
 }
 

@@ -105,6 +105,13 @@ pub struct Custos {
     pub subir_ao_nivel_3: i32,
 }
 
+impl Custos {
+    /// Do nível 1, que é liberar, ao último.
+    pub fn por_nivel(&self) -> [i32; 3] {
+        [self.liberar, self.subir_ao_nivel_2, self.subir_ao_nivel_3]
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContaNova {

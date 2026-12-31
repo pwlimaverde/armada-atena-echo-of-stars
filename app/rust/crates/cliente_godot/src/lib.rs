@@ -1,6 +1,7 @@
 //! Extensão do Godot. Só converte e repassa: a lógica está em `cliente_nucleo`.
 
 mod cliente;
+mod evolucao;
 mod leitor;
 mod oficina;
 mod placas;

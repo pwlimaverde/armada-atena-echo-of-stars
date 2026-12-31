@@ -189,9 +189,16 @@ impl ServicoJogo {
             peca: time::codigo(Codigo::Modulo(modulo)).to_owned(),
             maximo: k.batalha.limite_de_modulos.do_modulo(modulo).into(),
         });
+        let custos = self.regras.custos.por_nivel();
+        let pecas = pecas::todas().map(|(peca, atributos)| v1::PecaDoJogo {
+            peca: peca.to_owned(),
+            custos: custos.to_vec(),
+            atributos: atributos.to_owned(),
+        });
         Ok(Response::new(v1::Eu {
             limites: limites.collect(),
             limites_dos_modulos: dos_modulos.collect(),
+            pecas: pecas.collect(),
             ..eu.into()
         }))
     }
@@ -721,9 +728,10 @@ impl From<Eu> for v1::Eu {
             lutas_restantes: eu.lutas_restantes,
             tema: eu.tema,
             temas: eu.temas,
-            // Quem conhece os limites é [`ServicoJogo::eu`].
+            // Quem conhece os limites e os custos é [`ServicoJogo::eu`].
             limites: Vec::new(),
             limites_dos_modulos: Vec::new(),
+            pecas: Vec::new(),
         }
     }
 }

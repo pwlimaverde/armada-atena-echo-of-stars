@@ -76,6 +76,15 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 - **Sem rede:** com a frota já carregada, dá para montar. Salvar mostra o aviso e deixa tentar de novo.
 - **Frase de recusa:** `MONTAGEM_<código>` em `pt_BR.csv`. Código novo sem frase reprova o teste do núcleo.
 
+## Evolução das peças
+
+- **Onde:** tela Frota, botão "Evoluir peças". Escolher a peça mostra nível, atributos e o botão de liberar ou subir.
+- **Custos:** `VerEu` traz as 18 peças, com o custo de cada nível e os atributos possíveis. Servidor sem esse campo: a tela avisa e não abre a evolução.
+- **Dois toques:** `ClienteDoJogo` só tem uma mudança a caminho por vez. O pedido diz o nível a que a peça chega, e por isso repetir, sozinho ou pelo jogador, não cobra de novo.
+- **Trocar:** é na hora e grátis. Tocar em uma arma que a nave já usa em outro nível troca as duas de lugar. O que repetiria atributo, ou tiraria a arma do nível 1, fica desligado.
+- **Falhou:** a tela mostra o motivo e pergunta ao servidor como a peça ficou.
+- **Frase de recusa:** `RECUSA_<código>` em `pt_BR.csv`. O teste do núcleo reprova código sem frase.
+
 ## Criar uma tela
 
 1. Cena e script em `godot/telas`, com o script herdando de `Tela`.
@@ -99,5 +108,7 @@ node app/godot/testes/conferir_vidas.js luta.txt server/crates/servidor_minimo/t
 Contra o servidor de verdade, o CI cria a conta pela tela, abre o jogo de novo, treina, derruba o HTTPS e tenta outra vez com a mesma `chave`. As opções estão no começo de `conferir_luta.gd`.
 
 `testes/conferir_frota.tscn` monta a frota apertando os botões, contra o servidor de verdade. No fim, o CI compara as formações que ficaram no servidor.
+
+`testes/conferir_evolucao.tscn` libera, sobe e troca atributos, com dois toques em cada compra. A conta precisa de 240 moedas, que `testes/dar_moedas.sql` põe em banco de teste. No fim, o CI compara as peças e o que foi cobrado.
 
 O CI faz isso em todo PR e guarda as telas da luta no artefato `telas-da-luta`. No Windows, o workflow `Biblioteca do cliente no Windows` abre o jogo em uma janela e guarda `telas-da-luta-windows`. Script ou recurso novo gera `.uid` ou `.import`: versione junto. Se faltar algum, o CI falha e os entrega no artefato `arquivos-da-importacao`.

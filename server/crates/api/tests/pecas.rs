@@ -115,6 +115,26 @@ async fn nave_liberada_vem_com_laser_e_repetir_nao_cobra(banco: PgPool) {
     assert_eq!(gastos(&banco).await, [gasto("liberar", "fi:1", -30)]);
 }
 
+/// O app mostra estes custos: precisam ser os que o servidor cobra.
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn eu_traz_todas_as_pecas_com_o_custo_que_e_cobrado(banco: PgPool) {
+    let mut cliente = conectar(&banco, Opcoes::default()).await;
+    let token = criar(&mut cliente, "Cometa").await;
+    dar_moedas(&banco, 1000).await;
+
+    let pecas = ver(&mut cliente, &token).await.pecas;
+    assert_eq!(pecas.len(), 18);
+    assert_eq!(pecas.iter().filter(|x| x.atributos == "LMBlmb").count(), 9);
+    let nave = pecas.iter().find(|x| x.peca == "ni").unwrap();
+    liberar(&mut cliente, &token, "ni").await.unwrap();
+    for (nivel, atributo) in [(2, "M"), (3, "b")] {
+        let subida = subir(&mut cliente, &token, ("ni", nivel, atributo)).await;
+        subida.unwrap();
+    }
+    let cobrados: Vec<_> = gastos(&banco).await.iter().map(|x| -x.2).collect();
+    assert_eq!(nave.custos, cobrados);
+}
+
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn modulo_e_liberado_sem_atributo(banco: PgPool) {
     let mut cliente = conectar(&banco, Opcoes::default()).await;

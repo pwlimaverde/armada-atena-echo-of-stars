@@ -117,6 +117,18 @@ message Eu {
   repeated LimitesDoRank limites = 10;
   // Um por tipo de módulo que existe, liberado ou não.
   repeated LimiteDoModulo limites_dos_modulos = 11;
+  // Todas as peças que existem, liberadas ou não, com o custo de cada nível.
+  repeated PecaDoJogo pecas = 12;
+}
+
+message PecaDoJogo {
+  // Como em Modelo.
+  string peca = 1;
+  // Moedas para chegar a cada nível. O primeiro custo é o de liberar, e o último
+  // nível é o do último custo.
+  repeated int32 custos = 2;
+  // As letras que a nave pode usar, como em Modelo. Vazio nas outras peças.
+  string atributos = 3;
 }
 
 message LimitesDoRank {

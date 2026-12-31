@@ -6,6 +6,7 @@ const CENAS: Dictionary[Tela.Nome, PackedScene] = {
 	Tela.Nome.INICIO: preload("res://telas/inicio.tscn"),
 	Tela.Nome.BATALHA: preload("res://telas/batalha.tscn"),
 	Tela.Nome.FROTA: preload("res://telas/frota.tscn"),
+	Tela.Nome.EVOLUCAO: preload("res://telas/evolucao.tscn"),
 }
 
 var _caminho: Array[Tela.Nome] = []
