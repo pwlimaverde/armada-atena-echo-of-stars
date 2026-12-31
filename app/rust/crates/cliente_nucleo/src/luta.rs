@@ -2,12 +2,12 @@
 
 use contrato::v1;
 
-use crate::resumo::{MotivoDoRival, NaveDaFrota, Resumo};
+use crate::resumo::{MotivoDoRival, NaveDaFrota, Resumo, separar};
 
 const COLUNAS: u32 = 5;
 const CELULAS_POR_SETOR: u32 = 35;
 const CELULAS: u32 = 175;
-const NAVE_MAE: &str = "t";
+pub(crate) const NAVE_MAE: &str = "t";
 const SUPERDEFLETOR: &str = "be";
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -167,13 +167,7 @@ impl TryFrom<v1::Luta> for Luta {
         };
         let resumo = Resumo::ler(&luta);
         let da_arena = luta.tipo() == v1::TipoDeLuta::Premio;
-        let (naves, modulos): (Vec<_>, Vec<_>) = luta
-            .time_b
-            .iter()
-            .filter(|peca| peca.peca != NAVE_MAE)
-            .partition(|peca| !peca.atributos.is_empty());
-        let frota_do_rival = naves.into_iter().map(NaveDaFrota::ler).collect();
-        let modulos_do_rival = modulos.iter().map(|peca| peca.peca.clone()).collect();
+        let (frota_do_rival, modulos_do_rival) = separar(&luta.time_b);
         let rival = luta.rival.ok_or_else(|| invalida("sem rival"))?;
         let pecas = pecas(&luta.time_a, &luta.time_b, &luta.vidas)?;
         let eventos = eventos(

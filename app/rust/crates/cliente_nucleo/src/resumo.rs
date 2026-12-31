@@ -3,13 +3,13 @@
 
 use contrato::v1;
 
-use crate::luta::{Lado, Luta, Resultado};
+use crate::luta::{Lado, Luta, NAVE_MAE, Resultado};
 
 const SETORES: [char; 3] = ['S', 'C', 'I'];
 const LINHAS: [char; 3] = ['F', 'M', 'T'];
 
 /// Dá o texto de uma chave de `app/godot/textos`.
-type Textos<'a> = &'a dyn Fn(&str) -> String;
+pub(crate) type Textos<'a> = &'a dyn Fn(&str) -> String;
 
 /// O fechamento da luta. Falta o que um servidor mais antigo não informa.
 #[derive(Debug, Clone, PartialEq)]
@@ -84,7 +84,7 @@ pub struct NaveDaFrota {
 }
 
 impl NaveDaFrota {
-    pub(crate) fn ler(peca: &v1::PecaDaLuta) -> Self {
+    fn ler(peca: &v1::PecaDaLuta) -> Self {
         let letra = |letras: [char; 3], numero: i32| {
             let numero = usize::try_from(numero).ok();
             numero.and_then(|numero| letras.get(numero).copied())
@@ -100,6 +100,18 @@ impl NaveDaFrota {
             defletor: peca.defletor > 0,
         }
     }
+}
+
+/// As naves e os códigos dos módulos de um time, sem a nave-mãe.
+pub(crate) fn separar(time: &[v1::PecaDaLuta]) -> (Vec<NaveDaFrota>, Vec<String>) {
+    let (naves, modulos): (Vec<_>, Vec<_>) = time
+        .iter()
+        .filter(|peca| peca.peca != NAVE_MAE)
+        .partition(|peca| !peca.atributos.is_empty());
+    (
+        naves.into_iter().map(NaveDaFrota::ler).collect(),
+        modulos.iter().map(|peca| peca.peca.clone()).collect(),
+    )
 }
 
 impl MotivoDoRival {
@@ -258,12 +270,7 @@ impl Luta {
     }
 
     pub fn texto_do_premio(&self, texto: Textos) -> String {
-        if (self.resumo.xp, self.resumo.moedas) == (0, 0) {
-            return texto("RESULTADO_SEM_PREMIO");
-        }
-        texto("RESULTADO_PREMIO")
-            .replace("{xp}", &self.resumo.xp.to_string())
-            .replace("{moedas}", &self.resumo.moedas.to_string())
+        premio_em_texto(self.resumo.xp, self.resumo.moedas, texto)
     }
 
     /// De três em três: o nome do número, o do jogador e o do rival.
@@ -293,65 +300,83 @@ impl Luta {
 
     /// Uma linha por nave, e a dos módulos no fim.
     pub fn textos_da_frota_do_rival(&self, texto: Textos) -> Vec<String> {
-        let naves = self.frota_do_rival.iter().map(|nave| {
-            let atributos: Vec<_> = nave
-                .atributos
-                .chars()
-                .map(|letra| {
-                    let tipo = if letra.is_ascii_uppercase() {
-                        "ARMA"
-                    } else {
-                        "ESCUDO"
-                    };
-                    texto(&format!("{tipo}_{}", letra.to_ascii_uppercase()))
-                })
-                .collect();
-            texto(if nave.defletor {
-                "RIVAL_NAVE_COM_DEFLETOR"
-            } else {
-                "RIVAL_NAVE"
-            })
-            .replace("{nave}", &nome(&nave.peca, texto))
-            .replace("{quadrante}", &nave.quadrante)
-            .replace("{nivel}", &nave.nivel.to_string())
-            .replace("{atributos}", &atributos.join(", "))
-        });
-        let mut modulos: Vec<(&str, usize)> = Vec::new();
-        for modulo in &self.modulos_do_rival {
-            match modulos.iter_mut().find(|(codigo, _)| codigo == modulo) {
-                Some((_, quantos)) => *quantos += 1,
-                None => modulos.push((modulo.as_str(), 1)),
-            }
-        }
-        let modulos: Vec<_> = modulos
-            .into_iter()
-            .map(|(codigo, quantos)| match quantos {
-                1 => nome(codigo, texto),
-                _ => format!("{} ({quantos})", nome(codigo, texto)),
-            })
-            .collect();
-        let modulos = if modulos.is_empty() {
-            texto("RIVAL_SEM_MODULOS")
-        } else {
-            texto("RIVAL_MODULOS").replace("{modulos}", &modulos.join(", "))
-        };
-        naves.chain([modulos]).collect()
+        textos_da_frota(&self.frota_do_rival, &self.modulos_do_rival, texto)
     }
 }
 
-fn nome(peca: &str, texto: Textos) -> String {
+/// Uma linha por nave, e a dos módulos no fim.
+pub(crate) fn textos_da_frota(
+    naves: &[NaveDaFrota],
+    modulos: &[String],
+    texto: Textos,
+) -> Vec<String> {
+    let linhas = naves.iter().map(|nave| {
+        let atributos: Vec<_> = nave
+            .atributos
+            .chars()
+            .map(|letra| {
+                let tipo = if letra.is_ascii_uppercase() {
+                    "ARMA"
+                } else {
+                    "ESCUDO"
+                };
+                texto(&format!("{tipo}_{}", letra.to_ascii_uppercase()))
+            })
+            .collect();
+        texto(if nave.defletor {
+            "RIVAL_NAVE_COM_DEFLETOR"
+        } else {
+            "RIVAL_NAVE"
+        })
+        .replace("{nave}", &nome(&nave.peca, texto))
+        .replace("{quadrante}", &nave.quadrante)
+        .replace("{nivel}", &nave.nivel.to_string())
+        .replace("{atributos}", &atributos.join(", "))
+    });
+    let mut contados: Vec<(&str, usize)> = Vec::new();
+    for modulo in modulos {
+        match contados.iter_mut().find(|(codigo, _)| codigo == modulo) {
+            Some((_, quantos)) => *quantos += 1,
+            None => contados.push((modulo.as_str(), 1)),
+        }
+    }
+    let modulos: Vec<_> = contados
+        .into_iter()
+        .map(|(codigo, quantos)| match quantos {
+            1 => nome(codigo, texto),
+            _ => format!("{} ({quantos})", nome(codigo, texto)),
+        })
+        .collect();
+    let modulos = if modulos.is_empty() {
+        texto("RIVAL_SEM_MODULOS")
+    } else {
+        texto("RIVAL_MODULOS").replace("{modulos}", &modulos.join(", "))
+    };
+    linhas.chain([modulos]).collect()
+}
+
+pub(crate) fn premio_em_texto(xp: i32, moedas: i32, texto: Textos) -> String {
+    if (xp, moedas) == (0, 0) {
+        return texto("RESULTADO_SEM_PREMIO");
+    }
+    texto("RESULTADO_PREMIO")
+        .replace("{xp}", &xp.to_string())
+        .replace("{moedas}", &moedas.to_string())
+}
+
+pub(crate) fn nome(peca: &str, texto: Textos) -> String {
     texto(&format!("PECA_{}", peca.to_uppercase()))
 }
 
 #[cfg(test)]
-mod testes {
+pub(crate) mod testes {
     use super::*;
     use crate::luta::testes::recebida;
 
     const TEXTOS: &str = include_str!("../../../../godot/textos/pt_BR.csv");
 
     /// Como o Godot lê o arquivo. Chave que falta reprova.
-    fn texto(chave: &str) -> String {
+    pub(crate) fn texto(chave: &str) -> String {
         let inicio = format!("{chave},");
         let linha = TEXTOS.lines().find_map(|linha| linha.strip_prefix(&inicio));
         let linha = linha.unwrap_or_else(|| panic!("falta {chave}"));

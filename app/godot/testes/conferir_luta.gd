@@ -5,8 +5,7 @@ extends Node
 ## Uso, com o servidor mínimo no ar:
 ## godot --headless --path app/godot res://testes/conferir_luta.tscn -- --casos=42,7
 ## Opções: --capturas=<pasta>, que exige janela, e --pular, que aperta o botão de pular.
-## No servidor do jogo, as três etapas da conta, uma por vez, cada uma abrindo o jogo de novo:
-## --criar-conta=<apelido> cria a conta pela tela e sai;
+## No servidor do jogo, com a conta que `conferir_academia` criou, uma por vez:
 ## --sem-rede=<arquivo> começa sem servidor, espera o arquivo aparecer e tenta de novo;
 ## --treinar=<apelido> assiste a um treino novo da conta que ficou no aparelho.
 ## A saída vai para testes/conferir_vidas.js, que compara vidas e eventos com o arquivo.
@@ -21,7 +20,6 @@ const SEGUNDOS_DO_REPOUSO: float = 1.0
 
 var _capturas: String = ""
 var _pular: bool = false
-var _criar_conta: String = ""
 var _sem_rede: String = ""
 var _treinar: String = ""
 var _chave_que_falhou: String = ""
@@ -49,8 +47,6 @@ func _ready() -> void:
 			casos = argumento.trim_prefix("--casos=").split(",")
 		elif argumento.begins_with("--capturas="):
 			_capturas = argumento.trim_prefix("--capturas=")
-		elif argumento.begins_with("--criar-conta="):
-			_criar_conta = argumento.trim_prefix("--criar-conta=")
 		elif argumento.begins_with("--sem-rede="):
 			_sem_rede = argumento.trim_prefix("--sem-rede=")
 		elif argumento.begins_with("--treinar="):
@@ -90,7 +86,7 @@ func _conferir(casos: PackedStringArray) -> void:
 	if tr("BATALHA_VOCE") == "BATALHA_VOCE":
 		_falhar("os textos não carregaram")
 		return
-	var no_servidor_do_jogo: bool = not (_criar_conta + _sem_rede + _treinar).is_empty()
+	var no_servidor_do_jogo: bool = not (_sem_rede + _treinar).is_empty()
 	if no_servidor_do_jogo:
 		if await _conferir_no_servidor_do_jogo():
 			print("FIM DA CONFERENCIA")
@@ -126,9 +122,6 @@ func _conferir(casos: PackedStringArray) -> void:
 
 
 func _conferir_no_servidor_do_jogo() -> bool:
-	if not _criar_conta.is_empty():
-		# O servidor recusa, a tela mostra a frase dele, e dá para corrigir.
-		return await _apelido_recusado("!") and await _criar_pela_tela(_criar_conta)
 	if not Servidor.tem_conta():
 		_falhar("a conta não ficou no aparelho")
 		return false
@@ -191,23 +184,6 @@ func _criar_pela_tela(apelido: String) -> bool:
 	if not await _esperar(lutar.is_visible_in_tree, "a conta nova"):
 		return false
 	return await _saudou(apelido)
-
-
-func _apelido_recusado(apelido: String) -> bool:
-	await get_tree().process_frame
-	var inicio: TelaDeInicio = _principal.tela()
-	var criar: Button = inicio.get_node("Margem/Coluna/Conta/Criar")
-	_escrever(apelido)
-	if not criar.disabled:
-		_falhar("dá para pedir duas contas ao mesmo tempo")
-		return false
-	if not await _esperar(func() -> bool: return not criar.disabled, "a recusa do nome"):
-		return false
-	print("RECUSA %s" % inicio.aviso())
-	if Servidor.tem_conta() or not inicio.aviso().begins_with("Use de 3 a 16"):
-		_falhar("o nome recusado mostra: %s" % inicio.aviso())
-		return false
-	return true
 
 
 func _escrever(apelido: String) -> void:

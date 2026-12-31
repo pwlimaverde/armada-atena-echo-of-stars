@@ -2,6 +2,7 @@
 //!
 //! Nada aqui calcula dano, vencedor ou prêmio: isso chega pronto do servidor.
 
+mod academia;
 mod conta;
 mod destino;
 mod erro;
@@ -14,6 +15,7 @@ mod placas;
 mod rede;
 mod resumo;
 
+pub use academia::{Academia, Licao, Opcao};
 pub use conta::{Cofre, Token};
 pub use destino::Destino;
 pub use erro::Erro;

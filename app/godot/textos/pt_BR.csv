@@ -5,8 +5,13 @@ INICIO_LUTAR,Treinar
 INICIO_ARENA,Arena
 INICIO_FROTA,Montar a frota
 INICIO_COMANDANTE,Comandante %s
+INICIO_ACADEMIA,Academia
+INICIO_PRIMEIRA_LUTA,Primeira luta
+ABERTURA_HISTORIA_1,"Nove Faróis mantinham abertas as rotas do espaço. Numa só noite, todos se apagaram."
+ABERTURA_HISTORIA_2,"Quem tentou reacendê-los encontrou o Eco: uma frota sem tripulação, que aprende com cada batalha que vence."
+ABERTURA_HISTORIA_3,"Sua nave-mãe é tão antiga que o Eco não a conhece. Por isso, você é a melhor chance das rotas."
 CONTA_APELIDO,Escolha seu nome de comandante
-CONTA_CRIAR,Criar conta
+CONTA_CRIAR,Assumir o comando
 CONTA_CRIANDO,Criando a conta…
 BOTAO_VOLTAR,Voltar
 BATALHA_PROCURANDO,Procurando rival…
@@ -15,6 +20,9 @@ BATALHA_RIVAL,Rival
 BATALHA_TEMPO,%d s
 BATALHA_VOCE_EXPOSTA,Sua nave-mãe ficou exposta
 BATALHA_RIVAL_EXPOSTA,A nave-mãe rival ficou exposta
+GUIA_NAVES,Destrua as naves
+GUIA_EXPOSTA,A nave-mãe ficou exposta
+GUIA_VITORIA,Você venceu
 BATALHA_PAUSAR,Pausar
 BATALHA_RETOMAR,Retomar
 BATALHA_PULAR,Pular
@@ -209,3 +217,24 @@ NUMERO_BOMBA,Dano de bomba
 NUMERO_DEFLETOR,Segurado pelo defletor
 NUMERO_ESCUDO,Segurado por escudo
 NUMERO_CONSERTO,Consertado
+ACADEMIA_TITULO,Academia
+ACADEMIA_SOBRE,"Lutas curtas, uma ideia em cada. O prêmio vem na primeira vitória, e errar não custa nada."
+ACADEMIA_CARREGANDO,Buscando as lições…
+ACADEMIA_FEITAS,Lições concluídas: %d de %d
+ACADEMIA_LICAO_FEITA,%d. %s: concluída
+ACADEMIA_LICAO_ABERTA,%d. %s: fazer
+ACADEMIA_LICAO_FECHADA,%d. %s: abre depois da lição %d
+ACADEMIA_IR,Ir para a Academia
+LICAO_NUMERO,"Academia, lição %d de %d"
+LICAO_PREMIO,Na primeira vitória: %s
+LICAO_FEITA,Lição concluída. Lutar de novo não dá outro prêmio.
+LICAO_ESCOLHA,Escolha uma resposta. A luta mostra o resultado.
+LICAO_RIVAL,A frota do rival
+LICAO_SUAS_NAVES,Suas naves nesta lição: %s
+LICAO_CERTA,Isso mesmo
+LICAO_ERRADA,Ainda não
+LICAO_ERROU,Esta resposta não deu certo. Olhe a frota do rival e tente outra.
+LICAO_OUTRA_RESPOSTA,Tentar outra resposta
+LICAO_PROXIMA,Próxima lição
+LICAO_ABRIU,A Arena e o treino estão abertos.
+LICAO_TODAS,Você concluiu a Academia.

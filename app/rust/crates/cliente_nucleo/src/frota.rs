@@ -16,6 +16,9 @@ const DA_NAVE_MAE: &str = "C2T";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Jogador {
     pub apelido: String,
+    /// Conta nova, que ainda não venceu a primeira lição. Sem ela, a Arena e o treino estão
+    /// fechados, e nada dá experiência. Falso se o servidor não informa o nível.
+    pub primeira_luta: bool,
     /// Códigos das naves liberadas.
     pub naves: Vec<String>,
     pub tem_defletor: bool,
@@ -460,6 +463,7 @@ impl From<v1::Eu> for Jogador {
             tem_defletor,
             modulos,
             apelido: eu.apelido,
+            primeira_luta: eu.nivel == 1 && eu.xp == 0,
             formacoes: eu.formacoes.into_iter().map(Into::into).collect(),
             limites: eu.limites.into_iter().map(Into::into).collect(),
             moedas: eu.moedas,
@@ -799,5 +803,17 @@ mod testes {
             let com_numeros = frase.contains("{limite}") && frase.contains("{usadas}");
             assert_eq!(com_numeros, erro.numeros().is_some(), "{frase}");
         }
+    }
+
+    #[test]
+    fn primeira_luta_e_so_a_da_conta_sem_experiencia() {
+        let com = |nivel, xp| {
+            let eu = v1::Eu { nivel, xp, ..eu() };
+            Jogador::from(eu).primeira_luta
+        };
+        assert!(com(1, 0));
+        assert!(!com(1, 10) && !com(2, 40));
+        // O servidor mínimo não informa o nível, e não tem lição.
+        assert!(!com(0, 0));
     }
 }

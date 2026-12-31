@@ -354,23 +354,18 @@ jobs:
             if grep -E "ERROR|WARNING" "$RUNNER_TEMP/$1.txt"; then exit 1; fi
             grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/$1.txt"
           }
-          echo "== criar a conta pela tela"
-          abrir conta_nova "--criar-conta=Bia Cometa" || true
-          conferir conta_nova
+          academia() {
+            timeout 300 godot --headless --path app/godot "${@:2}" > "$RUNNER_TEMP/$1.txt" 2>&1
+          }
+          echo "== abertura: a história, o nome e a luta guiada, em menos de 1 minuto"
+          # Sem --fixed-fps: aqui vale o tempo de verdade.
+          academia abertura res://testes/conferir_academia.tscn -- "--abertura=Bia Cometa" || true
+          conferir abertura
+          grep "^ABERTURA " "$RUNNER_TEMP/abertura.txt"
           guardada="$HOME/.local/share/Armada Atena/conta.token"
           test "$(stat -c %a "$guardada")" = 600
           token=$(cat "$guardada")
           test "${#token}" = 64
-
-          echo "== a Arena fechada mostra a frase do servidor"
-          timeout 300 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_desafio.tscn -- --fechada > "$RUNNER_TEMP/fechada.txt" 2>&1 || true
-          conferir fechada
-
-          # A Academia no app é da G7: a lição 1, que abre o treino, é vencida pela linha de comando, com a conta do app.
-          "$RUNNER_TEMP/grpcurl" -max-time 10 -cacert "$RUNNER_TEMP/https/ca/ca.pem" -import-path server/crates/contrato/proto \
-            -proto armada/v1/jogo.proto -H 'x-versao: 0.1.0' -H "authorization: Bearer $token" \
-            -d '{"chave": "22222222-2222-4222-8222-222222222222", "licao": 1, "opcao": 1}' \
-            jogo.exemplo.test:8443 armada.v1.Jogo/LutarLicao | jq -e '.resultado == "RESULTADO_DA_LUTA_VITORIA"'
 
           echo "== abrir de novo: a conta continua, e o token vai nos pedidos"
           abrir treino "--treinar=Bia Cometa" || true
@@ -433,6 +428,18 @@ jobs:
             JOIN time_computador t ON t.id = b.computador_id WHERE j.apelido = 'Bia Cometa' AND tipo = 'premio' ORDER BY b.criada_em" \
             | diff - <(grep "^RIVAL " "$RUNNER_TEMP/desafio.txt")
 
+          echo "== Academia pela tela: só a resposta certa vence, errar deixa tentar de novo, e cada lição paga uma vez"
+          # O servidor aceita 60 pedidos por minuto por conta, e a Arena, sem pausa, gastou quase todos.
+          sleep 60
+          academia licoes --fixed-fps 60 res://testes/conferir_academia.tscn || true
+          conferir licoes
+          psql "$jogo" -At -c "SELECT etapa, count(*) FROM batalha b JOIN jogador j ON j.id = b.atacante_id
+            WHERE j.apelido = 'Bia Cometa' AND tipo = 'licao' GROUP BY etapa ORDER BY etapa" | tee "$RUNNER_TEMP/lutas_das_licoes.txt"
+          printf '1|1\n2|4\n3|3\n4|3\n5|3\n6|3\n' | diff - "$RUNNER_TEMP/lutas_das_licoes.txt"
+          psql "$jogo" -At -c "SELECT referencia, valor FROM movimento_moedas m JOIN jogador j ON j.id = m.jogador_id
+            WHERE j.apelido = 'Bia Cometa' AND motivo = 'licao' ORDER BY m.id" | tee "$RUNNER_TEMP/premios_das_licoes.txt"
+          printf '%s|10\n' 1 2 3 4 5 6 | diff - "$RUNNER_TEMP/premios_das_licoes.txt"
+
           test "$(cat "$guardada")" = "$token"
           if grep -lF "$token" "$RUNNER_TEMP"/*.txt; then exit 1; fi
           docker rm --force entrada
@@ -441,7 +448,7 @@ jobs:
       - if: failure()
         run: docker logs --tail 50 entrada || true
       # Sem placa de vídeo: o Mesa desenha por software. Prova a aparência, não o desempenho.
-      - name: Capturar as telas da luta, da frota, da evolução e da Arena, deitada e em pé
+      - name: Capturar as telas da luta, da abertura, da frota, da evolução, da Arena e da Academia, deitada e em pé
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb mesa-vulkan-drivers libgl1 libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon0 > /dev/null
@@ -462,13 +469,21 @@ jobs:
           kill %1
           # A montagem precisa do servidor de verdade: o mínimo não tem formação.
           psql "$DATABASE_URL" -c 'CREATE DATABASE telas'
-          DATABASE_URL=postgres://postgres@127.0.0.1:5432/telas timeout 900 server/target/debug/api &
+          DATABASE_URL=postgres://postgres@127.0.0.1:5432/telas timeout 1200 server/target/debug/api &
           curl --silent --show-error --fail --max-time 5 --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/saude
           printf '[armada]\nservidor/endereco="http://127.0.0.1:8080"\n' > app/godot/override.cfg
+          academia_na_tela() {
+            timeout 400 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
+              --fixed-fps 20 --resolution "${1#*:}" res://testes/conferir_academia.tscn -- "${@:2}" \
+              "--capturas=$RUNNER_TEMP/telas/${1%%:*}" 2>&1 | tee "$RUNNER_TEMP/academia_na_tela.txt"
+            if grep "SCRIPT ERROR" "$RUNNER_TEMP/academia_na_tela.txt"; then exit 1; fi
+            grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/academia_na_tela.txt"
+          }
           for tela in deitada:1280x720 em_pe:720x1280; do
             rm -f "$HOME/.local/share/Armada Atena/conta_de_teste.token"
+            academia_na_tela "$tela" "--abertura=Tela ${tela%%:*}"
             timeout 400 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
-              --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_frota.tscn -- "--criar-conta=Tela ${tela%%:*}" \
+              --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_frota.tscn -- \
               "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/frota_na_tela.txt"
             if grep "SCRIPT ERROR" "$RUNNER_TEMP/frota_na_tela.txt"; then exit 1; fi
             grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/frota_na_tela.txt"
@@ -478,15 +493,20 @@ jobs:
               "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/evolucao_na_tela.txt"
             if grep "SCRIPT ERROR" "$RUNNER_TEMP/evolucao_na_tela.txt"; then exit 1; fi
             grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/evolucao_na_tela.txt"
-            # Como a lição 1 vencida: a Academia só entra no app na G7.
-            psql postgres://postgres@127.0.0.1:5432/telas -v ON_ERROR_STOP=1 \
-              -c "INSERT INTO licao_feita (jogador_id, licao) SELECT id, 1 FROM jogador ON CONFLICT DO NOTHING"
             timeout 400 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
               --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_desafio.tscn -- --lutas=1 \
               "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/desafio_na_tela.txt"
             if grep "SCRIPT ERROR" "$RUNNER_TEMP/desafio_na_tela.txt"; then exit 1; fi
             grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/desafio_na_tela.txt"
+            academia_na_tela "$tela"
           done
+          # Conta sem a lição 1, criada fora do app: pela tela, a abertura já a vence. É a terceira das 5 do dia neste servidor.
+          "$RUNNER_TEMP/grpcurl" -plaintext -max-time 10 -import-path server/crates/contrato/proto -proto armada/v1/jogo.proto \
+            -H 'x-versao: 0.1.0' -d '{"apelido": "Sem Aula", "plataforma": "PLATAFORMA_DEV"}' 127.0.0.1:8080 armada.v1.Jogo/CriarConta \
+            | jq -ej .token > "$HOME/.local/share/Armada Atena/conta_de_teste.token"
+          timeout 300 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_academia.tscn -- --fechada 2>&1 | tee "$RUNNER_TEMP/fechada.txt"
+          if grep -E "ERROR|WARNING" "$RUNNER_TEMP/fechada.txt"; then exit 1; fi
+          grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/fechada.txt"
           pkill -TERM -x api
           rm app/godot/override.cfg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -49,6 +49,28 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 mouse_filter = 2
 
+[node name="Historia" type="VBoxContainer" parent="Margem/Coluna"]
+visible = false
+layout_mode = 2
+
+[node name="Frase1" type="Label" parent="Margem/Coluna/Historia"]
+layout_mode = 2
+text = "ABERTURA_HISTORIA_1"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Frase2" type="Label" parent="Margem/Coluna/Historia"]
+layout_mode = 2
+text = "ABERTURA_HISTORIA_2"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Frase3" type="Label" parent="Margem/Coluna/Historia"]
+layout_mode = 2
+text = "ABERTURA_HISTORIA_3"
+horizontal_alignment = 1
+autowrap_mode = 2
+
 [node name="Aviso" type="Label" parent="Margem/Coluna"]
 auto_translate_mode = 2
 visible = false
@@ -105,3 +127,8 @@ text = "INICIO_LUTAR"
 custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
 text = "INICIO_FROTA"
+
+[node name="Academia" type="Button" parent="Margem/Coluna/Botoes"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+text = "INICIO_ACADEMIA"

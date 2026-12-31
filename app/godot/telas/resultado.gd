@@ -1,9 +1,13 @@
 class_name TelaDeResultado
 extends Tela
 ## O resultado da última luta: a frase do momento decisivo, o prêmio, a frota do rival e os
-## números. Tudo vem pronto do `LeitorDaLuta`.
+## números. Tudo vem pronto do `LeitorDaLuta`. Na Academia, a explicação da lição toma o
+## lugar da frase.
 
 var _na_arena: bool = false
+var _leitor: LeitorDaLuta
+## O que o botão da direita faz.
+var _acao: Callable = _lutar
 
 @onready var _servidor: ClienteDoJogo = Servidor
 @onready var _titulo: Label = $Margem/Coluna/Rolagem/Conteudo/Titulo
@@ -23,9 +27,14 @@ var _na_arena: bool = false
 func _ready() -> void:
 	_voltar.pressed.connect(pediu_voltar.emit)
 	_ajustar.pressed.connect(pediu_tela.emit.bind(Nome.FROTA))
-	_proximo.pressed.connect(_lutar)
+	_proximo.pressed.connect(func() -> void: _acao.call())
+	_servidor.academia_recebida.connect(_ao_receber_academia)
+	_servidor.academia_falhou.connect(_ao_falhar_academia)
 	_proximo.grab_focus()
-	_mostrar(_servidor.luta_vista())
+	_leitor = _servidor.luta_vista()
+	_mostrar(_leitor)
+	if _leitor.licao() > 0:
+		_mostrar_licao(_leitor.licao(), _leitor.resultado() == &"vitoria")
 
 
 func _mostrar(leitor: LeitorDaLuta) -> void:
@@ -75,3 +84,54 @@ func _escrever(rotulo: Label, texto: String) -> void:
 func _lutar() -> void:
 	_servidor.escolher_arena(_na_arena)
 	pediu_troca.emit(Nome.BATALHA)
+
+
+func _mostrar_licao(licao: int, venceu: bool) -> void:
+	# A frota da lição não é a do jogador.
+	_ajustar.hide()
+	_titulo_da_frota.text = tr("LICAO_RIVAL")
+	_titulo.text = tr("LICAO_CERTA" if venceu else "LICAO_ERRADA")
+	if venceu:
+		_buscar_a_proxima()
+	elif licao == 1:
+		# Só há uma resposta: a luta guiada repete até a vitória.
+		_mostrar_botao("BATALHA_TENTAR_DE_NOVO", pediu_troca.emit.bind(Nome.BATALHA))
+	else:
+		_escrever(_frase, tr("LICAO_ERROU"))
+		_mostrar_botao("LICAO_OUTRA_RESPOSTA", pediu_troca.emit.bind(Nome.LICAO))
+
+
+## A explicação e a lição que a vitória abriu vêm do servidor.
+func _buscar_a_proxima() -> void:
+	_escrever(_frase, "")
+	_escrever(_restam, tr("ACADEMIA_CARREGANDO"))
+	_proximo.text = tr("LICAO_PROXIMA")
+	_proximo.disabled = true
+	_voltar.grab_focus()
+	_servidor.ver_academia()
+
+
+func _ao_receber_academia() -> void:
+	var academia: AcademiaDoJogador = _servidor.academia()
+	var licao: int = _leitor.licao()
+	_escrever(_frase, academia.explicacao(licao))
+	_escrever(_restam, tr("LICAO_ABRIU") if licao == 1 else "")
+	var proxima: int = academia.depois_de(licao)
+	if proxima > 0:
+		academia.escolher(proxima)
+		_mostrar_botao("LICAO_PROXIMA", pediu_troca.emit.bind(Nome.LICAO))
+	else:
+		_escrever(_restam, tr("LICAO_TODAS"))
+		_proximo.hide()
+
+
+func _ao_falhar_academia(codigo: String, mensagem: String) -> void:
+	_escrever(_restam, _texto_da_falha(codigo, mensagem))
+	_mostrar_botao("BATALHA_TENTAR_DE_NOVO", _buscar_a_proxima)
+
+
+func _mostrar_botao(texto: String, acao: Callable) -> void:
+	_acao = acao
+	_proximo.text = tr(texto)
+	_proximo.disabled = false
+	_proximo.grab_focus()

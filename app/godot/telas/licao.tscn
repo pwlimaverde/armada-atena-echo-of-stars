@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://telas/licao.gd" id="1"]
+
+[node name="Licao" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Margem" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"MargemDaTela"
+
+[node name="Coluna" type="VBoxContainer" parent="Margem"]
+layout_mode = 2
+
+[node name="Rolagem" type="ScrollContainer" parent="Margem/Coluna"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Conteudo" type="VBoxContainer" parent="Margem/Coluna/Rolagem"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+
+[node name="Numero" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Titulo" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Titulo"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Situacao" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Respostas" type="VBoxContainer" parent="Margem/Coluna/Rolagem/Conteudo"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Escolha" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+layout_mode = 2
+text = "LICAO_ESCOLHA"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Premio" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="TituloDoRival" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+layout_mode = 2
+theme_type_variation = &"Aviso"
+text = "LICAO_RIVAL"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Rival" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Naves" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Voltar" type="Button" parent="Margem/Coluna"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "BOTAO_VOLTAR"

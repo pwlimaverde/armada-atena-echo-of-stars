@@ -1,11 +1,10 @@
 extends Node
 ## O comum das conferências que apertam os botões do jogo: etapas, espera e capturas.
-## Opções: --criar-conta=<apelido> cria a conta antes, e --capturas=<pasta>, que exige janela.
+## Opção: --capturas=<pasta>, que exige janela.
 
 const PRAZO: int = 60_000
 
 var _capturas: String = ""
-var _apelido: String = ""
 var _falhou: bool = false
 
 @onready var _principal: Principal = $Principal
@@ -13,15 +12,9 @@ var _falhou: bool = false
 
 func _ready() -> void:
 	for argumento: String in OS.get_cmdline_user_args():
-		if argumento.begins_with("--criar-conta="):
-			_apelido = argumento.trim_prefix("--criar-conta=")
-		elif argumento.begins_with("--capturas="):
+		if argumento.begins_with("--capturas="):
 			_capturas = argumento.trim_prefix("--capturas=")
 	await get_tree().process_frame
-	if not _apelido.is_empty():
-		var campo: LineEdit = _principal.tela().get_node("Margem/Coluna/Conta/Apelido")
-		campo.text = _apelido
-		campo.text_submitted.emit(_apelido)
 	for etapa: Callable in _etapas():
 		await etapa.call()
 		if _falhou:
