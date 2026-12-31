@@ -65,7 +65,7 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 
 ## Tema Nebulosa e sons
 
-- **Céu:** `sky_nebulosa.gdshader`, sem textura. O gás sai em um quarto da resolução. Fica em `principal.tscn` e aparece atrás de todas as telas.
+- **Céu:** `sky_nebulosa.gdshader`, sem textura. O gás sai em um quarto da resolução; no Compatibility, que não tem essa passada, na tela inteira. Fica em `principal.tscn` e aparece atrás de todas as telas.
 - **Naves:** `Casco` monta as malhas por código, uma por classe. O corpo tem a cor do lado, e os detalhes, a do tema. A base segue sendo disco para o jogador e quadrado para o rival.
 - **Outro tema:** troque o ambiente e os materiais de `temas/nebulosa`. A cor do lado, a base e a silhueta não mudam.
 - **Sons:** um por evento, menos o avanço, mais o fundo, o toque dos botões e o fim da luta. Ao pular a luta, só toca o do fim.

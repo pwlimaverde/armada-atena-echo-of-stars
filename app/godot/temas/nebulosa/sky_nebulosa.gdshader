@@ -1,6 +1,10 @@
 shader_type sky;
 // Céu do tema Nebulosa. O gás, que é suave, sai em um quarto da resolução; as estrelas, na tela inteira.
+// O Compatibility não faz a passada menor: nele, o gás também é calculado na tela inteira.
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+#define GAS_EM_UM_QUARTO
 render_mode use_quarter_res_pass;
+#endif
 
 uniform vec3 cor_do_fundo : source_color = vec3(0.025, 0.02, 0.07);
 uniform vec3 cor_do_gas : source_color = vec3(0.36, 0.16, 0.62);
@@ -44,20 +48,29 @@ vec3 estrelas(vec3 lado, float celulas, float raio) {
 	}
 	vec3 centro = celula + 0.3 + 0.4 * vec3(sorteio(celula + 11.0), sorteio(celula + 23.0), sorteio(celula + 37.0));
 	float longe = length(cross(lado, normalize(centro)));
-	float luz = smoothstep(raio, 0.0, longe) * (sorte - 0.84) * 6.0;
+	float luz = (1.0 - smoothstep(0.0, raio, longe)) * (sorte - 0.84) * 6.0;
 	return mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.8, 0.95), sorteio(celula + 51.0)) * luz;
+}
+
+vec3 nebulosa(vec3 lado) {
+	float dobra = nuvem(lado * 1.7 + 4.0);
+	float gas = smoothstep(0.38, 0.78, nuvem(lado * 2.4 + dobra * 2.2));
+	float brilho = smoothstep(0.5, 0.85, nuvem(lado * 3.6 - dobra * 1.8 + 9.0));
+	return cor_do_fundo + (cor_do_gas * gas + cor_do_brilho * brilho * gas) * forca_do_gas;
 }
 
 void sky() {
 	if (AT_QUARTER_RES_PASS) {
-		float dobra = nuvem(EYEDIR * 1.7 + 4.0);
-		float gas = smoothstep(0.38, 0.78, nuvem(EYEDIR * 2.4 + dobra * 2.2));
-		float brilho = smoothstep(0.5, 0.85, nuvem(EYEDIR * 3.6 - dobra * 1.8 + 9.0));
-		COLOR = cor_do_fundo + (cor_do_gas * gas + cor_do_brilho * brilho * gas) * forca_do_gas;
+		COLOR = nebulosa(EYEDIR);
 	} else {
+#ifdef GAS_EM_UM_QUARTO
+		vec3 gas = QUARTER_RES_COLOR.rgb;
+#else
+		vec3 gas = nebulosa(EYEDIR);
+#endif
 		vec3 luz = estrelas(EYEDIR, 34.0, 0.0024) + estrelas(EYEDIR, 71.0, 0.0014) * 0.7;
 		// Sem o grão, o escuro mostra faixas.
 		float grao = (sorteio(vec3(FRAGCOORD.xy, 1.0)) - 0.5) / 400.0;
-		COLOR = QUARTER_RES_COLOR.rgb + luz * forca_das_estrelas + grao;
+		COLOR = gas + luz * forca_das_estrelas + grao;
 	}
 }

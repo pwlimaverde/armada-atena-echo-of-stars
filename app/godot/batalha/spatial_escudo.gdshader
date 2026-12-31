@@ -18,7 +18,7 @@ void vertex() {
 void fragment() {
 	float borda = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	float volta = acos(clamp(dot(normalize(do_centro), impacto), -1.0, 1.0)) / PI;
-	float anel = smoothstep(0.14, 0.0, abs(volta - onda)) * (1.0 - onda);
+	float anel = (1.0 - smoothstep(0.0, 0.14, abs(volta - onda))) * (1.0 - onda);
 	ALBEDO = cor.rgb;
 	ALPHA = clamp(borda * (0.45 + brilho) + brilho * 0.35 + anel * 0.8, 0.0, 1.0);
 }

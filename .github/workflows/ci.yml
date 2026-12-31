@@ -451,7 +451,7 @@ jobs:
       - name: Capturar as telas da luta, da abertura, da frota, da evolução, da Arena e da Academia, deitada e em pé
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb mesa-vulkan-drivers libgl1 libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon0 > /dev/null
+          sudo apt-get install -y -qq --no-install-recommends xvfb mesa-vulkan-drivers libgl1 libgl1-mesa-dri libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon0 > /dev/null
           timeout 1200 server/target/debug/servidor_minimo &
           printf '[armada]\nservidor/endereco="http://127.0.0.1:50051"\n' > app/godot/override.cfg
           for tela in deitada:1280x720 em_pe:720x1280; do
@@ -466,6 +466,14 @@ jobs:
             if grep "SCRIPT ERROR" "$RUNNER_TEMP/luta.txt"; then exit 1; fi
             node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl 2
           done
+          # Aparelho sem Vulkan cai no Compatibility, que desenha o céu por outro caminho.
+          mkdir -p "$RUNNER_TEMP/telas/compatibility"
+          timeout 600 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
+            --rendering-method gl_compatibility --fixed-fps 20 --resolution 1280x720 res://testes/conferir_luta.tscn -- \
+            --casos=42 "--capturas=$RUNNER_TEMP/telas/compatibility" 2>&1 | tee "$RUNNER_TEMP/compatibility.txt"
+          grep -q "OpenGL API.*Compatibility" "$RUNNER_TEMP/compatibility.txt"
+          if grep -E "SCRIPT ERROR|SHADER ERROR" "$RUNNER_TEMP/compatibility.txt"; then exit 1; fi
+          grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/compatibility.txt"
           kill %1
           # A montagem precisa do servidor de verdade: o mínimo não tem formação.
           psql "$DATABASE_URL" -c 'CREATE DATABASE telas'
