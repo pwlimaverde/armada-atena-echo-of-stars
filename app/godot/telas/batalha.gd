@@ -5,12 +5,16 @@ extends Tela
 signal luta_terminou
 
 const SEGUNDOS_DO_AVISO: float = 5.0
+## O botão passa por elas nesta ordem.
+const VELOCIDADES: Array[float] = [1.0, 2.0, 0.5]
+const TEXTOS_DAS_VELOCIDADES: Array[String] = ["VELOCIDADE_NORMAL", "VELOCIDADE_DOBRO", "VELOCIDADE_METADE"]
 
 var _leitor: LeitorDaLuta
 var _esperando: bool = false
 ## A do pedido desta tela. Resposta de outro pedido não serve.
 var _chave_esperada: String = ""
 var _relogio_do_aviso: Tween
+var _velocidade: int = 0
 
 @onready var _servidor: ClienteDoJogo = Servidor
 @onready var _campo: Campo = $Campo
@@ -19,8 +23,13 @@ var _relogio_do_aviso: Tween
 @onready var _vida_do_rival: ProgressBar = $Margem/Coluna/Painel/Rival/Vida
 @onready var _nome_do_rival: Label = $Margem/Coluna/Painel/Rival/Nome
 @onready var _tempo: Label = $Margem/Coluna/Painel/Tempo
+@onready var _espaco: Control = $Margem/Coluna/Espaco
 @onready var _aviso: Label = $Margem/Coluna/Aviso
 @onready var _voltar: Button = $Margem/Coluna/Botoes/Voltar
+@onready var _controles: Control = $Margem/Coluna/Botoes/Controles
+@onready var _pausar: Button = $Margem/Coluna/Botoes/Controles/Pausar
+@onready var _mudar_velocidade: Button = $Margem/Coluna/Botoes/Controles/Velocidade
+@onready var _pular: Button = $Margem/Coluna/Botoes/Controles/Pular
 @onready var _lutar: Button = $Margem/Coluna/Botoes/Lutar
 
 
@@ -32,10 +41,15 @@ func _ready() -> void:
 	_campo.terminou.connect(_ao_terminar)
 	_lutar.pressed.connect(pedir_luta)
 	_voltar.pressed.connect(pediu_voltar.emit)
+	_pausar.pressed.connect(_ao_pausar)
+	_mudar_velocidade.pressed.connect(_ao_mudar_velocidade)
+	_pular.pressed.connect(_campo.pular)
 	pedir_luta()
 
 
 func _process(_delta: float) -> void:
+	# Muda quando a tela gira e quando o aviso aparece.
+	_campo.area = _espaco.get_global_rect()
 	_tempo.text = tr("BATALHA_TEMPO") % floori(_campo.segundos())
 
 
@@ -71,6 +85,7 @@ func _esperar(chave: String) -> void:
 	set_process(false)
 	_campo.parar()
 	_painel.hide()
+	_controles.hide()
 	_lutar.hide()
 	_avisar(tr("BATALHA_PROCURANDO"))
 
@@ -88,6 +103,10 @@ func _ao_receber_luta(leitor_novo: LeitorDaLuta) -> void:
 	# A falha atrasada de outro pedido pode ter mostrado o botão.
 	_lutar.hide()
 	_painel.show()
+	_pausar.text = tr("BATALHA_PAUSAR")
+	_controles.show()
+	_pausar.grab_focus()
+	_campo.area = _espaco.get_global_rect()
 	_campo.assistir(leitor_novo)
 	set_process(true)
 
@@ -98,6 +117,17 @@ func _ao_falhar(chave: String, codigo: String, mensagem: String) -> void:
 		return
 	_avisar(mensagem if not mensagem.is_empty() else tr("ERRO_" + codigo.to_upper()))
 	_mostrar_botao("BATALHA_TENTAR_DE_NOVO")
+
+
+func _ao_pausar() -> void:
+	_campo.pausar(not _campo.pausada())
+	_pausar.text = tr("BATALHA_RETOMAR" if _campo.pausada() else "BATALHA_PAUSAR")
+
+
+func _ao_mudar_velocidade() -> void:
+	_velocidade = (_velocidade + 1) % VELOCIDADES.size()
+	_campo.mudar_velocidade(VELOCIDADES[_velocidade])
+	_mudar_velocidade.text = tr(TEXTOS_DAS_VELOCIDADES[_velocidade])
 
 
 func _ao_mudar_nave_mae(do_rival: bool, fracao: float) -> void:
@@ -113,6 +143,7 @@ func _ao_ficar_exposta(do_rival: bool) -> void:
 
 
 func _ao_terminar() -> void:
+	_controles.hide()
 	_avisar(tr("RESULTADO_" + String(_leitor.resultado()).to_upper()))
 	_mostrar_botao("BATALHA_LUTAR_DE_NOVO")
 	luta_terminou.emit()
@@ -123,6 +154,8 @@ func _avisar(texto: String) -> void:
 	if _relogio_do_aviso != null:
 		_relogio_do_aviso.kill()
 	_aviso.text = texto
+	# Vazio, ele devolve o espaço à luta.
+	_aviso.visible = not texto.is_empty()
 
 
 func _mostrar_botao(texto: String) -> void:

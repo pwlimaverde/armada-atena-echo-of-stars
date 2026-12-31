@@ -9,6 +9,9 @@ const CORES: Dictionary[StringName, Color] = {
 	&"pulso": Color("dfe8ff"),
 }
 
+## Velocidade da luta: a animação acompanha.
+var ritmo: float = 1.0
+
 var _material: StandardMaterial3D = StandardMaterial3D.new()
 var _feixe: BoxMesh = BoxMesh.new()
 var _esfera: SphereMesh = SphereMesh.new()
@@ -46,7 +49,7 @@ func disparar(disparo: StringName, de: Vector3, ate: Vector3) -> void:
 	transform = Transform3D(Basis.IDENTITY, de)
 	_rastro.visible = disparo == &"missil"
 	show()
-	var animacao: Tween = create_tween()
+	var animacao: Tween = create_tween().set_speed_scale(ritmo)
 	match disparo:
 		&"laser":
 			_ligar(animacao, de, ate)
