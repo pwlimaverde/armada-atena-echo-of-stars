@@ -19,6 +19,7 @@ var _buscando: bool = false
 @onready var _tentar: Button = $Margem/Coluna/Orientacao/Tentar
 @onready var _corpo: BoxContainer = $Margem/Coluna/Corpo
 @onready var _lista: GridContainer = $Margem/Coluna/Corpo/Lista/Pecas
+@onready var _rolagem: ScrollContainer = $Margem/Coluna/Corpo/Painel/Rolagem
 @onready var _detalhe: VBoxContainer = $Margem/Coluna/Corpo/Painel/Rolagem/Detalhe
 @onready var _nome_da_peca: Label = $Margem/Coluna/Corpo/Painel/Rolagem/Detalhe/Nome
 @onready var _sobre: Label = $Margem/Coluna/Corpo/Painel/Rolagem/Detalhe/Sobre
@@ -197,6 +198,7 @@ func _responder(recusa: String) -> void:
 
 func _ao_escolher(codigo: String) -> void:
 	_evolucao.escolher(codigo)
+	_rolagem.scroll_vertical = 0
 	_responder("")
 
 
