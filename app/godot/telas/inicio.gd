@@ -109,11 +109,15 @@ func _ver_jogador() -> void:
 
 
 func _ao_criar_conta() -> void:
+	# O formulário fica travado até a resposta: um toque a mais pediria treino, que está fechado.
 	_abrindo = true
-	_ocupar(false)
-	_avisar("")
-	_mostrar_conta(true)
 	_servidor.ver_jogador()
+
+
+func _sair_do_formulario() -> void:
+	if _abrindo and _conta.visible:
+		_ocupar(false)
+		_mostrar_conta(true)
 
 
 func _ao_falhar_conta(codigo: String, mensagem: String) -> void:
@@ -123,6 +127,7 @@ func _ao_falhar_conta(codigo: String, mensagem: String) -> void:
 
 
 func _ao_receber_jogador(apelido: String) -> void:
+	_sair_do_formulario()
 	_comandante.text = tr("INICIO_COMANDANTE") % apelido
 	_comandante.show()
 	_tentar.hide()
@@ -134,6 +139,7 @@ func _ao_receber_jogador(apelido: String) -> void:
 
 
 func _ao_falhar_jogador(codigo: String, mensagem: String) -> void:
+	_sair_do_formulario()
 	_avisar(_texto_da_falha(codigo, mensagem))
 	if codigo in SEM_CONTA:
 		_comandante.hide()

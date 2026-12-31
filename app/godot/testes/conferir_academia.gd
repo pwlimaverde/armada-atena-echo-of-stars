@@ -58,6 +58,9 @@ func _nome_recusado() -> void:
 
 ## Do nome direto para a luta: nenhum outro toque.
 func _assumir_o_comando() -> void:
+	var lutar: Button = _do_inicio("Lutar")
+	_servidor.conta_criada.connect(func() -> void:
+		_exigir(not lutar.is_visible_in_tree(), "dá para treinar antes da lição 1"))
 	_escrever(_nome_novo)
 	await _lutando()
 
