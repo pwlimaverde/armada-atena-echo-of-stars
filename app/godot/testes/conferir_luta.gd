@@ -145,7 +145,7 @@ func _entrar_na_luta() -> bool:
 		await _capturar("inicio")
 	var lutar: Button = _principal.tela().get_node("Margem/Coluna/Lutar")
 	# Em uma janela do Windows, a marca do foco já faltou nas capturas, sem causa conhecida.
-	print("FOCO em %s, no botão: %s, com marca: %s" % [get_viewport().gui_get_focus_owner(), lutar.has_focus(true), lutar.has_focus()])
+	print("FOCO em %s, no botão: %s, com marca: %s" % [get_viewport().gui_get_focus_owner(), lutar.has_focus(), lutar.has_focus(true)])
 	if _capturas.is_empty() and not lutar.has_focus(true):
 		_falhar("o botão de lutar abriu sem foco")
 		return false
