@@ -5,7 +5,7 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 ## Estado
 
 - Na `develop`: M1 a M6 (motor), S1 a S5 (servidor) e DEC5. A S1 (#10) segue aberta: o "sobe com um comando" depende da D2 e da D3.
-- Em andamento: **S6 (#15)**, na branch `feature/15-s6-lutar-e-pagar`, salva no meio do trabalho. Ainda não passou por revisão, e o critério da issue não foi conferido.
+- Em andamento: **S6 (#15)**, na branch `feature/15-s6-lutar-e-pagar`, PR #90. Implementação e testes completos; falta a revisão independente antes do merge.
 
 ## Pedido do Paulo em vigor
 

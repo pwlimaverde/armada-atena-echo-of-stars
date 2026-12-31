@@ -54,8 +54,8 @@ server/
   crates/contrato/        .proto e código gerado. Recursos "servidor" e "cliente"
     proto/armada/v1/
   crates/api/             gRPC, regras do servidor, banco, lojas
-    migracoes/            0001_inicial.sql é a 0001.sql da referência. 0002: times do computador, gerada
-    testes/               gerador e dados de teste dos times do computador
+    migracoes/            0001_inicial.sql é a 0001.sql da referência. 0002 e 0003: times do computador e nomes deles, geradas
+    testes/               gerador e dados de teste dos times, e conferência de regras.json com o protótipo
     dados/                campanha_e_academia.json
 app/
   rust/
@@ -109,6 +109,8 @@ A parte 16 de `4_especificacao_tecnica.md` continua valendo em conteúdo: campos
 | 409 | `ALREADY_EXISTS` | Apelido em uso |
 | 409 | `FAILED_PRECONDITION` | Moedas insuficientes |
 | 422 | `FAILED_PRECONDITION` | Formação ou evolução de peça que quebra uma regra |
+| — | `FAILED_PRECONDITION` | Acabaram as 10 lutas com prêmio do dia (`premios_do_dia_encerrados`): o app oferece o treino |
+| — | `FAILED_PRECONDITION` | Luta repetida que o motor novo não refaz igual (`luta_sem_replay`). O prêmio já foi pago |
 | 426 | `FAILED_PRECONDITION` | App antigo demais |
 | 429 | `RESOURCE_EXHAUSTED` | Pedidos demais |
 
@@ -143,13 +145,14 @@ Só por variável de ambiente.
 | Limite | Valor | Fonte |
 | --- | --- | --- |
 | Pedidos por conta | 60 por minuto | Parte 18 |
+| Lutas por conta | 1 por segundo. Repetir a última `chave` é livre | Parte 18; a exceção é escolha técnica |
 | Contas novas por endereço | 5 por dia de Brasília. Em IPv6, por bloco /64 | Parte 18; o bloco é escolha técnica |
 | Token inválido | Não bloqueia. Aviso no registro, sem o endereço, a cada 30 falhas em um minuto do mesmo endereço | Decisão de 31/12/2026 |
 | Tamanho do pedido | 16 KiB | Escolha técnica |
 | Listas de uma formação | 32 naves e 32 módulos, antes das regras do jogo | Escolha técnica |
 | Prazo do pedido | 10 s, e a transação é desfeita | Escolha técnica |
 
-As contagens ficam na memória: o endereço do jogador não vai para o banco, e reiniciar o servidor zera tudo. "1 luta por segundo" entra na S6.
+As contagens ficam na memória: o endereço do jogador não vai para o banco, e reiniciar o servidor zera tudo.
 
 ### Pela linha de comando
 
@@ -162,6 +165,9 @@ pedir() { grpcurl -plaintext -import-path server/crates/contrato/proto -proto ar
 pedir CriarConta -d '{"apelido": "Bia Cometa", "plataforma": "PLATAFORMA_DEV"}'
 pedir VerEu -H 'authorization: Bearer <token>'
 pedir LiberarModelo -H 'authorization: Bearer <token>' -d '{"peca": "fi"}'
+pedir Lutar -H 'authorization: Bearer <token>' -d "{\"chave\": \"$(uuidgen)\", \"tipo\": \"TIPO_DE_LUTA_PREMIO\"}"
+pedir Lutar -H 'authorization: Bearer <token>' \
+  -d "{\"chave\": \"$(uuidgen)\", \"tipo\": \"TIPO_DE_LUTA_TREINO\", \"forca\": \"FORCA_DO_TREINO_FACIL\"}"
 ```
 
 ## Cliente
@@ -227,3 +233,5 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Na S3, por delegação do Paulo: a nave liberada vem com laser; subir uma nave exige o atributo novo no mesmo pedido, para não invalidar formação; repetir liberar ou subir não cobra de novo; e pular nível é recusado |
 | 31/12/2026 | Na S4, por delegação do Paulo: a formação segue os limites do menor entre o nível do jogador e o último nível do rank dela (rank × 3 + 3); incompleta pode ser salva e continuar ativa, mas não luta; rank futuro é recusado; e, no nível médio, peça repetida pesa uma vez |
 | 31/12/2026 | Na S5, por delegação do Paulo: os 540 times do computador são as sementes e os pontos do protótipo 12 (`SEM`), gravados por migração gerada, e a frota é montada na hora pela regra dele (`frota`), com um nível por modelo, e não pelo simulador |
+| 31/12/2026 | Na S6, por delegação do Paulo: a 11ª luta com prêmio do dia é recusada, e o app pede treino; repetir a `chave` devolve a luta guardada, mesmo com outro tipo no pedido, e não conta na regra de 1 luta por segundo; o time do treino varia em volta da posição da força, e o nome e o tema dos times vêm do protótipo 12 (`sparring` e `robo`); e a versão do motor é gravada na primeira luta depois de o servidor iniciar |
+| 31/12/2026 | Na S6, por delegação do Paulo: até a R4 criar a classificação, a pontuação do nível 9 fica em `jogador.pontos`, já com a conta do nível 9. Jogador real como rival, com a faixa de 0,25 e o prazo de 7 dias, fica para a R2, como na parte 19 |
