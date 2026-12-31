@@ -1,2 +1,4 @@
 # Arquivos escritos no Windows e no Linux: sempre LF.
 .claude/** text eol=lf
+.github/** text eol=lf
+*.sh text eol=lf

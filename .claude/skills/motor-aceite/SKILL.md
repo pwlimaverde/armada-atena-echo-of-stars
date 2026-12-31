@@ -7,14 +7,21 @@ description: Compara o motor em Rust com o JavaScript de referência, evento por
 
 ## Rodar
 
-Na raiz do repositório, com Bash (o `>` do Windows PowerShell 5 grava em UTF-16):
+Não compile no PC nem na VPS. O job `aceite do motor (5.000 casos)` do CI gera `casos.jsonl` na raiz e roda, a cada PR:
+
+```sh
+cd server && cargo test --release --locked -p motor motor_igual_ao_javascript
+```
+
+O teste `motor_igual_ao_javascript` nasce na M4/M5, e o job só existe a partir dele: confira se rodou, e não se foi pulado. Leia a falha com `gh run view <id> --log-failed`.
+
+Como cada volta leva minutos, o teste precisa mostrar no log tudo o que o diagnóstico pede: caso, passo, primeiro evento diferente e estado do motor nesse passo.
+
+Para olhar um caso no JavaScript, gere os casos localmente com Bash (o `>` do Windows PowerShell 5 grava em UTF-16). `casos.jsonl` tem cerca de 70 MB e já está no `.gitignore`:
 
 ```sh
 node doc_dev/planejamento_inicial/referencia/gerar_casos_de_teste.js 5000 > casos.jsonl
-cd server && cargo test --release -p motor motor_igual_ao_javascript
 ```
-
-O teste `motor_igual_ao_javascript` nasce na M4/M5. `casos.jsonl` tem cerca de 70 MB e já está no `.gitignore`. A cada mudança rodam os 200 casos; antes de cada versão e depois de mudar o motor, os 5.000.
 
 Compare `win`, `how`, `t` e cada item de `ev`, como número e sem margem. Os casos 0 a 5 são escritos à mão e cobrem as regras raras: comece por eles.
 
@@ -32,7 +39,7 @@ Compare `win`, `how`, `t` e cada item de `ev`, como número e sem margem. Os cas
    | Dano fora de ordem | Tiros simultâneos e vizinhos da bomba |
    | Defesa ou módulo | Módulo repetido vale metade, do maior para o menor nível |
 
-3. Imprima o estado dos dois motores nesse passo. Para isso, copie o JavaScript para uma pasta temporária: `doc_dev/` não se edita.
+3. Compare o estado dos dois motores nesse passo: o do Rust sai no log do CI, e o do JavaScript roda local. Para isso, copie o JavaScript para uma pasta temporária: `doc_dev/` não se edita.
 4. Corrija o Rust. Nunca o caso, nunca com tolerância.
 
 ## Conferir os arquivos copiados

@@ -1,0 +1,56 @@
+# Compila a extensão em Rust do cliente para Windows e a entrega como artefato,
+# para abrir o projeto no editor do Godot sem compilar no PC.
+# Fica parado até existir app/rust/crates/cliente_godot (tarefa P1).
+# A exportação do jogo é a tarefa D5; o APK, a D6.
+name: Biblioteca do cliente no Windows
+
+on:
+  pull_request:
+    paths: ["app/rust/**", "server/crates/contrato/**", "rust-toolchain.toml", ".github/workflows/cliente-windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cliente-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detectar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      cliente: ${{ steps.pasta.outputs.existe }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: pasta
+        run: |
+          if [ -f app/rust/crates/cliente_godot/Cargo.toml ]; then echo "existe=true"; else echo "existe=false"; fi | tee -a "$GITHUB_OUTPUT"
+
+  biblioteca:
+    needs: detectar
+    if: needs.detectar.outputs.cliente == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: app/rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: app/rust
+      - run: cargo build --release --locked -p cliente_godot
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cliente-windows
+          path: app/rust/target/release/*.dll
+          if-no-files-found: error
+          retention-days: 14

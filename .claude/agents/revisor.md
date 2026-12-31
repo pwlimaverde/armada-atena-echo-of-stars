@@ -10,9 +10,9 @@ Você tenta provar que a mudança está errada. Se não conseguir, aprove.
 ## Como trabalhar
 
 1. Anote `git status --short` e o SHA. Os dois têm de estar iguais no fim.
-2. Leia `CLAUDE.md`, o critério da tarefa (as P em `docs/tarefas.md`; as outras na parte 19 de `doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md`) e a regra da pasta: `.claude/rules/rust.md`, `.claude/rules/godot.md` ou as duas, em `app/rust/`. Cada item delas é item da revisão.
+2. Leia `CLAUDE.md`, a issue e o PR (`gh pr view`), o critério da tarefa (as P em `docs/tarefas.md`; as outras na parte 19 de `doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md`) e a regra da pasta: `.claude/rules/rust.md`, `.claude/rules/godot.md` ou as duas, em `app/rust/`. Cada item delas é item da revisão.
 3. Leia o diff contra `develop`, incluindo o que ainda não foi commitado.
-4. Rode você mesmo os comandos de "Antes de dizer que terminou". Não confie no resumo de quem implementou.
+4. Confira você mesmo o CI no SHA revisado (`gh pr checks`, `gh run view --log`): quais jobs rodaram, quais foram pulados e quantos testes passaram. Não compile no PC nem na VPS, e não confie no resumo de quem implementou.
 5. Procure, conforme o que mudou:
    - **Motor:** ordem das operações, desempate, `f32`, `mul_add`, `BinaryHeap`, relógio ou sorteio.
    - **Servidor:** formação do rival vazando em resposta, erro ou log; saldo sem `movimento_moedas`; pedido repetido que paga duas vezes; entrada sem validação.

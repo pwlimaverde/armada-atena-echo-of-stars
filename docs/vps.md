@@ -17,13 +17,12 @@ O PC e a VPS usam o mesmo repositório, inclusive `.claude/` (agentes, skills, r
 
 **Há outro sistema em produção nela.** Não atualize pacotes, não reinicie serviços, não mude o Rust padrão nem o marketplace do roteador.
 
-**Compilar:** a documentação do roteador proíbe compilar nessa VPS, porque disputa memória com a produção. Só um programa mínimo foi compilado, para conferir o ligador. Compile e teste o jogo no PC até o Paulo decidir o contrário.
+**Rust não é compilado na VPS,** nem no PC: quem compila e testa é o GitHub Actions ([fluxo](../CONTRIBUTING.md#rust-só-é-compilado-no-ci)). A VPS serve para editar, abrir PR e, mais tarde, rodar a imagem pronta.
 
 ## Antes
 
 - **Processador:** `uname -m` precisa responder `x86_64`. O roteador não publica pacote para ARM; o jogo e o Claude Code rodam nos dois.
 - **Memória:** o Claude Code pede 4 GB ou mais.
-- **VPS com outro sistema em produção:** não compile Rust nela sem avaliar a carga. Compilar disputa memória e processador.
 
 ## 1. Ferramentas
 
@@ -31,15 +30,14 @@ O PC e a VPS usam o mesmo repositório, inclusive `.claude/` (agentes, skills, r
 | --- | --- | --- |
 | Git e GitHub CLI (`gh`) | Código e envio | Qualquer atual |
 | Claude Code | Desenvolvimento | Atual |
-| Rust, com `rustfmt` e `clippy` | M1 em diante | 1.96, a testada no PC. O projeto ainda não fixa versão |
-| Compilador C (ligador do Rust) | Compilar Rust no Linux | No Ubuntu ou Debian, pacote `build-essential` |
+| Rust, com `rustfmt` | Formatar e gerar o `Cargo.lock`, sem compilar | A do `rust-toolchain.toml`, que o rustup baixa sozinho |
 | Node.js | Referência em JavaScript | 22 ou 24, as testadas |
 
-A M1 não precisa de PostgreSQL, `protoc` nem Godot. O PostgreSQL 16 entra nas tarefas S. Android e Steam (P2 e P3) ficam no PC.
+A M1 não precisa de PostgreSQL, `protoc` nem Godot. O PostgreSQL 16 dos testes roda no CI. Android e Steam (P2 e P3) ficam no PC.
 
 ```sh
 # Ubuntu ou Debian (não testado). Em máquina com produção, instale só o que faltar
-sudo apt update && sudo apt install -y git gh curl build-essential
+sudo apt update && sudo apt install -y git gh curl
 
 # Claude Code
 curl -fsSL https://claude.ai/install.sh | bash
@@ -47,9 +45,6 @@ curl -fsSL https://claude.ai/install.sh | bash
 # Rust
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 . "$HOME/.cargo/env"
-rustup toolchain install 1.96.0 --profile minimal --component rustfmt,clippy --no-self-update
-# depois de clonar, dentro do projeto (não muda o Rust dos outros projetos):
-rustup override set 1.96.0
 ```
 
 Node.js: siga <https://nodejs.org/en/download>.
@@ -64,7 +59,6 @@ git config --global user.email "<seu e-mail do GitHub>"
 
 git clone https://github.com/pwlimaverde/armada-atena-echo-of-stars.git
 cd armada-atena-echo-of-stars
-git checkout develop      # a main está atrasada
 ```
 
 ## 3. Roteador
@@ -130,20 +124,16 @@ Tarefas, decisões, sessões, execuções e relatórios do roteador ficam só na
 **Ao começar,** antes de abrir o Claude Code:
 
 ```sh
-git checkout develop
+git switch develop
 git pull --ff-only
 ```
 
-**Ao terminar:**
+**Ao trocar de máquina,** envie a branch da tarefa e continue nela na outra. A `develop` não aceita push direto: a entrega é por PR ([fluxo](../CONTRIBUTING.md)).
 
 ```sh
-git status
-git add <arquivos alterados>
-git commit -m "<o que mudou>"
-git push
+git push -u origin HEAD                 # na máquina de onde sai
+git fetch && git switch <branch>        # na outra
 ```
-
-Com uma `feature/*` aberta, envie a branch (`git push -u origin <branch>`) e continue nela na outra máquina.
 
 **Se o `pull` recusar:**
 

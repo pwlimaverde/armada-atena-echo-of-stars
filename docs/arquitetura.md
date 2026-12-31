@@ -33,6 +33,8 @@ Versões conferidas em 30/12/2026. Fixe-as na criação do projeto e atualize s�
 | Cliente, imagem | Godot 4.7.2 | Editor visual e exportação para Windows e Android |
 | Cliente, apresentação | GDScript | Animação, botões e a ponte com o plugin do Google |
 | Entrada do servidor | Caddy | TLS automático e repasse em HTTP/2 (`h2c://`) |
+| Compilação e testes | GitHub Actions | Rust não é compilado no PC nem na VPS ([fluxo](../CONTRIBUTING.md)) |
+| Publicação | Imagem Docker no GHCR | A VPS só baixa a imagem pronta |
 
 - **Godot 4.7.2, e não 4.8:** a 4.7 é a API mais nova que o gdext 0.5.6 cobre. Uma extensão costuma rodar em Godot [igual ou mais novo que a API dela](https://godot-rust.github.io/book/toolchain/compatibility.html), mas a 4.8 não foi testada.
 - **O cliente com gdext é uma escolha condicionada.** O suporte a Android é [experimental](https://github.com/godot-rust/gdext), e as tarefas P1 a P3 decidem se ele fica ([critérios](tarefas.md#protótipo-de-validação)).
@@ -126,7 +128,7 @@ O código curto (`encaixes_demais`) vai no metadado `erro`, e a frase para o jog
 
 ### Plano B
 
-Se o protótipo reprovar o gdext, o cliente passa a ser Godot só com GDScript, e o servidor troca tonic por ConnectRPC, com os mesmos `.proto`. **Ficam:** motor, regras, banco, contrato, cenas e arte. **Refaz-se:** a borda gRPC e o que existir de `app/rust`. Por isso o protótipo vem antes das tarefas S e G. Bevy foi descartado: seu ponto fraco também é o Android, e não há plugin pronto de compras do Google.
+Se o protótipo reprovar o gdext, o cliente passa a ser Godot só com GDScript, e o servidor troca tonic por ConnectRPC, com os mesmos `.proto`. **Ficam:** motor, regras, banco, contrato, cenas e arte. **Refaz-se:** a borda gRPC e o que existir de `app/rust`. Na ordem atual, a prova no Android vem depois das tarefas S e G, e esse custo cresce ([ordem](tarefas.md#ordem)). Bevy foi descartado: seu ponto fraco também é o Android, e não há plugin pronto de compras do Google.
 
 ## Lojas
 
@@ -169,3 +171,5 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 30/12/2026 | Paulo fixou servidor único em Rust, o máximo possível em Rust, Steam e Android primeiro, e delegou a escolha da pilha. Definidos: gRPC com tonic, contrato Protobuf compartilhado, e cliente Godot com lógica em Rust (gdext). Caem as recusas de GDExtension e gRPC da parte 10 de `3_desenvolvimento_e_decisoes.md`; Redis e serviço em Python continuam recusados. WebSocket fica fora |
 | 30/12/2026 | O cliente com gdext depende do protótipo P1 a P3. Se reprovar, vale o plano B |
 | 31/12/2026 | Paulo decidiu que os registros do roteador são de cada máquina. Em `.claude/roteador/`, vão para o Git só a configuração e as regras |
+| 31/12/2026 | Paulo definiu a ordem: motor, servidor, Docker na VPS, piloto Windows compatível com a Steam, ajustes e APK Android. As tarefas S e G deixam de esperar a P3. Antecipar só a P2 é recomendação sem resposta |
+| 31/12/2026 | Paulo decidiu que o Rust não é compilado no PC nem na VPS, só no GitHub Actions, e que o trabalho é organizado em issues e PRs, igual em qualquer máquina |

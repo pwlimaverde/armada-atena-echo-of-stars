@@ -1,24 +1,41 @@
 # Tarefas
 
-A ordem, os critérios de pronto e as dependências estão na parte 19 de `doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md`. Aqui fica só o que mudou com a pilha definida em [arquitetura](arquitetura.md).
+A ordem, os critérios de pronto e as dependências estão na parte 19 de `doc_dev/planejamento_inicial/docs/4_especificacao_tecnica.md`. Aqui fica só o que mudou com a pilha definida em [arquitetura](arquitetura.md) e com a ordem do Paulo.
+
+**Cada tarefa é uma [issue](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues),** com o código no título, o critério copiado da fonte e as dependências ligadas. O andamento fica só lá. As [fases são os milestones](https://github.com/pwlimaverde/armada-atena-echo-of-stars/milestones). Como trabalhar: [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Ordem
 
+Definida pelo Paulo em 31/12/2026:
+
 ```
-M1 ─┬─► P1 ─► P2 ─► P3 ─► decisão do cliente ─┬─► S1 a S7
-    │                                         └─► G1 a G12
-    └─► M2 a M6 (não dependem do cliente)
+motor ──► servidor ──► Docker na VPS ──► piloto Windows ──► ajustes ──► APK Android
+M1 a M6   S1 a S7      D2, D3, R1        P1, G1 a G12,      W2          D6, P2, P3, A1
+                                         D5, W1
 ```
+
+A P1 só depende da M1 e pode andar junto com o motor.
+
+**O que a ordem nova muda:**
+
+- **S e G não esperam mais a P3.** Se o gdext reprovar no Android, o plano B refaz a borda gRPC do servidor e a parte do cliente em Rust, já prontas. A recomendação de fazer só a P2 logo depois da P1 está na issue DEC1, sem resposta.
+- **R1 sai da fase 6** e vem logo depois do servidor, para servir o piloto.
+- **G1, G3 e G9** pedem um celular no critério. No piloto vale a parte do Windows; a do Android é conferida na A1.
+- **P3:** a Steam (critério 7) é conferida no piloto, a W1.
 
 | Tarefas | Fase | Onde |
 | --- | --- | --- |
-| M1 a M6 | Motor | `server/crates/motor`; a M1 cria também `server/Cargo.toml` e os testes no GitHub |
+| M1 a M6 | Motor | `server/crates/motor`; a M1 cria também `server/Cargo.toml` |
 | P1 a P3 | Protótipo de validação | `server/` e `app/` |
 | S1 a S7 | Servidor | `server/crates/api` e `contrato` |
 | G1 a G12 | Jogo | `app/` |
 | R1 a R7, L1 a L9 | Ranking, teste e lançamento | os dois |
+| D1 a D8 | CI, imagem, publicação e medidas | `.github/`, `server/` e `app/` |
+| W1, W2 e A1 | Piloto Windows, ajustes e conferência no Android | os dois |
+| F1 a F3 | Teste de diversão | protótipo 12 |
+| DEC, PRO, N e X | Decisões, providências, negócio e ideias futuras | issues |
 
-O teste de diversão com 5 a 10 pessoas (fase 2) continua antes da fase 4. Ele usa o protótipo 12 e pode andar junto com M e P.
+O teste de diversão com 5 a 10 pessoas (fase 2) continua antes da fase 4. Ele usa o protótipo 12 e pode andar junto com M e P. São as issues F1 e F2.
 
 ## Protótipo de validação
 
@@ -53,16 +70,18 @@ Confirma o cliente com Rust dentro do Godot antes de o resto depender dele. Uma 
 
 | Tarefa | Mudança |
 | --- | --- |
-| M1 | O repositório já existe. Falta o workspace em `server/`, com o crate `motor`, e os testes automáticos, até um teste vazio passar no GitHub |
-| S1 | `/saude` continua em HTTP; o resto é gRPC |
+| M1 | O repositório e o CI já existem. Falta o workspace em `server/`, com o crate `motor`, até um teste vazio passar no GitHub |
+| S1 | `/saude` continua em HTTP; o resto é gRPC. Nada é compilado no PC, então "sobe com um comando" depende da imagem feita no CI: combine como no início da tarefa |
 | S2 a S7, R e L | Onde a parte 19 fala em API ou rota, é método gRPC. "Recebe 422" segue a tabela de erros da arquitetura |
 | G1 | Já nasce na P1 e na P2. Resta organizar o projeto |
 | G2 | O leitor de eventos fica em `cliente_nucleo`, em Rust; a cena só anima. Parte dele vem da P1 |
 
 ## Falta do Paulo
 
+Cada item é uma issue com a label [`aguarda Paulo`](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues?q=is%3Aissue+is%3Aopen+label%3A%22aguarda+Paulo%22). Também faltam o domínio para o HTTPS (DEC2) e quem testa o piloto (DEC3).
+
 - **Antes da P2:** dizer qual Android real será usado. A meta RQ01 pede um intermediário de 2022.
-- **Antes da P3:** ter a Steam instalada, com uma conta.
+- **Antes da W1:** ter a Steam instalada, com uma conta.
 - **Antes da L2:** conta de desenvolvedor do Google Play (taxa única de US$ 25), exigida pelo teste fechado.
 - **Antes da L6:** conta na Steam para publicar (US$ 100 por jogo, com 30 dias entre pagar e lançar). A L7, da página na Steam, também precisa dela.
 - **Na L9:** ela só depende da R1. Se vier antes da L2 e da L6, pode antecipar as duas contas: a conferir.

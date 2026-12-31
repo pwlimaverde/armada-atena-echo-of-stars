@@ -1,0 +1,5 @@
+# Versão única do Rust, para o CI, o PC e a VPS. Atualize só de propósito.
+[toolchain]
+channel = "1.96.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

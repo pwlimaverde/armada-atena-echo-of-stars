@@ -15,7 +15,7 @@ Jogo de estratégia espacial com batalha automática. Você monta uma frota em v
 
 ## Estado do projeto
 
-Existem a documentação, o motor de referência em JavaScript, o protótipo, o esquema do banco e os dados da campanha. **Ainda não há código em Rust nem projeto Godot.** A primeira tarefa é a M1, seguida do protótipo que valida a tecnologia do cliente ([tarefas](docs/tarefas.md)).
+Existem a documentação, o motor de referência em JavaScript, o protótipo, o esquema do banco e os dados da campanha. **Ainda não há código em Rust nem projeto Godot.** O trabalho está organizado em [issues](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues) e [fases](https://github.com/pwlimaverde/armada-atena-echo-of-stars/milestones). A primeira tarefa é a M1 ([ordem](docs/tarefas.md)).
 
 ## Tecnologia
 
@@ -60,9 +60,9 @@ node doc_dev/planejamento_inicial/referencia/simulador_de_equilibrio.js 2000
 
 1. Protótipo em uma página (pronto)
 2. Validar a diversão com 5 a 10 pessoas
-3. Motor em Rust e protótipo de validação do cliente
-4. Servidor
-5. Jogo em Godot
+3. Motor em Rust
+4. Servidor, publicado na VPS com Docker
+5. Jogo em Godot: piloto no Windows, ajustes e APK para Android
 6. Ranking real
 7. Teste fechado
 8. Lançamento
@@ -71,10 +71,12 @@ As fases 2 e 3 podem andar juntas.
 
 ## Fluxo de trabalho (Git Flow)
 
+Tarefa é issue, entrega é PR, e o Rust só é compilado no GitHub Actions. O passo a passo está em [CONTRIBUTING.md](CONTRIBUTING.md).
+
 | Branch | Uso |
 | --- | --- |
 | `main` | Versões publicadas, com tag |
-| `develop` | Integração do desenvolvimento |
-| `feature/*` | Uma tarefa por branch, saindo de `develop` |
+| `develop` | Padrão: integração do desenvolvimento |
+| `feature/*` | Uma issue por branch, saindo de `develop` |
 | `release/*` | Preparação de versão, indo para `main` e `develop` |
 | `hotfix/*` | Correção urgente, saindo de `main` |

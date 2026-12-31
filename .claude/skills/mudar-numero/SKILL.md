@@ -20,7 +20,7 @@ Só o Paulo aprova mudança de número. Sem aprovação, o resultado é uma prop
 
 ## Depois da aprovação
 
-- A referência vigente está em `doc_dev/`, que é só leitura. Pergunte ao Paulo onde a referência alterada passa a morar. Essa decisão ainda não existe.
-- Gere `constantes.json` pelo gerador, nunca à mão, e rode `motor-aceite`.
+- A referência vigente está em `doc_dev/`, que é só leitura. Pergunte ao Paulo onde a referência alterada passa a morar. Essa decisão ainda não existe (issue DEC5).
+- Gere `constantes.json` pelo gerador, nunca à mão, e siga `motor-aceite`. O CI compara o arquivo do motor com a referência de `doc_dev/`: ajuste essa conferência no mesmo PR.
 - No banco, número novo é linha nova em `motor_versao`. As lutas antigas mantêm a versão delas.
 - Registre a decisão no Histórico de `docs/arquitetura.md`.

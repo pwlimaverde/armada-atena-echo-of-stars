@@ -1,6 +1,6 @@
 # Agentes e skills
 
-Como o Claude Code está configurado neste projeto. As regras do jogo e do código continuam no [`CLAUDE.md`](../CLAUDE.md).
+Como o Claude Code está configurado neste projeto. As regras do jogo e do código continuam no [`CLAUDE.md`](../CLAUDE.md), e o fluxo de issues e PRs, no [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ## Quem guarda o quê
 
@@ -9,6 +9,8 @@ Cada informação mora em um lugar só:
 | Onde | O que guarda | Quando entra |
 | --- | --- | --- |
 | `CLAUDE.md` | Regras que valem sempre | Toda sessão |
+| `CONTRIBUTING.md` | Issue, branch, PR e CI | Ao começar uma tarefa |
+| Issues do GitHub | Critério, dependências e andamento de cada tarefa | `gh issue view <número>` |
 | `.claude/rules/` | Padrão de código de cada pasta | `rust.md` ao abrir arquivo de `server/` ou `app/rust/`; `godot.md`, de `app/`. Os agentes também leem no início |
 | `.claude/agents/` | Quem faz: área, limites e entrega | Quando a tarefa é delegada |
 | `.claude/skills/` | Como fazer: passo a passo | Quando o assunto aparece ou por `/nome` |
@@ -18,7 +20,7 @@ Cada informação mora em um lugar só:
 
 | Agente | Tarefas | Pasta | Modelo |
 | --- | --- | --- | --- |
-| [`motor-rust`](../.claude/agents/motor-rust.md) | M1 a M6 | `server/crates/motor`; na M1, também `server/Cargo.toml` e os testes no GitHub | Sonnet |
+| [`motor-rust`](../.claude/agents/motor-rust.md) | M1 a M6 | `server/crates/motor`; na M1, também `server/Cargo.toml` | Sonnet |
 | [`servidor-rust`](../.claude/agents/servidor-rust.md) | S1 a S7, e o servidor em P, R e L | `server/` | Sonnet |
 | [`jogo-godot`](../.claude/agents/jogo-godot.md) | P1 a P3, G1 a G12, e o app em R e L | `app/` | Sonnet |
 | [`revisor`](../.claude/agents/revisor.md) | Antes do merge do que é arriscado | os dois, só leitura | Opus |
@@ -39,10 +41,10 @@ O modelo da tabela vale quando o agente é chamado sem modelo. Pelo roteador, va
 
 ## Fluxo de uma tarefa
 
-1. `/tarefa-do-jogo <código>` lê o critério e as dependências.
-2. O agente da área implementa, com as skills dela.
+1. `/tarefa-do-jogo <código>` lê a issue, o critério e as dependências, e cria a branch com o número dela.
+2. O agente da área implementa, com as skills dela, e abre o PR em rascunho. O CI compila e testa.
 3. O `revisor` confere o que toca motor, moeda, segredo da Arena, conta ou compra.
-4. Paulo decide sobre commit, merge e qualquer proposta.
+4. Paulo decide sobre o merge e qualquer proposta. O merge fecha a issue.
 
 ## Quando mudar
 
@@ -61,8 +63,8 @@ O pacote inteiro consta como recusado na parte 10 de `doc_dev/planejamento_inici
 
 ## Propostas, ainda não ativas
 
-Dependem do Paulo:
+Dependem do Paulo, na issue DEC6:
 
 1. **Bloquear edição em `doc_dev/`** com uma regra de permissão em `.claude/settings.json`. Hoje a proteção é só o texto do `CLAUDE.md`.
-2. **Formatar o Rust ao salvar** com um hook que roda `cargo fmt`, depois da M1.
-3. **Biblioteca de testes do Godot**, na G1. O [GUT](https://github.com/bitwes/Gut) é MIT; em 30/12/2026, a tabela dele ia até o Godot 4.7, que é a versão escolhida. Com a lógica em Rust, `cargo test` cobre a maior parte.
+2. **Formatar o Rust ao salvar** com um hook que roda `cargo fmt`, que não compila, depois da M1.
+3. **Biblioteca de testes do Godot**, na G1. O [GUT](https://github.com/bitwes/Gut) é MIT; em 30/12/2026, a tabela dele ia até o Godot 4.7, que é a versão escolhida. Com a lógica em Rust, `cargo test`, no CI, cobre a maior parte.

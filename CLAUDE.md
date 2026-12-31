@@ -18,13 +18,15 @@ Monólito em um repositório, com duas pastas de código:
 | `docs/` | Documentação de desenvolvimento |
 | `doc_dev/` | Especificações iniciais, **somente referência: não editar e não pôr código** |
 
-Ainda não há código em Rust nem projeto Godot. A primeira tarefa é a M1; depois, a P1 (`docs/tarefas.md`).
+Ainda não há código em Rust nem projeto Godot. A primeira tarefa é a M1. As tarefas são as [issues](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues) do GitHub; a ordem está em `docs/tarefas.md`.
 
 **Em conflito:** sobre pilha, comunicação e estrutura, vale `docs/arquitetura.md`; sobre regras e números do jogo, vale `doc_dev/`. Onde `doc_dev/` diz `motor/` ou `servidor/`, entenda `server/`; onde diz `jogo/`, entenda `app/godot/`; onde traz rota REST `/v1`, entenda o método gRPC equivalente.
 
 ## Regras
 - Responda em português do Brasil, direto. Nomes e textos do projeto em português; textos de tela ficam em `app/godot/textos`.
-- Faça uma tarefa por conversa, pelo código (M1, P1, S3, G2). Leia o critério antes de começar.
+- Faça uma tarefa por conversa, pelo código (M1, P1, S3, G2). Leia o critério na issue antes de começar.
+- **Tarefa é issue, entrega é PR.** O passo a passo está em `CONTRIBUTING.md`, igual no PC e na VPS.
+- **Não compile Rust no PC nem na VPS:** nada de `cargo build`, `check`, `clippy`, `test` ou `run`. Quem verifica é o CI.
 - Não invente regra nem número do jogo. Faltou algo, pergunte ao Paulo.
 - Só Paulo transforma proposta em decisão. Decisão nova ganha uma linha no Histórico de `docs/arquitetura.md`.
 - Números do jogo ficam em `constantes.json`, gerado da referência. Nunca à mão no código.
@@ -48,27 +50,32 @@ node doc_dev/planejamento_inicial/referencia/simulador_de_equilibrio.js 2000    
 ## Rust (dentro de `server/` a partir da M1 e de `app/rust/` a partir da P1)
 
 ```sh
-cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
-cargo test <nome_do_teste>                                  # um teste só
+# Local: não compilam
+cargo fmt
+cargo generate-lockfile          # cria o Cargo.lock; o CI falha sem ele
+
+# Verificação, com o PR aberto (rascunho serve)
+gh pr checks --watch
+gh run view <id> --log-failed
 ```
 
-Mudou o contrato: rode nos dois workspaces.
+O CI roda formatação, clippy e testes dos dois workspaces, sempre.
 
 ## Git Flow
-`main` (versões com tag) e `develop` (integração). Trabalho em `feature/*` a partir de `develop`; `release/*` vai para `main` e `develop`; `hotfix/*` sai de `main`.
+`main` (versões com tag) e `develop` (integração). `develop` é a padrão, e as duas só recebem PR com o CI verde. Trabalho em `feature/<número da issue>-<código>-<assunto>` a partir de `develop`; `release/*` vai para `main` e `develop`; `hotfix/*` sai de `main`.
 
 ## Sessão principal
 - A sessão principal só coordena: decide, confere e responde. Toda execução vai para um subagente, novo ou já aberto, com o `model` indicado pelo roteador.
 - Se não estiver claro que a sessão é de coordenação, pergunte ao Paulo.
 
 ## PC e VPS
-`.claude/` é versionada e compartilhada; ficam fora os arquivos `.env` e os registros do roteador (tarefas, decisões, sessões, execuções e relatórios), que são de cada máquina. O repositório é público: não escreva segredo nem dado de outro projeto em mensagem ou relatório. Rotina de sincronização: `docs/vps.md`.
+`.claude/` é versionada e compartilhada; ficam fora os arquivos `.env` e os registros do roteador (tarefas, decisões, sessões, execuções e relatórios), que são de cada máquina. O repositório é público: não escreva segredo, dado pessoal, detalhe da VPS nem dado de outro projeto em issue, PR, commit, mensagem ou relatório. Rotina de sincronização: `docs/vps.md`.
 
 ## Agentes e skills
 Quem faz cada tarefa e com qual roteiro: `docs/agentes.md`. Para começar, `/tarefa-do-jogo M1`.
 
 ## Antes de dizer que terminou
-- Os comandos de Rust passam.
-- Mudou o motor: rode os 5.000 casos.
+- O CI do PR está verde no último commit (`gh pr checks`).
+- Mudou o motor: o job `aceite do motor` rodou os 5.000 casos.
 - Mudou um número: rode o simulador com 2000 e compare com a parte 09.
 - Diga o que não foi testado.
