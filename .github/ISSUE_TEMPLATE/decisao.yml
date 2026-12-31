@@ -1,6 +1,6 @@
 name: Decisão ou proposta
 description: Algo que só o Paulo decide, como regra, número, gasto ou mudança de ordem
-labels: ["tipo: decisão", "aguarda Paulo"]
+labels: ["tipo: decisão", "pendente de aprovação"]
 body:
   - type: textarea
     id: pergunta

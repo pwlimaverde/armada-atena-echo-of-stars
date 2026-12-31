@@ -1,6 +1,6 @@
 # Como trabalhar neste projeto
 
-Vale igual no PC, na VPS e em qualquer outro lugar. **Tarefa é issue, entrega é PR, e a verificação é o CI.**
+Vale igual no PC, na VPS e em qualquer outro lugar. **Tarefa é issue, entrega é PR, e a verificação é o CI.** As regras estão na [norma de trabalho](doc_dev/padrao_de_desenvolvimento.md); aqui ficam os comandos.
 
 ## Uma tarefa, do começo ao fim
 
@@ -36,7 +36,7 @@ Vale igual no PC, na VPS e em qualquer outro lugar. **Tarefa é issue, entrega �
    ```
 
 5. **Conclua.** Prove cada item de "Pronta quando", tire do rascunho (`gh pr ready`) e chame o `revisor` se a mudança toca motor, moeda, segredo da Arena, conta ou compra.
-6. **Merge só com pedido do Paulo:** `gh pr merge --merge`. A issue fecha sozinha, e a branch é apagada.
+6. **Mescle** com o critério provado, o CI verde e o revisor aprovando onde é exigido: `gh pr merge --merge`. A issue fecha sozinha, e a branch é apagada. Tag, versão e publicação, só o Paulo.
 
 Mudança pequena de documentação também passa por PR. A issue é dispensável nesse caso.
 
@@ -78,8 +78,9 @@ Cada parte fica parada até o código dela existir. O check exigido para o merge
 | `develop` | Padrão. Integração do desenvolvimento |
 | `main` | Versões publicadas, com tag |
 | `feature/<número>-<código>-<assunto>` | Uma issue, saindo de `develop` |
-| `release/<versão>` | Vai para `main` e volta para `develop`, com um PR para cada |
-| `hotfix/<número>-<assunto>` | Sai de `main`, com PR para `main` e outro para `develop` |
+| `docs/<assunto>` | Só documentação, saindo de `develop` |
+| `release/<versão>` | Só com versão pública. Vai para `main` e volta para `develop`, com um PR para cada |
+| `hotfix/<número>-<assunto>` | Só com versão pública. Sai de `main`, com PR para `main` e outro para `develop` |
 
 `main` e `develop` só recebem PR com o CI verde, sem push direto nem force push. Não se exige aprovação, porque o Paulo trabalha sozinho. O merge é sempre com commit de merge.
 
@@ -94,11 +95,7 @@ Antes de cada versão, faça a lista curta de testes manuais em um PC e um celul
 
 ## Issues
 
-- **Milestone:** a fase. Sem data.
-- **Labels:** um `tipo:`, uma `prioridade:` e pelo menos uma `área:`. A prioridade vem da ordem das fases: alta é a etapa atual, ou o que a destrava; média vai até o APK de teste; baixa vem depois.
-- **`aguarda Paulo`:** falta resposta ou ação dele. **`bloqueada`:** impedimento que não é outra issue, explicado em comentário.
-- **Regra ou número que falta** vira issue de decisão. Só o Paulo transforma proposta em decisão. Resposta dada ganha uma linha no Histórico de `docs/arquitetura.md`.
-- **Critério** só muda com o Paulo. O original está em `doc_dev/`, que não se edita.
+Tipos, campos, labels, quadro e quando uma tarefa começa e termina estão na [norma](doc_dev/padrao_de_desenvolvimento.md#issues).
 
 ## O repositório é público
 

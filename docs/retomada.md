@@ -19,12 +19,14 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 ## Pedido do Paulo em vigor
 
-- Desenvolver de ponta a ponta até a W1: um agente especialista por etapa, outro revisando antes do merge, correção antes de seguir. Merge autorizado, com CI verde e revisão aprovada.
+- Desenvolver de ponta a ponta até a W1: um agente especialista por etapa, outro revisando antes do merge, correção antes de seguir. Merge pela [norma](../doc_dev/padrao_de_desenvolvimento.md#merge-versão-e-decisões): critério provado, CI verde e revisor onde exigido.
 - Decisão que faltar: um agente especialista pesquisa (inclusive na web), adota a melhor solução e registra no Histórico de `docs/arquitetura.md` como tomada por delegação.
 - Nada que exija gasto fixo.
 - Ao terminar a W1, avisar o Paulo para testar na prática.
 
 ## Ordem que falta
+
+Os três testes seguem a [#101](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues/101): teste 1 em página web (#95), teste 2 em APK (#96) e teste 3 no Windows (#97).
 
 D4, D7, R1 → G9 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
 

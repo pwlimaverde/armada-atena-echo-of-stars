@@ -6,21 +6,19 @@ A ordem, os critérios de pronto e as dependências estão na parte 19 de `doc_d
 
 ## Ordem
 
-Definida pelo Paulo em 31/12/2026:
+A ordem de trabalho fica na [#101](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues/101). Definida pelo Paulo em 31/12/2026, são três testes:
 
-```
-motor ──► servidor ──► Docker na VPS ──► piloto Windows ──► ajustes ──► APK Android
-M1 a M6   S1 a S7      D2, D3, R1        P1, G1 a G12,      W2          D6, P2, P3, A1
-                                         D5, W1
-```
-
-A P1 só depende da M1 e pode andar junto com o motor.
+| Teste | O quê | Issue |
+| --- | --- | --- |
+| 1 | Motor e servidor em uma página web, pelo celular | #95 |
+| 2 | O jogo no celular, em APK | #96 |
+| 3 | O jogo no Windows | #97 |
 
 **O que a ordem nova muda:**
 
-- **S e G não esperam mais a P3.** Se o gdext reprovar no Android, o plano B refaz a borda gRPC do servidor e a parte do cliente em Rust, já prontas. A recomendação de fazer só a P2 logo depois da P1 está na issue DEC1, sem resposta.
+- **S e G não esperam mais a P3.** Se o gdext reprovar no Android, o plano B refaz a borda gRPC do servidor e a parte do cliente em Rust, já prontas. Com o APK antes do Windows, a prova no Android (P2) entra no teste 2 (DEC1).
 - **R1 sai da fase 6** e vem logo depois do servidor, para servir o piloto.
-- **G1, G3 e G9** pedem um celular no critério. No piloto vale a parte do Windows; a do Android é conferida na A1.
+- **G1, G3 e G9** pedem um celular no critério, conferido no teste 2 ou na A1.
 - **W1:** o piloto é um instalador manual para Windows, sem Steam por agora.
 - **P3:** a Steam (critério 7) deixa de ser conferida no piloto e fica para quando o jogo for para a Steam.
 
@@ -79,9 +77,9 @@ Confirma o cliente com Rust dentro do Godot antes de o resto depender dele. Uma 
 
 ## Falta do Paulo
 
-Cada item é uma issue com a label [`aguarda Paulo`](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues?q=is%3Aissue+is%3Aopen+label%3A%22aguarda+Paulo%22). Também falta quem testa o piloto (DEC3).
+Cada item é uma issue com a label [`pendente de aprovação`](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues?q=is%3Aissue+is%3Aopen+label%3A%22pendente+de+aprova%C3%A7%C3%A3o%22). Também falta quem testa o piloto (DEC3).
 
-- **Antes da P2:** dizer qual Android real será usado. A meta RQ01 pede um intermediário de 2022.
+- **RQ01:** o aparelho informado é um Galaxy S24 Ultra (DEC4). A meta pede um intermediário de 2022, ainda não definido.
 - **Antes de conferir o critério 7 da P3:** ter a Steam instalada, com uma conta (PRO1). A W1 não precisa dela.
 - **Antes da L2:** conta de desenvolvedor do Google Play (taxa única de US$ 25), exigida pelo teste fechado.
 - **Antes da L6:** conta na Steam para publicar (US$ 100 por jogo, com 30 dias entre pagar e lançar). A L7, da página na Steam, também precisa dela. A PRO3, a L6 e a L7 ficam para depois do jogo totalmente desenvolvido.
