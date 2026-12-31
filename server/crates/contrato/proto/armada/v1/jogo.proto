@@ -225,6 +225,79 @@ message Luta {
   int32 estrelas = 13;
   // Vida cheia de cada peça, com que ela começa. O item i é a peça i dos eventos.
   repeated double vidas = 14;
+  NumerosDoLado numeros_a = 15;
+  NumerosDoLado numeros_b = 16;
+  // Para a frase do resultado. O texto fica no jogo.
+  MomentoDecisivo momento = 17;
+  // Só quando a luta acabou por tempo e alguém venceu.
+  CriterioDoTempo criterio_do_tempo = 18;
+}
+
+// Os números da luta, de um lado.
+message NumerosDoLado {
+  // No fim, de 0 a 1.
+  double vida_da_nave_mae = 1;
+  // No fim. A que voltou pelo Hangar conta.
+  int32 naves_vivas = 2;
+  // Dano causado por arma. O pulso da nave-mãe não entra.
+  double laser = 3;
+  double missil = 4;
+  double bomba = 5;
+  // Dano que o lado deixou de sofrer.
+  double segurado_por_defletor = 6;
+  double segurado_por_escudo = 7;
+  double consertado = 8;
+}
+
+enum CriterioDoTempo {
+  CRITERIO_DO_TEMPO_NAO_INFORMADO = 0;
+  // Venceu quem feriu mais a nave-mãe rival.
+  CRITERIO_DO_TEMPO_NAVE_MAE = 1;
+  // Venceu quem causou mais dano às naves rivais.
+  CRITERIO_DO_TEMPO_NAVES = 2;
+}
+
+message MomentoDecisivo {
+  TipoDeMomento tipo = 1;
+  // Daqui para baixo, só na queda. Um passo é 0,1 segundo.
+  int32 passo = 2;
+  // A nave que caiu, na numeração dos eventos. É sempre do perdedor.
+  uint32 peca = 3;
+  // Quadrantes entre ela e a própria nave-mãe.
+  int32 distancia = 4;
+  DefletorNaQueda defletor = 5;
+  // A queda gastou o Hangar.
+  bool hangar = 6;
+  // A arma que mais pesou, só se for forte contra a classe da nave. Sem isso, não
+  // informado, e a frase não fala da arma.
+  Disparo arma = 7;
+  ClasseDaNave classe = 8;
+}
+
+enum TipoDeMomento {
+  TIPO_DE_MOMENTO_NAO_INFORMADO = 0;
+  // Empate: parelha até o fim.
+  TIPO_DE_MOMENTO_PARELHO = 1;
+  // O vencedor virou no fim, com a nave-mãe do perdedor exposta.
+  TIPO_DE_MOMENTO_VIRADA = 2;
+  // A queda que pôs o vencedor na frente até o fim.
+  TIPO_DE_MOMENTO_QUEDA = 3;
+}
+
+enum DefletorNaQueda {
+  DEFLETOR_NA_QUEDA_NAO_INFORMADO = 0;
+  DEFLETOR_NA_QUEDA_SEM = 1;
+  DEFLETOR_NA_QUEDA_GASTO = 2;
+  DEFLETOR_NA_QUEDA_CARREGADO = 3;
+  // Ainda carregado, porque a bomba passa direto.
+  DEFLETOR_NA_QUEDA_ATRAVESSADO = 4;
+}
+
+enum ClasseDaNave {
+  CLASSE_DA_NAVE_NAO_INFORMADA = 0;
+  CLASSE_DA_NAVE_INTERCEPTADOR = 1;
+  CLASSE_DA_NAVE_CRUZADOR = 2;
+  CLASSE_DA_NAVE_ARTILHEIRO = 3;
 }
 
 message Rival {

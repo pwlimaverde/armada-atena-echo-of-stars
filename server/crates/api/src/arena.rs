@@ -89,9 +89,9 @@ pub async fn lutar(
         }
         Tipo::Treino(forca) => escolha.do_treino(&mut transacao, forca).await?,
     };
-    let resultado = motor.simular(&time_a, &time_b.pecas).await?;
+    let calculo = motor.simular(&time_a, &time_b.pecas).await?;
 
-    let (tipo, ganhou) = match (pedido.tipo, resultado.vencedor) {
+    let (tipo, ganhou) = match (pedido.tipo, calculo.resultado.vencedor) {
         (Tipo::Treino(_), _) => (TipoGravado::Treino, Premio::default()),
         (Tipo::Premio, Vencedor::A) => (TipoGravado::Premio, regras.arena.vitoria),
         (Tipo::Premio, _) => (TipoGravado::Premio, regras.arena.derrota_ou_empate),
@@ -108,10 +108,9 @@ pub async fn lutar(
             nivel_medio: time_b.nivel_medio,
             tema: rival.tema,
         },
-        vidas: motor.vidas(&time_a, &time_b.pecas),
         time_a,
         time_b: time_b.pecas,
-        resultado,
+        calculo,
         ganhou,
     };
     let id = luta::gravar(&mut transacao, jogador, &nova, agora).await?;
@@ -122,7 +121,7 @@ pub async fn lutar(
             atacante.nivel,
             atacante.pontos,
             rival.pontos,
-            nova.resultado.vencedor,
+            nova.calculo.resultado.vencedor,
         );
         let pagamento = Pagamento {
             premio: ganhou,

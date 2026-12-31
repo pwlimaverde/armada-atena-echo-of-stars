@@ -21,6 +21,7 @@ pub mod pecas;
 mod progresso;
 mod registro;
 pub mod regras;
+pub mod resumo;
 pub mod servidor;
 pub mod time;
 pub mod versao;

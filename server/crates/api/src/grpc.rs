@@ -8,8 +8,8 @@ use std::time::{Instant, SystemTime};
 use axum::extract::ConnectInfo;
 use contrato::v1;
 use contrato::v1::jogo_server::Jogo;
-use motor::batalha::{Disparo, Evento, Fim, TipoDeEvento, Vencedor};
-use motor::constantes::Arma;
+use motor::batalha::{Disparo, Evento, Fim, Resultado, TipoDeEvento, Vencedor};
+use motor::constantes::{Arma, Classe};
 use motor::formacao::Codigo;
 use sqlx::PgPool;
 use tonic::metadata::MetadataMap;
@@ -28,6 +28,7 @@ use crate::luta::{Luta, Recursos, TipoGravado};
 use crate::motor_ativo::MotorAtivo;
 use crate::pecas::{self, Peca};
 use crate::regras::{Premio, Regras};
+use crate::resumo::{CriterioDoTempo, Defletor, Momento};
 use crate::servidor::Opcoes;
 use crate::versao::Versao;
 use crate::{banco, conta, eu, time};
@@ -503,6 +504,11 @@ impl From<Luta> for v1::Luta {
             Fim::NaveMaeDestruida => v1::FimDaLuta::NaveMaeDestruida,
             Fim::Tempo => v1::FimDaLuta::Tempo,
         };
+        let criterio = match luta.resumo.criterio_do_tempo {
+            None => v1::CriterioDoTempo::NaoInformado,
+            Some(CriterioDoTempo::NaveMae) => v1::CriterioDoTempo::NaveMae,
+            Some(CriterioDoTempo::Naves) => v1::CriterioDoTempo::Naves,
+        };
         Self {
             id: luta.id.to_string(),
             motor: luta.motor,
@@ -524,6 +530,10 @@ impl From<Luta> for v1::Luta {
             ganhou: Some(ganho(luta.ganhou)),
             estrelas: luta.estrelas.into(),
             vidas: luta.vidas,
+            numeros_a: Some(numeros(&luta.resultado, 0)),
+            numeros_b: Some(numeros(&luta.resultado, 1)),
+            momento: Some(momento(luta.resumo.momento)),
+            criterio_do_tempo: criterio.into(),
             eu: Some(v1::Placar {
                 nivel: luta.eu.nivel.into(),
                 xp: luta.eu.xp,
@@ -531,6 +541,66 @@ impl From<Luta> for v1::Luta {
                 lutas_restantes: luta.eu.lutas_restantes,
             }),
         }
+    }
+}
+
+fn numeros(resultado: &Resultado, lado: usize) -> v1::NumerosDoLado {
+    let dano = &resultado.dano_por_disparo[lado];
+    v1::NumerosDoLado {
+        vida_da_nave_mae: resultado.vida_da_nave_mae[lado],
+        // Poucas naves por lado: cabe com folga.
+        naves_vivas: resultado.naves_vivas[lado] as i32,
+        laser: dano.laser,
+        missil: dano.missil,
+        bomba: dano.bomba,
+        segurado_por_defletor: resultado.segurado_por_defletor[lado],
+        segurado_por_escudo: resultado.segurado_por_escudo[lado],
+        consertado: resultado.consertado[lado],
+    }
+}
+
+fn momento(momento: Momento) -> v1::MomentoDecisivo {
+    let queda = match momento {
+        Momento::Queda(queda) => queda,
+        Momento::Parelho => return sem_queda(v1::TipoDeMomento::Parelho),
+        Momento::Virada => return sem_queda(v1::TipoDeMomento::Virada),
+    };
+    let defletor = match queda.defletor {
+        Defletor::Sem => v1::DefletorNaQueda::Sem,
+        Defletor::Gasto => v1::DefletorNaQueda::Gasto,
+        Defletor::Carregado => v1::DefletorNaQueda::Carregado,
+        Defletor::Atravessado => v1::DefletorNaQueda::Atravessado,
+    };
+    let classe = match queda.classe {
+        Classe::Interceptador => v1::ClasseDaNave::Interceptador,
+        Classe::Cruzador => v1::ClasseDaNave::Cruzador,
+        Classe::Artilheiro => v1::ClasseDaNave::Artilheiro,
+    };
+    let arma = queda.arma.map_or(v1::Disparo::NaoInformado, arma);
+    v1::MomentoDecisivo {
+        tipo: v1::TipoDeMomento::Queda.into(),
+        passo: queda.passo,
+        peca: queda.peca as u32,
+        distancia: queda.distancia.into(),
+        defletor: defletor.into(),
+        hangar: queda.hangar,
+        arma: arma.into(),
+        classe: classe.into(),
+    }
+}
+
+fn sem_queda(tipo: v1::TipoDeMomento) -> v1::MomentoDecisivo {
+    v1::MomentoDecisivo {
+        tipo: tipo.into(),
+        ..Default::default()
+    }
+}
+
+fn arma(arma: Arma) -> v1::Disparo {
+    match arma {
+        Arma::Laser => v1::Disparo::Laser,
+        Arma::Missil => v1::Disparo::Missil,
+        Arma::Bomba => v1::Disparo::Bomba,
     }
 }
 
@@ -647,9 +717,7 @@ fn eventos(lista: &[Evento]) -> v1::EventosDaLuta {
             } => {
                 alvo = atingida;
                 disparo = match saiu {
-                    Disparo::Arma(Arma::Laser) => v1::Disparo::Laser,
-                    Disparo::Arma(Arma::Missil) => v1::Disparo::Missil,
-                    Disparo::Arma(Arma::Bomba) => v1::Disparo::Bomba,
+                    Disparo::Arma(qual) => arma(qual),
                     Disparo::Pulso => v1::Disparo::Pulso,
                 };
                 v1::TipoDeEvento::Tiro

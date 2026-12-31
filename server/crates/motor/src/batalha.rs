@@ -893,7 +893,7 @@ fn nova_nave_mae(k: &Constantes, lado: Lado, peca: &Peca, pecas: &[Peca]) -> Uni
 
 /// Quadrante de partida. O cubo fica nos setores e colunas do meio, com a
 /// frente virada para a linha neutra.
-fn celula_inicial(lado: Lado, peca: &Peca) -> Celula {
+pub fn celula_inicial(lado: Lado, peca: &Peca) -> Celula {
     let espaco = usize::from(peca.espaco);
     let (fila, coluna) = (espaco / 3, espaco % 3 + 1);
     let linha = match lado {

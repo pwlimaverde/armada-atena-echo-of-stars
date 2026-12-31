@@ -87,6 +87,9 @@ jobs:
         run: tr -d '\r' < doc_dev/planejamento_inicial/servidor/dados/campanha_e_academia.json | cmp - server/crates/api/dados/campanha_e_academia.json
       - name: Vidas das lutas do servidor mínimo iguais às geradas
         run: node server/crates/servidor_minimo/testes/gerar_vidas.js | cmp - server/crates/servidor_minimo/testes/vidas.jsonl
+      # Também confere a frase do resultado com a função do protótipo, em 2.000 lutas.
+      - name: Resumos das lutas do servidor mínimo iguais aos gerados
+        run: node server/crates/servidor_minimo/testes/gerar_resumos.js | cmp - server/crates/servidor_minimo/testes/resumos.jsonl
       - name: Números da Arena e do treino, lições e missões iguais aos do protótipo
         run: node server/crates/api/testes/conferir_regras.js
 
