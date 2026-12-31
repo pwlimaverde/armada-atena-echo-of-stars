@@ -1,16 +1,18 @@
 extends "res://testes/conferencia.gd"
 ## Libera, sobe e troca atributos pela tela, contra o servidor do jogo.
 ##
-## Precisa de uma conta com as peças iniciais e moedas para liberar uma nave e subir duas
-## peças ao nível 2, mas não para o nível 3.
+## Precisa de uma conta com as peças iniciais e moedas para liberar duas peças e subir duas
+## ao nível 2, mas não para o nível 3.
 ## godot --headless --path app/godot res://testes/conferir_evolucao.tscn
-## No fim, Interceptador Ferro e Reator estão no nível 2, e o CI confere o que foi cobrado.
+## No fim, a Oficina está no nível 1, Interceptador Ferro e Reator estão no 2, e o CI confere o que foi cobrado.
 
 var _tela: TelaDeEvolucao
 
+@onready var _servidor: ClienteDoJogo = Servidor
+
 
 func _etapas() -> Array[Callable]:
-	return [_abrir_a_tela, _liberar_com_dois_toques, _subir_com_dois_toques, _trocar_de_graca, _recusar_sem_moedas, _subir_o_modulo, _voltar_e_abrir]
+	return [_abrir_a_tela, _insistir_no_modulo, _liberar_com_dois_toques, _subir_com_dois_toques, _trocar_de_graca, _recusar_sem_moedas, _subir_o_modulo, _voltar_e_abrir]
 
 
 func _abrir_a_tela() -> void:
@@ -35,6 +37,39 @@ func _abrir_a_evolucao(botao: Button) -> void:
 		return
 	_tela = _principal.tela()
 	await _esperar(func() -> bool: return _tela.aviso() == tr("EVOLUCAO_DICA"), "as peças do servidor")
+
+
+## O toque que chega depois da resposta cai no mesmo botão, que já oferece o nível 2. O saldo
+## paga: só a tela impede a segunda compra.
+func _insistir_no_modulo() -> void:
+	_apertar(_tela.peca("bo"))
+	var antes: int = _numeros(_tela.moedas())[0]
+	var custo: int = _numeros(_tela.evoluir().text)[-1]
+	_clicar(_tela.evoluir())
+	await _esperar(func() -> bool: return _tela.aviso() == tr("EVOLUCAO_LIBERADA") % tr("PECA_BO"), "a compra do módulo")
+	if _falhou:
+		return
+	_exigir(_numeros(_tela.evoluir().text)[-1] <= _numeros(_tela.moedas())[0], "o saldo não paga a segunda compra: a conferência não prova nada")
+	# Juntos, passam do intervalo do botão: cada toque precisa recomeçá-lo.
+	for toque: int in 8:
+		_clicar(_tela.evoluir())
+		await get_tree().create_timer(0.2).timeout
+	await _esperar(func() -> bool: return not _servidor.evoluindo() and not _tela.evoluir().disabled, "o botão de volta")
+	var depois: int = _numeros(_tela.moedas())[0]
+	print("INSISTENCIA bo: %d - %d = %d" % [antes, custo, depois])
+	_exigir(depois == antes - custo, "insistir cobrou de novo: o saldo foi de %d para %d" % [antes, depois])
+	_no_nivel("bo", 1)
+
+
+## Como o dedo: vale também em botão desligado, que `_apertar` recusa.
+func _clicar(botao: Button) -> void:
+	for apertado: bool in [true, false]:
+		var evento: InputEventMouseButton = InputEventMouseButton.new()
+		evento.button_index = MOUSE_BUTTON_LEFT
+		evento.pressed = apertado
+		evento.position = botao.get_global_rect().get_center()
+		evento.global_position = evento.position
+		get_viewport().push_input(evento, true)
 
 
 func _liberar_com_dois_toques() -> void:
@@ -114,6 +149,7 @@ func _comprar(pronto: String, peca: String) -> void:
 	var depois: int = _numeros(_tela.moedas())[0]
 	print("COMPRA %s: %d - %d = %d" % [peca, antes, custo, depois])
 	_exigir(depois == antes - custo, "%s custa %d, e o saldo foi de %d para %d" % [peca, custo, antes, depois])
+	await _esperar(func() -> bool: return not _tela.evoluir().disabled, "o botão de volta")
 
 
 func _trocar(lugar: int, letra: String, ficam: Array[String]) -> void:

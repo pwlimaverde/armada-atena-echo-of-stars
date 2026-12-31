@@ -109,6 +109,6 @@ Contra o servidor de verdade, o CI cria a conta pela tela, abre o jogo de novo, 
 
 `testes/conferir_frota.tscn` monta a frota apertando os botões, contra o servidor de verdade. No fim, o CI compara as formações que ficaram no servidor.
 
-`testes/conferir_evolucao.tscn` libera, sobe e troca atributos, com dois toques em cada compra. A conta precisa de 240 moedas, que `testes/dar_moedas.sql` põe em banco de teste. No fim, o CI compara as peças e o que foi cobrado.
+`testes/conferir_evolucao.tscn` libera, sobe e troca atributos, com dois toques em cada compra. A conta precisa de 270 moedas, que `testes/dar_moedas.sql` põe em banco de teste. No fim, o CI compara as peças e o que foi cobrado.
 
 O CI faz isso em todo PR e guarda as telas da luta no artefato `telas-da-luta`. No Windows, o workflow `Biblioteca do cliente no Windows` abre o jogo em uma janela e guarda `telas-da-luta-windows`. Script ou recurso novo gera `.uid` ou `.import`: versione junto. Se faltar algum, o CI falha e os entrega no artefato `arquivos-da-importacao`.
