@@ -12,6 +12,7 @@ mod luta;
 mod pedido;
 mod placas;
 mod rede;
+mod resumo;
 
 pub use conta::{Cofre, Token};
 pub use destino::Destino;
@@ -26,3 +27,4 @@ pub use luta::{Acao, Celula, Disparo, Evento, Lado, Luta, LutaInvalida, Peca, Re
 pub use pedido::{Escolha, ForcaDoTreino, LutaPendente, PedidoDeLuta};
 pub use placas::{Area, Corpo, Placa, arrumar};
 pub use rede::{Conexao, Plataforma};
+pub use resumo::{MotivoDoRival, NaveDaFrota, Resumo};

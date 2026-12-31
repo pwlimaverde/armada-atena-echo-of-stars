@@ -26,6 +26,7 @@ A resposta é uma `Luta`, com o formato explicado no [contrato](../contrato/prot
 - **`eventos`:** em colunas. O evento `i` é o item `i` de cada lista.
 - **Numeração das peças:** nave-mãe e naves de `time_a`, depois as de `time_b`, sem os módulos.
 - **`vidas`:** a vida cheia de cada peça, nessa numeração.
+- **`numeros_a`, `numeros_b`, `momento` e `criterio_do_tempo`:** os números e a frase do resultado, de [`testes/resumos.jsonl`](testes/resumos.jsonl). A função `montar` de `testes/gerar_resumos.js` é o modelo de como o app faz a frase.
 
 ## Vida final esperada
 

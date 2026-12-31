@@ -2,6 +2,8 @@
 
 use contrato::v1;
 
+use crate::resumo::{MotivoDoRival, NaveDaFrota, Resumo};
+
 const COLUNAS: u32 = 5;
 const CELULAS_POR_SETOR: u32 = 35;
 const CELULAS: u32 = 175;
@@ -24,12 +26,23 @@ pub struct Luta {
     /// Quanto a luta dura. Um passo é 0,1 segundo.
     pub passos: i32,
     pub resultado: Resultado,
+    /// Vale prêmio e conta no limite do dia.
+    pub da_arena: bool,
+    /// Na ordem em que o rival a montou, sem a nave-mãe.
+    pub frota_do_rival: Vec<NaveDaFrota>,
+    /// Códigos. O que ele acoplou duas vezes vem duas vezes.
+    pub modulos_do_rival: Vec<String>,
+    pub resumo: Resumo,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Rival {
     pub apelido: String,
     pub nivel: i32,
+    /// Média das peças dele.
+    pub nivel_medio: f64,
+    /// Só na Arena e no treino.
+    pub motivo: Option<MotivoDoRival>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -152,6 +165,15 @@ impl TryFrom<v1::Luta> for Luta {
             v1::ResultadoDaLuta::Empate => Resultado::Empate,
             v1::ResultadoDaLuta::NaoInformado => return Err(invalida("sem resultado")),
         };
+        let resumo = Resumo::ler(&luta);
+        let da_arena = luta.tipo() == v1::TipoDeLuta::Premio;
+        let (naves, modulos): (Vec<_>, Vec<_>) = luta
+            .time_b
+            .iter()
+            .filter(|peca| peca.peca != NAVE_MAE)
+            .partition(|peca| !peca.atributos.is_empty());
+        let frota_do_rival = naves.into_iter().map(NaveDaFrota::ler).collect();
+        let modulos_do_rival = modulos.iter().map(|peca| peca.peca.clone()).collect();
         let rival = luta.rival.ok_or_else(|| invalida("sem rival"))?;
         let pecas = pecas(&luta.time_a, &luta.time_b, &luta.vidas)?;
         let eventos = eventos(
@@ -161,13 +183,19 @@ impl TryFrom<v1::Luta> for Luta {
         Ok(Self {
             id: luta.id,
             rival: Rival {
-                apelido: rival.apelido,
+                motivo: MotivoDoRival::ler(rival.motivo()),
+                nivel_medio: rival.nivel_medio,
                 nivel: rival.nivel,
+                apelido: rival.apelido,
             },
             pecas,
             eventos,
             passos: luta.passos,
             resultado,
+            da_arena,
+            frota_do_rival,
+            modulos_do_rival,
+            resumo,
         })
     }
 }

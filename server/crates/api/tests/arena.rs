@@ -603,6 +603,7 @@ async fn luta_antiga_e_refeita_com_os_numeros_da_versao_dela(banco: PgPool) {
     assert_eq!(repetida.resultado, antiga.resultado);
     assert_eq!(antiga.vidas[0], 650.0);
     assert_eq!(repetida.vidas, antiga.vidas);
+    assert_eq!(repetida.resumo, antiga.resumo);
 
     // Voltar aos números antigos reativa a versão, sem criar outra.
     let volta = Cenario {
@@ -735,6 +736,18 @@ async fn resposta_da_luta_traz_rival_identificado_times_e_eventos(banco: PgPool)
     assert_eq!(pecas(&luta.time_b)[0], peca("t", 1, 7, 0));
     // "t", "fc" e "sa" do jogador, sem os módulos; depois, a nave-mãe do rival.
     assert_eq!(luta.vidas[..4], [650.0, 760.0, 450.0, 650.0]);
+
+    let numeros = [luta.numeros_a.unwrap(), luta.numeros_b.unwrap()];
+    assert!(
+        numeros
+            .iter()
+            .all(|n| (0.0..=1.0).contains(&n.vida_da_nave_mae))
+    );
+    assert!(numeros.iter().any(|n| n.laser + n.missil + n.bomba > 0.0));
+    assert_ne!(
+        luta.momento.unwrap().tipo(),
+        v1::TipoDeMomento::NaoInformado
+    );
 
     let eventos = luta.eventos.unwrap();
     let total = eventos.passos.len();

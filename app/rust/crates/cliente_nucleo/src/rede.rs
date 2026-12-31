@@ -21,6 +21,9 @@ const PRAZO_DA_CONEXAO: Duration = Duration::from_secs(5);
 const PRAZO_DO_PEDIDO: Duration = Duration::from_secs(12);
 const TENTATIVAS: u32 = 3;
 const ESPERA_ENTRE_TENTATIVAS: Duration = Duration::from_millis(500);
+/// O servidor aceita uma luta por segundo por conta: sair da luta e pedir outra logo
+/// em seguida passa disso.
+const ESPERA_ENTRE_LUTAS: Duration = Duration::from_millis(1100);
 /// Vale duas vezes, no intervalo e na espera: a conexão que morreu com o app em
 /// segundo plano cai antes do prazo do pedido, e a repetição já abre outra.
 const CONFERIR_CONEXAO: Duration = Duration::from_secs(4);
@@ -204,8 +207,19 @@ impl Conexao {
         Ok(eu.into())
     }
 
-    /// Repete sozinho quando a rede falha: a `chave` impede pagar duas vezes.
+    /// Repete sozinho quando a rede falha ou quando a luta anterior acabou de sair: a
+    /// `chave` impede pagar duas vezes.
     pub async fn lutar(&self, pedido: PedidoDeLuta) -> Result<Luta, Erro> {
+        for _ in 1..TENTATIVAS {
+            match self.lutar_agora(pedido).await {
+                Err(erro) if erro.codigo() == "lutas_demais" => sleep(ESPERA_ENTRE_LUTAS).await,
+                resposta => return resposta,
+            }
+        }
+        self.lutar_agora(pedido).await
+    }
+
+    async fn lutar_agora(&self, pedido: PedidoDeLuta) -> Result<Luta, Erro> {
         let resposta = match pedido.escolha {
             Escolha::Arena => {
                 let forca = v1::ForcaDoTreino::NaoInformada;

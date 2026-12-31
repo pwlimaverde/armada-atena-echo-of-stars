@@ -1,7 +1,8 @@
 keys,pt_BR
 INICIO_TITULO,Armada Atena
 INICIO_SUBTITULO,Eco das Estrelas
-INICIO_LUTAR,Lutar
+INICIO_LUTAR,Treinar
+INICIO_ARENA,Arena
 INICIO_FROTA,Montar a frota
 INICIO_COMANDANTE,Comandante %s
 CONTA_APELIDO,Escolha seu nome de comandante
@@ -20,7 +21,8 @@ BATALHA_PULAR,Pular
 VELOCIDADE_METADE,"0,5x"
 VELOCIDADE_NORMAL,1x
 VELOCIDADE_DOBRO,2x
-BATALHA_LUTAR_DE_NOVO,Lutar de novo
+BATALHA_COMECAR,Começar
+BATALHA_VER_RESULTADO,Ver resultado
 BATALHA_TENTAR_DE_NOVO,Tentar de novo
 RESULTADO_VITORIA,Vitória
 RESULTADO_DERROTA,Derrota
@@ -153,3 +155,57 @@ RECUSA_ATRIBUTO_REPETIDO,Esta nave já tem este atributo. Escolha outro.
 RECUSA_PRIMEIRO_ATRIBUTO_SEM_ARMA,O atributo do nível 1 precisa ser uma arma.
 RECUSA_PECA_NAO_LIBERADA,Você ainda não liberou esta peça.
 RECUSA_NIVEL_MAXIMO,Esta peça já está no nível máximo.
+ARENA_TITULO,Arena
+ARENA_SOBRE,"O jogo escolhe um rival do seu nível, com peças parecidas. A formação dele é secreta até a luta começar."
+ARENA_CARREGANDO,Buscando as suas lutas de hoje…
+ARENA_RESTAM,Lutas com prêmio que restam hoje: %d
+ARENA_ENCERRADA,As lutas com prêmio de hoje acabaram. O treino continua livre.
+ARENA_DESAFIAR,Desafiar
+ARENA_TREINAR,Treinar sem prêmio
+RIVAL_NIVEL,Nível {nivel} - nível médio das peças: {medio}
+RIVAL_PARECIDO,"Mesmo nível, peças parecidas, força próxima"
+RIVAL_COMPUTADOR,Time do computador
+RIVAL_NAVE,"{nave} em {quadrante}, nível {nivel}: {atributos}"
+RIVAL_NAVE_COM_DEFLETOR,"{nave} em {quadrante}, nível {nivel}, com defletor: {atributos}"
+RIVAL_MODULOS,Módulos: {modulos}
+RIVAL_SEM_MODULOS,Módulos: nenhum
+RESULTADO_PREMIO,+{xp} de experiência e +{moedas} moedas
+RESULTADO_SEM_PREMIO,Sem prêmio
+RESULTADO_PROXIMO,Próximo rival
+RESULTADO_TREINAR,Treinar
+RESULTADO_TREINAR_DE_NOVO,Treinar de novo
+RESULTADO_AJUSTAR,Ajustar a frota
+RESULTADO_FROTA,A frota de %s
+RESULTADO_NUMEROS,Números da luta
+FRASE_PARELHO,Luta parelha até o último instante.
+FRASE_VIRADA_SUA,"Você virou no fim, com a nave-mãe exposta sofrendo o dobro do dano."
+FRASE_VIRADA_DO_RIVAL,"O rival virou no fim, com a nave-mãe exposta sofrendo o dobro do dano."
+FRASE_QUEDA_SUA,"Aos {segundos} s, seu {nave} caiu a {distancia} da nave-mãe{defletor}{hangar}{arma}."
+FRASE_QUEDA_DO_RIVAL,"Aos {segundos} s, o {nave} de {rival} caiu a {distancia} da nave-mãe{defletor}{hangar}{arma}."
+FRASE_DISTANCIA_1,1 quadrante
+FRASE_DISTANCIA,{quadrantes} quadrantes
+FRASE_DEFLETOR_SEM,", sem defletor"
+FRASE_DEFLETOR_GASTO,", com o defletor já gasto"
+FRASE_DEFLETOR_CARREGADO,", com o defletor ainda carregado"
+FRASE_DEFLETOR_ATRAVESSADO,", com o defletor ainda carregado, porque a bomba passa direto"
+FRASE_HANGAR_GASTO,", e gastou o Hangar"
+FRASE_ARMA_LASER,". Pesou o laser, forte contra {classe}"
+FRASE_ARMA_MISSIL,". Pesou o míssil, forte contra {classe}"
+FRASE_ARMA_BOMBA,". Pesou a bomba, forte contra {classe}"
+CLASSE_INTERCEPTADOR,Interceptadores
+CLASSE_CRUZADOR,Cruzadores
+CLASSE_ARTILHEIRO,Artilheiros
+FIM_NAVE_MAE_DO_RIVAL,A nave-mãe rival foi destruída em {segundos} s.
+FIM_NAVE_MAE_SUA,Sua nave-mãe foi destruída em {segundos} s.
+FIM_NAVES_MAE,As duas naves-mãe caíram juntas.
+FIM_TEMPO,O tempo acabou.
+FIM_TEMPO_PELA_NAVE_MAE,O tempo acabou. Venceu quem feriu mais a nave-mãe rival.
+FIM_TEMPO_PELAS_NAVES,O tempo acabou. Venceu quem causou mais dano às naves rivais.
+NUMERO_NAVE_MAE,Nave-mãe no fim
+NUMERO_NAVES,Naves restantes
+NUMERO_LASER,Dano de laser
+NUMERO_MISSIL,Dano de míssil
+NUMERO_BOMBA,Dano de bomba
+NUMERO_DEFLETOR,Segurado pelo defletor
+NUMERO_ESCUDO,Segurado por escudo
+NUMERO_CONSERTO,Consertado

@@ -3,16 +3,26 @@
 use std::sync::Arc;
 
 use motor::formacao::Codigo;
-use motor::{Constantes, ErroConstantes, Mapa, Peca, Resultado};
+use motor::{Constantes, ErroConstantes, ErroFormacao, Mapa, Peca, Resultado};
 use sqlx::{PgPool, PgTransaction};
 use tokio::sync::{OnceCell, Semaphore};
 use tokio::task::spawn_blocking;
 
 use crate::erro::Erro;
+use crate::resumo::{Resumo, resumir};
 
 /// Lutas calculadas ao mesmo tempo. As outras esperam a vez, sem parar os demais
 /// pedidos.
 const CALCULOS_SIMULTANEOS: usize = 2;
+
+/// Uma luta calculada, com o que o app mostra dela, tudo com os mesmos números.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Calculo {
+    pub resultado: Resultado,
+    /// Vida cheia de cada peça, na numeração dos eventos.
+    pub vidas: Vec<f64>,
+    pub resumo: Resumo,
+}
 
 pub struct MotorAtivo {
     texto: &'static str,
@@ -46,26 +56,20 @@ impl MotorAtivo {
             .copied()
     }
 
-    pub async fn simular(&self, a: &[Peca], b: &[Peca]) -> Result<Resultado, Erro> {
+    pub async fn simular(&self, a: &[Peca], b: &[Peca]) -> Result<Calculo, Erro> {
         self.com(Arc::clone(&self.constantes), a, b).await
     }
 
-    /// Vida cheia de cada peça da luta, na numeração dos eventos.
-    pub fn vidas(&self, a: &[Peca], b: &[Peca]) -> Vec<f64> {
-        vidas(&self.constantes, a, b)
-    }
-
-    /// Refaz uma luta com os números da versão dela. Devolve também as vidas, como
-    /// em [`Self::vidas`].
+    /// Refaz uma luta com os números da versão dela.
     pub async fn refazer(
         &self,
         transacao: &mut PgTransaction<'_>,
         versao: i32,
         a: &[Peca],
         b: &[Peca],
-    ) -> Result<(Resultado, Vec<f64>), Erro> {
+    ) -> Result<Calculo, Erro> {
         if self.versao.get() == Some(&versao) {
-            return Ok((self.simular(a, b).await?, self.vidas(a, b)));
+            return self.simular(a, b).await;
         }
         let texto = sqlx::query_scalar!(
             r#"SELECT constantes::text AS "constantes!" FROM motor_versao WHERE versao = $1"#,
@@ -74,11 +78,10 @@ impl MotorAtivo {
         .fetch_one(&mut **transacao)
         .await?;
         let antigas = Constantes::ler(&texto).map_err(|erro| Erro::Interno(erro.to_string()))?;
-        let vidas = vidas(&antigas, a, b);
-        Ok((self.com(Arc::new(antigas), a, b).await?, vidas))
+        self.com(Arc::new(antigas), a, b).await
     }
 
-    async fn com(&self, k: Arc<Constantes>, a: &[Peca], b: &[Peca]) -> Result<Resultado, Erro> {
+    async fn com(&self, k: Arc<Constantes>, a: &[Peca], b: &[Peca]) -> Result<Calculo, Erro> {
         let vez = Arc::clone(&self.calculos)
             .acquire_owned()
             .await
@@ -88,12 +91,28 @@ impl MotorAtivo {
         spawn_blocking(move || {
             // A vez acaba com a conta, mesmo que o pedido desista antes.
             let _vez = vez;
-            motor::simular(&k, &mapa, &a, &b)
+            calcular(&k, &mapa, &a, &b)
         })
         .await
         .map_err(|erro| Erro::Interno(erro.to_string()))?
         .map_err(|erro| Erro::Interno(erro.to_string()))
     }
+}
+
+pub fn calcular(
+    k: &Constantes,
+    mapa: &Mapa,
+    a: &[Peca],
+    b: &[Peca],
+) -> Result<Calculo, ErroFormacao> {
+    let resultado = motor::simular(k, mapa, a, b)?;
+    let vidas = vidas(k, a, b);
+    let resumo = resumir(k, mapa, a, b, &vidas, &resultado);
+    Ok(Calculo {
+        resultado,
+        vidas,
+        resumo,
+    })
 }
 
 fn vidas(k: &Constantes, a: &[Peca], b: &[Peca]) -> Vec<f64> {

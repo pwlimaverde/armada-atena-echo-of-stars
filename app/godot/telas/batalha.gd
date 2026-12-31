@@ -1,10 +1,15 @@
 class_name TelaDaBatalha
 extends Tela
-## Pede uma luta, mostra o campo e o resultado que o servidor mandou.
+## Pede uma luta, apresenta o rival, mostra o campo e quem o servidor disse que venceu.
 
+## Depois da apresentação do rival, com o campo pronto.
+signal luta_comecou(leitor: LeitorDaLuta)
 signal luta_terminou
 
 const SEGUNDOS_DO_AVISO: float = 5.0
+const SEGUNDOS_DA_APRESENTACAO: float = 3.0
+## Recusas em que tentar de novo não adianta, porque falta montar a frota.
+const SEM_FROTA: Array[String] = ["naves_faltando", "sem_formacao_ativa"]
 ## O botão passa por elas nesta ordem.
 const VELOCIDADES: Array[float] = [1.0, 2.0, 0.5]
 const TEXTOS_DAS_VELOCIDADES: Array[String] = ["VELOCIDADE_NORMAL", "VELOCIDADE_DOBRO", "VELOCIDADE_METADE"]
@@ -15,6 +20,9 @@ var _esperando: bool = false
 var _chave_esperada: String = ""
 var _relogio_do_aviso: Tween
 var _velocidade: int = 0
+var _relogio_da_apresentacao: Tween
+## O que o botão grande faz agora.
+var _acao: Callable
 
 @onready var _servidor: ClienteDoJogo = Servidor
 @onready var _campo: Campo = $Campo
@@ -23,6 +31,10 @@ var _velocidade: int = 0
 @onready var _vida_do_rival: ProgressBar = $Margem/Coluna/Painel/Rival/Vida
 @onready var _nome_do_rival: Label = $Margem/Coluna/Painel/Rival/Nome
 @onready var _tempo: Label = $Margem/Coluna/Painel/Tempo
+@onready var _apresentacao: Control = $Margem/Coluna/Apresentacao
+@onready var _rival: Label = $Margem/Coluna/Apresentacao/Nome
+@onready var _nivel_do_rival: Label = $Margem/Coluna/Apresentacao/Nivel
+@onready var _motivo: Label = $Margem/Coluna/Apresentacao/Motivo
 @onready var _espaco: Control = $Margem/Coluna/Espaco
 @onready var _aviso: Label = $Margem/Coluna/Aviso
 @onready var _voltar: Button = $Margem/Coluna/Botoes/Voltar
@@ -39,7 +51,7 @@ func _ready() -> void:
 	_campo.vida_da_nave_mae_mudou.connect(_ao_mudar_nave_mae)
 	_campo.nave_mae_exposta.connect(_ao_ficar_exposta)
 	_campo.terminou.connect(_ao_terminar)
-	_lutar.pressed.connect(pedir_luta)
+	_lutar.pressed.connect(func() -> void: _acao.call())
 	_voltar.pressed.connect(pediu_voltar.emit)
 	_pausar.pressed.connect(_ao_pausar)
 	_mudar_velocidade.pressed.connect(_ao_mudar_velocidade)
@@ -54,13 +66,25 @@ func _process(_delta: float) -> void:
 
 
 func pedir_luta() -> void:
-	_esperar(_servidor.treinar())
+	_esperar(_servidor.lutar())
+
+
+func treinar() -> void:
+	_servidor.escolher_arena(false)
+	pedir_luta()
 
 
 ## Assiste de novo à luta que tem esta chave.
 func repetir_luta(chave: String) -> void:
 	_esperar(chave)
 	_servidor.repetir_luta(chave)
+
+
+## Nome, nível e motivo da escolha do rival. Vazia fora da apresentação.
+func apresentacao() -> PackedStringArray:
+	if not _apresentacao.visible:
+		return []
+	return [_rival.text, _nivel_do_rival.text, _motivo.text]
 
 
 func campo() -> Campo:
@@ -84,6 +108,7 @@ func _esperar(chave: String) -> void:
 	_chave_esperada = chave
 	set_process(false)
 	_campo.parar()
+	_parar_apresentacao()
 	_painel.hide()
 	_controles.hide()
 	_lutar.hide()
@@ -95,12 +120,31 @@ func _ao_receber_luta(leitor_novo: LeitorDaLuta) -> void:
 	if not _esperando or leitor_novo.chave() != _chave_esperada:
 		return
 	_esperando = false
+	_avisar("")
+	_rival.text = leitor_novo.apelido_do_rival()
+	_nivel_do_rival.text = leitor_novo.nivel_do_rival()
+	_motivo.text = leitor_novo.motivo_do_rival()
+	_espaco.hide()
+	_apresentacao.show()
+	_mostrar_botao("BATALHA_COMECAR", _comecar.bind(leitor_novo))
+	_relogio_da_apresentacao = create_tween()
+	_relogio_da_apresentacao.tween_interval(SEGUNDOS_DA_APRESENTACAO)
+	_relogio_da_apresentacao.tween_callback(_comecar.bind(leitor_novo))
+
+
+func _parar_apresentacao() -> void:
+	if _relogio_da_apresentacao != null:
+		_relogio_da_apresentacao.kill()
+	_apresentacao.hide()
+	_espaco.show()
+
+
+func _comecar(leitor_novo: LeitorDaLuta) -> void:
+	_parar_apresentacao()
 	_leitor = leitor_novo
 	_nome_do_rival.text = "%s: %s" % [tr("BATALHA_RIVAL"), leitor_novo.apelido_do_rival()]
 	_vida_do_jogador.value = 1.0
 	_vida_do_rival.value = 1.0
-	_avisar("")
-	# A falha atrasada de outro pedido pode ter mostrado o botão.
 	_lutar.hide()
 	_painel.show()
 	_pausar.text = tr("BATALHA_PAUSAR")
@@ -109,6 +153,7 @@ func _ao_receber_luta(leitor_novo: LeitorDaLuta) -> void:
 	_campo.area = _espaco.get_global_rect()
 	_campo.assistir(leitor_novo)
 	set_process(true)
+	luta_comecou.emit(leitor_novo)
 
 
 func _ao_falhar(chave: String, codigo: String, mensagem: String) -> void:
@@ -116,7 +161,15 @@ func _ao_falhar(chave: String, codigo: String, mensagem: String) -> void:
 	if not _esperando or (not chave.is_empty() and chave != _chave_esperada):
 		return
 	_avisar(_texto_da_falha(codigo, mensagem))
-	_mostrar_botao("BATALHA_TENTAR_DE_NOVO")
+	if codigo == "premios_do_dia_encerrados":
+		_mostrar_botao("RESULTADO_TREINAR", treinar)
+	elif codigo in SEM_FROTA:
+		_mostrar_botao("INICIO_FROTA", pediu_troca.emit.bind(Nome.FROTA))
+	elif codigo == "arena_fechada":
+		# A Academia, que abre a Arena, entra no app na G7. Até lá, só dá para voltar.
+		_voltar.grab_focus()
+	else:
+		_mostrar_botao("BATALHA_TENTAR_DE_NOVO", pedir_luta)
 
 
 func _ao_pausar() -> void:
@@ -151,8 +204,13 @@ func _ao_ficar_exposta(do_rival: bool) -> void:
 func _ao_terminar() -> void:
 	_controles.hide()
 	_avisar(tr("RESULTADO_" + String(_leitor.resultado()).to_upper()))
-	_mostrar_botao("BATALHA_LUTAR_DE_NOVO")
+	_mostrar_botao("BATALHA_VER_RESULTADO", _ver_resultado)
 	luta_terminou.emit()
+
+
+func _ver_resultado() -> void:
+	_servidor.guardar_luta_vista(_leitor)
+	pediu_troca.emit(Nome.RESULTADO)
 
 
 ## Fica até o próximo aviso. O que some sozinho ganha um relógio depois.
@@ -164,7 +222,8 @@ func _avisar(texto: String) -> void:
 	_aviso.visible = not texto.is_empty()
 
 
-func _mostrar_botao(texto: String) -> void:
+func _mostrar_botao(texto: String, acao: Callable) -> void:
+	_acao = acao
 	_lutar.text = tr(texto)
 	_lutar.show()
 	_lutar.grab_focus()

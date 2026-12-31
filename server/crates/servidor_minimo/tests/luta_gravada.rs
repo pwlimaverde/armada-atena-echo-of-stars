@@ -89,6 +89,22 @@ async fn chave_qualquer_traz_a_luta_padrao_com_12_pecas_e_todos_os_eventos() {
     assert_eq!(luta.resultado(), v1::ResultadoDaLuta::Derrota);
     assert_eq!(luta.passos, 365);
     assert_eq!(luta.vidas.len(), 12);
+    let numeros = luta.numeros_b.as_ref().unwrap();
+    assert_eq!(
+        (numeros.naves_vivas, numeros.consertado),
+        (0, 402.34000000000003)
+    );
+    let queda = v1::MomentoDecisivo {
+        tipo: v1::TipoDeMomento::Queda.into(),
+        passo: 52,
+        peca: 2,
+        distancia: 3,
+        defletor: v1::DefletorNaQueda::Gasto.into(),
+        hangar: true,
+        arma: v1::Disparo::NaoInformado.into(),
+        classe: v1::ClasseDaNave::Interceptador.into(),
+    };
+    assert_eq!(luta.momento, Some(queda));
     let eventos = luta.eventos.unwrap();
     assert_eq!(eventos.passos.len(), 1134);
     let tipos: HashSet<Tipo> = eventos.tipos().collect();

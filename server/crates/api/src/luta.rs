@@ -14,8 +14,9 @@ use crate::banco::segundos;
 use crate::conteudo::Conteudo;
 use crate::erro::{Erro, Motivo};
 use crate::limites::{LUTAS_SEM_PREMIO_GUARDADAS, LUTAS_SEM_PREMIO_POR_DIA};
-use crate::motor_ativo::MotorAtivo;
+use crate::motor_ativo::{Calculo, MotorAtivo};
 use crate::regras::{Premio, Regras};
+use crate::resumo::Resumo;
 use crate::{eu, time};
 
 /// O que toda luta usa do servidor.
@@ -65,6 +66,7 @@ pub struct Luta {
     pub resultado: Resultado,
     /// Vida cheia de cada peça, na numeração dos eventos.
     pub vidas: Vec<f64>,
+    pub resumo: Resumo,
     pub ganhou: Premio,
     /// Desta luta, de 1 a 3. Zero fora da campanha e sem vitória.
     pub estrelas: i16,
@@ -100,23 +102,28 @@ pub(crate) struct Nova {
     pub rival: Rival,
     pub time_a: Vec<Peca>,
     pub time_b: Vec<Peca>,
-    pub resultado: Resultado,
-    pub vidas: Vec<f64>,
+    pub calculo: Calculo,
     pub ganhou: Premio,
 }
 
 impl Nova {
     pub fn concluida(self, id: Uuid, eu: Placar) -> Luta {
+        let Calculo {
+            resultado,
+            vidas,
+            resumo,
+        } = self.calculo;
         Luta {
             id,
             motor: self.motor,
             tipo: self.tipo,
             rival: self.rival,
-            estrelas: estrelas(self.tipo, &self.time_a, &self.resultado),
+            estrelas: estrelas(self.tipo, &self.time_a, &resultado),
             time_a: self.time_a,
             time_b: self.time_b,
-            resultado: self.resultado,
-            vidas: self.vidas,
+            resultado,
+            vidas,
+            resumo,
             ganhou: self.ganhou,
             eu,
         }
@@ -155,7 +162,8 @@ pub(crate) async fn gravar(
     nova: &Nova,
     agora: SystemTime,
 ) -> Result<Uuid, Erro> {
-    let passos = i16::try_from(nova.resultado.passos).map_err(|e| Erro::Interno(e.to_string()))?;
+    let passos =
+        i16::try_from(nova.calculo.resultado.passos).map_err(|e| Erro::Interno(e.to_string()))?;
     let id = sqlx::query_scalar!(
         "INSERT INTO batalha (tipo, chave, atacante_id, computador_id, etapa, nivel, time_a, time_b,
                               motor, resultado, passos, xp_ganho, moedas_ganhas, dia, criada_em)
@@ -171,7 +179,7 @@ pub(crate) async fn gravar(
         time::para_json(&nova.time_a),
         time::para_json(&nova.time_b),
         nova.motor,
-        numero(nova.resultado.vencedor),
+        numero(nova.calculo.resultado.vencedor),
         passos,
         nova.ganhou.xp,
         nova.ganhou.moedas,
@@ -292,7 +300,11 @@ pub(crate) async fn repetir(
     };
 
     let (time_a, time_b) = (guardada.time_a.0, guardada.time_b.0);
-    let (resultado, vidas) = recursos
+    let Calculo {
+        resultado,
+        vidas,
+        resumo,
+    } = recursos
         .motor
         .refazer(transacao, guardada.motor, &time_a, &time_b)
         .await?;
@@ -321,6 +333,7 @@ pub(crate) async fn repetir(
         time_b,
         resultado,
         vidas,
+        resumo,
         ganhou: Premio {
             xp: guardada.xp_ganho,
             moedas: guardada.moedas_ganhas,

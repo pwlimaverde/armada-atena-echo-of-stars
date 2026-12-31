@@ -15,7 +15,7 @@ func _etapas() -> Array[Callable]:
 
 
 func _abrir_a_tela() -> void:
-	var abrir: Button = _principal.tela().get_node("Margem/Coluna/Frota")
+	var abrir: Button = _principal.tela().get_node("Margem/Coluna/Botoes/Frota")
 	await _esperar(abrir.is_visible_in_tree, "o botão da frota")
 	if _falhou:
 		return
@@ -133,7 +133,7 @@ func _voltar_e_abrir() -> void:
 	await _esperar(func() -> bool: return _principal.tela() is TelaDeInicio, "a volta")
 	if _falhou:
 		return
-	_apertar(_principal.tela().get_node("Margem/Coluna/Frota") as Button)
+	_apertar(_principal.tela().get_node("Margem/Coluna/Botoes/Frota") as Button)
 	_tela = _principal.tela()
 	_no_lugar("fc", "C3M")
 	_no_lugar("sa", "I1T")

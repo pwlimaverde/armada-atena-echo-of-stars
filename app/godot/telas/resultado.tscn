@@ -1,0 +1,110 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://telas/resultado.gd" id="1"]
+
+[node name="Resultado" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Margem" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"MargemDaTela"
+
+[node name="Coluna" type="VBoxContainer" parent="Margem"]
+layout_mode = 2
+
+[node name="Rolagem" type="ScrollContainer" parent="Margem/Coluna"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Conteudo" type="VBoxContainer" parent="Margem/Coluna/Rolagem"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+
+[node name="Titulo" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Titulo"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Frase" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Aviso"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Fim" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Premio" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Restam" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="TituloDaFrota" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Aviso"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Frota" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="TituloDosNumeros" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+layout_mode = 2
+theme_type_variation = &"Aviso"
+text = "RESULTADO_NUMEROS"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Numeros" type="GridContainer" parent="Margem/Coluna/Rolagem/Conteudo"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 32
+columns = 3
+
+[node name="Botoes" type="HFlowContainer" parent="Margem/Coluna"]
+layout_mode = 2
+alignment = 1
+
+[node name="Voltar" type="Button" parent="Margem/Coluna/Botoes"]
+custom_minimum_size = Vector2(140, 96)
+layout_mode = 2
+text = "BOTAO_VOLTAR"
+
+[node name="Ajustar" type="Button" parent="Margem/Coluna/Botoes"]
+custom_minimum_size = Vector2(220, 96)
+layout_mode = 2
+text = "RESULTADO_AJUSTAR"
+
+[node name="Proximo" type="Button" parent="Margem/Coluna/Botoes"]
+custom_minimum_size = Vector2(260, 96)
+layout_mode = 2

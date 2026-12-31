@@ -100,6 +100,7 @@ publicacao/             Compose, Caddy e publicar.sh. Sem código do jogo
 - **Eventos da luta em colunas:** um `repeated` por campo, e não uma mensagem por evento. Comprimidos, ficam em cerca de 2,9 KB, contra 3,3 KB em JSON e 4,0 KB com uma mensagem por evento (mediana de 200 lutas, em simulação). A ordem dos eventos se preserva.
 - **Vida e carga em `double`.** A maioria desses valores é quebrada, e `float` os arredondaria para economizar cerca de 0,9 KB por luta.
 - **Vida cheia na `Luta`:** a lista `vidas` segue a numeração dos eventos e usa os números da versão do motor da luta. Os eventos só trazem a vida depois de cada mudança.
+- **Resumo na `Luta`:** `numeros_a`, `numeros_b`, `momento` e `criterio_do_tempo` saem prontos do servidor, com os números da versão do motor da luta. O app só escolhe o texto: não decide qual foi o momento decisivo.
 - **Compressão gzip** na resposta da luta.
 - **Identificação:** metadado `authorization: Bearer <token>`, em tudo, menos criar conta e usar código. **Versão do app:** metadado `x-versao`.
 - **`chave` por luta:** repetir o pedido devolve a mesma luta, sem pagar de novo. Vale entre `Lutar`, `LutarLicao` e `LutarMissao`: chave já usada devolve a luta dela.
@@ -198,6 +199,7 @@ pedir Lutar -H 'authorization: Bearer <token>' \
 - **`cliente_godot`:** expõe o núcleo ao Godot com funções e sinais. A rede roda em threads do tokio, e o resultado volta por canal: objeto do Godot só é tocado na thread principal.
 - **GDScript:** recebe sinais e anima. Não fala com o servidor nem guarda regra.
 - **Troca de telas:** toda tela herda de `Tela` e pede a troca por sinal; só `Principal` troca, guarda o caminho e atende ao voltar (Esc, botão do Android). A barra de navegação entra em `principal.tscn`, na G12.
+- **Resposta na troca:** `Principal` desliga do `Servidor` a tela que sai. Sem isso, a resposta que chega no mesmo quadro tira o foco da tela nova.
 - **Dados no aparelho:** `user://` é a pasta `Armada Atena`, em `%APPDATA%` no Windows. Mudar o nome depois perde o que o jogador guardou.
 - **Endereço do servidor:** embutido na compilação. Um `override.cfg` ao lado do executável o troca, para testes ([como](../app/README.md#servidor-e-conta)).
 - **Conta:** o token fica em um arquivo de `user://`, só do dono, e nunca vai para o registro.
@@ -283,3 +285,4 @@ Na G13, no CI: o cliente passou pela entrada publicada, com certificado do `cert
 | 31/12/2026 | Na G13, por delegação do Paulo: em HTTPS, o app só aceita a autoridade embutida, e as raízes públicas saem dele; o endereço local, para testes, vale mais que o embutido e usa outro arquivo de conta; o token fica em arquivo só do dono, em `user://`; e token recusado leva a criar outra conta, sem apagar a antiga antes |
 | 31/12/2026 | Na G4, por delegação do Paulo: `Eu` ganha `limites`, um por rank alcançado, e `limites_dos_modulos`, para o app não guardar número do jogo; a montagem recusa na hora o que não cabe, com o código que o servidor daria; e a mudança por salvar fica na memória do app, por vaga |
 | 31/12/2026 | Na G5, por delegação do Paulo: `Eu` ganha `pecas`, com as 18 peças, o custo de cada nível e os atributos possíveis, para o app não guardar custo; a evolução é uma tela própria, aberta pela Frota; e tocar em uma arma que a nave já usa em outro nível troca as duas de lugar, como no protótipo |
+| 31/12/2026 | Na G6, por delegação do Paulo: `Luta` ganha os números de cada lado, o momento decisivo e o critério do tempo, para o app montar a frase do protótipo sem guardar número do jogo. Repetir a `chave` refaz tudo com os números da versão da luta |

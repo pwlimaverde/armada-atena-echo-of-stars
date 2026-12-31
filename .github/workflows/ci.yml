@@ -87,6 +87,9 @@ jobs:
         run: tr -d '\r' < doc_dev/planejamento_inicial/servidor/dados/campanha_e_academia.json | cmp - server/crates/api/dados/campanha_e_academia.json
       - name: Vidas das lutas do servidor mínimo iguais às geradas
         run: node server/crates/servidor_minimo/testes/gerar_vidas.js | cmp - server/crates/servidor_minimo/testes/vidas.jsonl
+      # Também confere a frase do resultado com a função do protótipo, em 2.000 lutas.
+      - name: Resumos das lutas do servidor mínimo iguais aos gerados
+        run: node server/crates/servidor_minimo/testes/gerar_resumos.js | cmp - server/crates/servidor_minimo/testes/resumos.jsonl
       - name: Números da Arena e do treino, lições e missões iguais aos do protótipo
         run: node server/crates/api/testes/conferir_regras.js
 
@@ -359,6 +362,10 @@ jobs:
           token=$(cat "$guardada")
           test "${#token}" = 64
 
+          echo "== a Arena fechada mostra a frase do servidor"
+          timeout 300 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_desafio.tscn -- --fechada > "$RUNNER_TEMP/fechada.txt" 2>&1 || true
+          conferir fechada
+
           # A Academia no app é da G7: a lição 1, que abre o treino, é vencida pela linha de comando, com a conta do app.
           "$RUNNER_TEMP/grpcurl" -max-time 10 -cacert "$RUNNER_TEMP/https/ca/ca.pem" -import-path server/crates/contrato/proto \
             -proto armada/v1/jogo.proto -H 'x-versao: 0.1.0' -H "authorization: Bearer $token" \
@@ -366,8 +373,6 @@ jobs:
             jogo.exemplo.test:8443 armada.v1.Jogo/LutarLicao | jq -e '.resultado == "RESULTADO_DA_LUTA_VITORIA"'
 
           echo "== abrir de novo: a conta continua, e o token vai nos pedidos"
-          # Uma luta por segundo por conta.
-          sleep 1.1
           abrir treino "--treinar=Bia Cometa" || true
           conferir treino
           grep -q "^CASO servidor " "$RUNNER_TEMP/treino.txt"
@@ -413,6 +418,21 @@ jobs:
             WHERE j.apelido = 'Bia Cometa' AND valor < 0 ORDER BY m.id" | tee "$RUNNER_TEMP/gastos.txt"
           printf 'liberar|bo:1|-30\nliberar|fi:1|-30\nsubir|fi:2|-100\nsubir|br:2|-100\n' | diff - "$RUNNER_TEMP/gastos.txt"
 
+          echo "== desafiar pela tela até o fim das lutas do dia: 10 rivais diferentes e do mesmo nível, e a 11ª vira treino"
+          # Antes da luta, o que o servidor manda não fala do rival.
+          "$RUNNER_TEMP/grpcurl" -max-time 10 -emit-defaults -cacert "$RUNNER_TEMP/https/ca/ca.pem" -import-path server/crates/contrato/proto \
+            -proto armada/v1/jogo.proto -H 'x-versao: 0.1.0' -H "authorization: Bearer $token" \
+            jogo.exemplo.test:8443 armada.v1.Jogo/VerEu > "$RUNNER_TEMP/eu.json"
+          jq -e '.lutasRestantes == 10 and ([paths | map(tostring) | join(".") | select(test("rival|time|computador"; "i"))] == [])' "$RUNNER_TEMP/eu.json"
+          timeout 300 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_desafio.tscn > "$RUNNER_TEMP/desafio.txt" 2>&1 || true
+          conferir desafio
+          psql "$jogo" -At -c "SELECT count(*), count(DISTINCT t.id), count(*) FILTER (WHERE t.nivel <> b.nivel)
+            FROM batalha b JOIN jogador j ON j.id = b.atacante_id JOIN time_computador t ON t.id = b.computador_id WHERE j.apelido = 'Bia Cometa' AND tipo = 'premio'" | tee "$RUNNER_TEMP/premiadas.txt"
+          grep -qx "10|10|0" "$RUNNER_TEMP/premiadas.txt"
+          psql "$jogo" -At -c "SELECT 'RIVAL ' || t.apelido FROM batalha b JOIN jogador j ON j.id = b.atacante_id
+            JOIN time_computador t ON t.id = b.computador_id WHERE j.apelido = 'Bia Cometa' AND tipo = 'premio' ORDER BY b.criada_em" \
+            | diff - <(grep "^RIVAL " "$RUNNER_TEMP/desafio.txt")
+
           test "$(cat "$guardada")" = "$token"
           if grep -lF "$token" "$RUNNER_TEMP"/*.txt; then exit 1; fi
           docker rm --force entrada
@@ -421,7 +441,7 @@ jobs:
       - if: failure()
         run: docker logs --tail 50 entrada || true
       # Sem placa de vídeo: o Mesa desenha por software. Prova a aparência, não o desempenho.
-      - name: Capturar as telas da luta, da frota e da evolução, deitada e em pé
+      - name: Capturar as telas da luta, da frota, da evolução e da Arena, deitada e em pé
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb mesa-vulkan-drivers libgl1 libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon0 > /dev/null
@@ -458,6 +478,14 @@ jobs:
               "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/evolucao_na_tela.txt"
             if grep "SCRIPT ERROR" "$RUNNER_TEMP/evolucao_na_tela.txt"; then exit 1; fi
             grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/evolucao_na_tela.txt"
+            # Como a lição 1 vencida: a Academia só entra no app na G7.
+            psql postgres://postgres@127.0.0.1:5432/telas -v ON_ERROR_STOP=1 \
+              -c "INSERT INTO licao_feita (jogador_id, licao) SELECT id, 1 FROM jogador ON CONFLICT DO NOTHING"
+            timeout 400 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
+              --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_desafio.tscn -- --lutas=1 \
+              "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/desafio_na_tela.txt"
+            if grep "SCRIPT ERROR" "$RUNNER_TEMP/desafio_na_tela.txt"; then exit 1; fi
+            grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/desafio_na_tela.txt"
           done
           pkill -TERM -x api
           rm app/godot/override.cfg

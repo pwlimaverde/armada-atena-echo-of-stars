@@ -181,7 +181,7 @@ func _tentar_de_novo() -> bool:
 func _criar_pela_tela(apelido: String) -> bool:
 	await get_tree().process_frame
 	var inicio: TelaDeInicio = _principal.tela()
-	var lutar: Button = inicio.get_node("Margem/Coluna/Lutar")
+	var lutar: Button = inicio.get_node("Margem/Coluna/Botoes/Lutar")
 	if lutar.visible:
 		_falhar("sem conta, a primeira tela já deixa lutar")
 		return false
@@ -243,7 +243,7 @@ func _entrar_na_luta() -> bool:
 	await get_tree().process_frame
 	if not _capturas.is_empty():
 		await _capturar("inicio")
-	var lutar: Button = _principal.tela().get_node("Margem/Coluna/Lutar")
+	var lutar: Button = _principal.tela().get_node("Margem/Coluna/Botoes/Lutar")
 	# Em uma janela do Windows, a marca do foco já faltou nas capturas, sem causa conhecida.
 	print("FOCO em %s, no botão: %s, com marca: %s" % [get_viewport().gui_get_focus_owner(), lutar.has_focus(), lutar.has_focus(true)])
 	if _capturas.is_empty() and not lutar.has_focus(true):
@@ -258,15 +258,20 @@ func _entrar_na_luta() -> bool:
 		return false
 	_tela = _principal.tela()
 	# Depois da tela, que já se ligou: o desenho é conferido com o campo pronto.
-	if Servidor.luta_recebida.is_connected(_observar):
-		Servidor.luta_recebida.disconnect(_observar)
-	Servidor.luta_recebida.connect(_observar)
+	_tela.luta_comecou.connect(_observar)
 	return true
 
 
 func _sair_da_luta() -> bool:
 	await get_tree().process_frame
+	var esperando: bool = _tela.leitor() == null
+	if esperando:
+		# A resposta pode já ter chegado. De novo à espera, a tela aceita a falha logo abaixo.
+		_tela.pedir_luta()
 	_apertar(&"ui_cancel")
+	if esperando:
+		# No quadro da troca, a tela antiga ainda existe: a resposta não pode levar o foco da nova.
+		Servidor.luta_falhou.emit("", "sem_conexao", "")
 	return await _esperar(func() -> bool: return _principal.tela() is TelaDeInicio, "a volta à primeira tela")
 
 
@@ -414,9 +419,6 @@ func _na_tela(numero: int, vida: float) -> bool:
 
 ## Confere o desenho logo depois de o campo receber cada evento.
 func _observar(leitor: LeitorDaLuta) -> void:
-	# A resposta atrasada pode chegar com a tela já fechada.
-	if not is_instance_valid(_tela) or leitor != _tela.leitor() or leitor == _observada:
-		return
 	_observada = leitor
 	_desenhados.clear()
 	_quadros = 0

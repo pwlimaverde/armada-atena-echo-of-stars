@@ -24,7 +24,7 @@ gh run download <id> -n servidor-minimo-windows -D servidor-minimo
 
 1. Abra `servidor-minimo/servidor_minimo.exe` e deixe a janela aberta.
 2. No Godot, importe `app/godot/project.godot`. **Baixe a DLL antes:** sem ela, as cenas não abrem. Na primeira vez, erros sobre `pt_BR.translation` são esperados, porque ele ainda não foi gerado. Se o Godot fechar sozinho, abra de novo.
-3. Rode com F5, escolha qualquer nome, crie a conta e toque em "Lutar". "Voltar" e Esc saem da luta. Ela tem 12 peças e termina em derrota, só com a nave-mãe rival viva, com 644 de vida na tela (643,44 no arquivo).
+3. Rode com F5, escolha qualquer nome, crie a conta e toque em "Treinar". "Voltar" e Esc saem da luta. Ela tem 12 peças e termina em derrota, só com a nave-mãe rival viva, com 644 de vida na tela (643,44 no arquivo).
 
 ## Servidor e conta
 
@@ -45,7 +45,7 @@ servidor/endereco="http://127.0.0.1:8480"
 - **Certificado:** em `https://`, o app só confia na autoridade de `ARMADA_CERTIFICADO_DA_AUTORIDADE`, o PEM embutido ao compilar. Sem ela, não conecta. Nenhuma autoridade pública vale.
 - **De onde vêm:** dos secrets `ENDERECO_DO_SERVIDOR` e `CERTIFICADO_DA_AUTORIDADE`. **Os artefatos dos PRs não os levam:** quem os usa é a exportação do jogo (D5). Compilar sem eles não dá erro, e o jogo procura a própria máquina: a D5 precisa conferir.
 - **Conta:** o token fica em `user://` (no Windows, `%APPDATA%/Armada Atena`). Apagar o arquivo perde a conta. Se trocar de servidor de teste, apague `conta_de_teste.token` ou crie outra conta quando o jogo pedir.
-- **Treino fechado:** no servidor de verdade, conta nova só luta depois da lição 1, que entra no app na G7. Até lá, "Lutar" mostra a frase do servidor.
+- **Treino fechado:** no servidor de verdade, conta nova só luta depois da lição 1, que entra no app na G7. Até lá, "Treinar" e "Desafiar" mostram a frase do servidor.
 
 ## Como cada evento aparece
 
@@ -66,6 +66,15 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 - **Câmera:** enquadra as naves vivas, o mais perto que der, na parte da tela livre do painel e dos botões. Deitada, mostra a luta de lado, com o jogador à esquerda; em pé, mais de cima.
 - **Nome e vida:** têm o mesmo tamanho a qualquer distância. `cliente_nucleo::arrumar` afasta os que se cobririam, e um fio liga à nave o que ficou longe dela.
 - **Controles:** pausar, velocidade (1x, 2x e 0,5x) e pular. As animações seguem a velocidade e param na pausa. Ao pular, os tiros que faltavam não são desenhados.
+
+## Arena e resultado
+
+- **Caminho:** início, "Arena", "Desafiar", rival, luta, "Ver resultado", "Próximo rival". Voltar do resultado leva à Arena, e não à luta.
+- **Antes da luta:** a tela mostra nome, nível e motivo da escolha do rival por 3 segundos, ou até "Começar". A frota dele só aparece quando a luta começa.
+- **Resultado:** a frase, os números e o prêmio vêm do servidor. `cliente_nucleo::resumo` só escolhe os textos, com as chaves `FRASE_`, `FIM_`, `NUMERO_` e `RIVAL_`. Servidor sem esses campos: a tela mostra só o resto.
+- **Uma luta por segundo:** se o servidor recusa com `lutas_demais`, a conexão espera 1,1 s e repete com a mesma `chave`. O jogador só vê "Procurando rival…".
+- **Fim das 10 lutas:** "Próximo rival" vira "Treinar". Se a 11ª chega a ser pedida, a recusa oferece o treino.
+- **Arena fechada:** a tela mostra a frase do servidor. O botão para a Academia entra na G7.
 
 ## Montagem da frota
 
@@ -89,7 +98,7 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 
 1. Cena e script em `godot/telas`, com o script herdando de `Tela`.
 2. O nome dela em `Tela.Nome`, e a cena em `Principal.CENAS`.
-3. Para trocar: `pediu_tela.emit(Nome.BATALHA)` ou `pediu_voltar.emit()`. Uma tela não conhece a outra.
+3. Para trocar: `pediu_tela.emit(Nome.BATALHA)`, `pediu_voltar.emit()` ou `pediu_troca.emit(Nome.RESULTADO)`, que tira a tela atual do caminho de volta. A tela que sai é desligada do `Servidor` na hora: uma resposta atrasada tomaria o foco da nova. Uma tela não conhece a outra.
 
 Tamanho de letra, margem e cor que se repetem vão para `temas/interface.tres`, como variação de tipo (`Titulo`, `Aviso`), e não para a cena.
 
@@ -110,5 +119,7 @@ Contra o servidor de verdade, o CI cria a conta pela tela, abre o jogo de novo, 
 `testes/conferir_frota.tscn` monta a frota apertando os botões, contra o servidor de verdade. No fim, o CI compara as formações que ficaram no servidor.
 
 `testes/conferir_evolucao.tscn` libera, sobe e troca atributos, com dois toques em cada compra. A conta precisa de 270 moedas, que `testes/dar_moedas.sql` põe em banco de teste. No fim, o CI compara as peças e o que foi cobrado.
+
+`testes/conferir_desafio.tscn` luta as 10 com prêmio do dia e pede a 11ª. A conta precisa da lição 1 vencida. No fim, o CI compara os rivais da tela com os do banco. Com `--fechada`, confere a recusa de quem ainda não venceu a lição.
 
 O CI faz isso em todo PR e guarda as telas da luta no artefato `telas-da-luta`. No Windows, o workflow `Biblioteca do cliente no Windows` abre o jogo em uma janela e guarda `telas-da-luta-windows`. Script ou recurso novo gera `.uid` ou `.import`: versione junto. Se faltar algum, o CI falha e os entrega no artefato `arquivos-da-importacao`.
