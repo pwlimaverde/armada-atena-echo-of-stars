@@ -1,6 +1,7 @@
 //! Borda gRPC: confere os metadados, converte a mensagem, chama a regra e
 //! converte de volta.
 
+use std::future::Future;
 use std::net::{IpAddr, SocketAddr};
 use std::time::{Instant, SystemTime};
 
@@ -15,15 +16,18 @@ use tonic::metadata::MetadataMap;
 use tonic::{Extensions, Request, Response, Status};
 use uuid::Uuid;
 
-use crate::arena::{self, Forca, Luta, Pedido, Tipo, TipoGravado};
+use crate::arena::{self, Forca, Pedido, Tipo};
+use crate::campanha::{self, PedidoDeLicao, PedidoDeMissao, Progresso};
 use crate::conta::{Apelido, Plataforma};
+use crate::conteudo::{Capitulo, Conteudo, Licao, Missao};
 use crate::erro::{Erro, Motivo};
 use crate::eu::{Eu, NaveSalva, Troca};
 use crate::formacoes::{self, Montagem, Vaga};
 use crate::limites::{ContasPorDia, FalhasDeToken, PorMinuto, UmaLutaPorSegundo};
+use crate::luta::{Luta, Recursos, TipoGravado};
 use crate::motor_ativo::MotorAtivo;
 use crate::pecas::{self, Peca};
-use crate::regras::Regras;
+use crate::regras::{Premio, Regras};
 use crate::servidor::Opcoes;
 use crate::versao::Versao;
 use crate::{banco, conta, eu, time};
@@ -31,6 +35,7 @@ use crate::{banco, conta, eu, time};
 pub struct ServicoJogo {
     banco: PgPool,
     regras: Regras,
+    conteudo: Conteudo,
     motor: MotorAtivo,
     opcoes: Opcoes,
     por_minuto: PorMinuto,
@@ -40,10 +45,17 @@ pub struct ServicoJogo {
 }
 
 impl ServicoJogo {
-    pub fn novo(banco: PgPool, regras: Regras, motor: MotorAtivo, opcoes: Opcoes) -> Self {
+    pub fn novo(
+        banco: PgPool,
+        regras: Regras,
+        conteudo: Conteudo,
+        motor: MotorAtivo,
+        opcoes: Opcoes,
+    ) -> Self {
         Self {
             banco,
             regras,
+            conteudo,
             motor,
             opcoes,
             por_minuto: PorMinuto::default(),
@@ -135,6 +147,40 @@ impl ServicoJogo {
     async fn eu(&self, jogador: Uuid) -> Result<Response<v1::Eu>, Status> {
         let eu = eu::ver(&self.banco, &self.regras, jogador, SystemTime::now()).await?;
         Ok(Response::new(eu.into()))
+    }
+
+    fn recursos(&self) -> Recursos<'_> {
+        Recursos {
+            banco: &self.banco,
+            motor: &self.motor,
+            regras: &self.regras,
+            conteudo: &self.conteudo,
+        }
+    }
+
+    /// Aplica o limite de uma luta por segundo, somados todos os modos. Recusa não
+    /// é luta, e por isso não ocupa o segundo.
+    async fn uma_por_segundo(
+        &self,
+        jogador: Uuid,
+        chave: Uuid,
+        luta: impl Future<Output = Result<Luta, Erro>> + Send,
+    ) -> Result<Response<v1::Luta>, Status> {
+        let vez = self
+            .uma_luta_por_segundo
+            .ocupar(jogador, chave, Instant::now())
+            .ok_or_else(|| {
+                Erro::recusa(
+                    Motivo::PedidosDemais,
+                    "lutas_demais",
+                    "Espere um segundo para lutar de novo.",
+                )
+            })?;
+        let resposta = luta.await;
+        if matches!(resposta, Err(Erro::Recusa { .. })) {
+            vez.recusar();
+        }
+        Ok(Response::new(resposta?.into()))
     }
 }
 
@@ -283,19 +329,52 @@ impl Jogo for ServicoJogo {
             .identificar(pedido.metadata(), pedido.extensions())
             .await?;
         let pedido = ler_luta(&pedido.into_inner())?;
-        let limite = &self.uma_luta_por_segundo;
-        if !limite.permitir(jogador, pedido.chave, Instant::now()) {
-            return Err(Erro::recusa(
-                Motivo::PedidosDemais,
-                "lutas_demais",
-                "Espere um segundo para lutar de novo.",
-            )
-            .into());
-        }
-        let agora = SystemTime::now();
-        let (motor, regras) = (&self.motor, &self.regras);
-        let luta = arena::lutar(&self.banco, motor, regras, jogador, &pedido, agora).await?;
-        Ok(Response::new(luta.into()))
+        let luta = arena::lutar(self.recursos(), jogador, &pedido, SystemTime::now());
+        self.uma_por_segundo(jogador, pedido.chave, luta).await
+    }
+
+    async fn ver_campanha(
+        &self,
+        pedido: Request<v1::VerCampanhaPedido>,
+    ) -> Result<Response<v1::Campanha>, Status> {
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
+        let progresso = campanha::ver(self.recursos(), jogador).await?;
+        Ok(Response::new(campanha_vista(&self.conteudo, &progresso)))
+    }
+
+    async fn lutar_licao(
+        &self,
+        pedido: Request<v1::LutarLicaoPedido>,
+    ) -> Result<Response<v1::Luta>, Status> {
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
+        let mensagem = pedido.into_inner();
+        let pedido = PedidoDeLicao {
+            chave: ler_chave(&mensagem.chave)?,
+            licao: mensagem.licao,
+            opcao: mensagem.opcao,
+        };
+        let luta = campanha::lutar_licao(self.recursos(), jogador, &pedido, SystemTime::now());
+        self.uma_por_segundo(jogador, pedido.chave, luta).await
+    }
+
+    async fn lutar_missao(
+        &self,
+        pedido: Request<v1::LutarMissaoPedido>,
+    ) -> Result<Response<v1::Luta>, Status> {
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
+        let mensagem = pedido.into_inner();
+        let pedido = PedidoDeMissao {
+            chave: ler_chave(&mensagem.chave)?,
+            missao: mensagem.missao,
+        };
+        let luta = campanha::lutar_missao(self.recursos(), jogador, &pedido, SystemTime::now());
+        self.uma_por_segundo(jogador, pedido.chave, luta).await
     }
 }
 
@@ -312,11 +391,20 @@ fn plataforma(recebida: v1::Plataforma) -> Result<Plataforma, Erro> {
     }
 }
 
+fn ler_chave(texto: &str) -> Result<Uuid, Erro> {
+    Uuid::parse_str(texto).map_err(|_| {
+        Erro::recusa(
+            Motivo::PedidoMalformado,
+            "chave_invalida",
+            "O jogo não identificou a luta.",
+        )
+    })
+}
+
 fn ler_luta(mensagem: &v1::LutarPedido) -> Result<Pedido, Erro> {
     let malformado =
         |codigo, mensagem: &str| Erro::recusa(Motivo::PedidoMalformado, codigo, mensagem);
-    let chave = Uuid::parse_str(&mensagem.chave)
-        .map_err(|_| malformado("chave_invalida", "O jogo não identificou a luta."))?;
+    let chave = ler_chave(&mensagem.chave)?;
     let tipo = match (mensagem.tipo(), mensagem.forca()) {
         (v1::TipoDeLuta::Premio, _) => Tipo::Premio,
         (v1::TipoDeLuta::Treino, v1::ForcaDoTreino::Facil) => Tipo::Treino(Forca::Facil),
@@ -325,7 +413,8 @@ fn ler_luta(mensagem: &v1::LutarPedido) -> Result<Pedido, Erro> {
         (v1::TipoDeLuta::Treino, v1::ForcaDoTreino::NaoInformada) => {
             return Err(malformado("forca_invalida", "Escolha a força do treino."));
         }
-        (v1::TipoDeLuta::NaoInformado, _) => {
+        // Lição e missão têm métodos próprios.
+        (v1::TipoDeLuta::NaoInformado | v1::TipoDeLuta::Licao | v1::TipoDeLuta::Missao, _) => {
             return Err(malformado("tipo_invalido", "Escolha o tipo da luta."));
         }
     };
@@ -334,9 +423,11 @@ fn ler_luta(mensagem: &v1::LutarPedido) -> Result<Pedido, Erro> {
 
 impl From<Luta> for v1::Luta {
     fn from(luta: Luta) -> Self {
-        let tipo = match luta.tipo {
-            TipoGravado::Premio => v1::TipoDeLuta::Premio,
-            TipoGravado::Treino => v1::TipoDeLuta::Treino,
+        let (tipo, motivo) = match luta.tipo {
+            TipoGravado::Premio => (v1::TipoDeLuta::Premio, v1::MotivoDoRival::Computador),
+            TipoGravado::Treino => (v1::TipoDeLuta::Treino, v1::MotivoDoRival::Computador),
+            TipoGravado::Licao => (v1::TipoDeLuta::Licao, v1::MotivoDoRival::NaoInformado),
+            TipoGravado::Missao => (v1::TipoDeLuta::Missao, v1::MotivoDoRival::NaoInformado),
         };
         let resultado = match luta.resultado.vencedor {
             Vencedor::A => v1::ResultadoDaLuta::Vitoria,
@@ -356,19 +447,17 @@ impl From<Luta> for v1::Luta {
                 nivel: luta.rival.nivel.into(),
                 nivel_medio: luta.rival.nivel_medio,
                 computador: true,
-                motivo: v1::MotivoDoRival::Computador.into(),
+                motivo: motivo.into(),
                 tema: luta.rival.tema,
             }),
-            time_a: luta.time_a.iter().map(peca_da_luta).collect(),
-            time_b: luta.time_b.iter().map(peca_da_luta).collect(),
+            time_a: pecas_da_luta(&luta.time_a),
+            time_b: pecas_da_luta(&luta.time_b),
             resultado: resultado.into(),
             como: como.into(),
             passos: luta.resultado.passos,
             eventos: Some(eventos(&luta.resultado.eventos)),
-            ganhou: Some(v1::Ganho {
-                xp: luta.ganhou.xp.into(),
-                moedas: luta.ganhou.moedas.into(),
-            }),
+            ganhou: Some(ganho(luta.ganhou)),
+            estrelas: luta.estrelas.into(),
             eu: Some(v1::Placar {
                 nivel: luta.eu.nivel.into(),
                 xp: luta.eu.xp,
@@ -377,6 +466,90 @@ impl From<Luta> for v1::Luta {
             }),
         }
     }
+}
+
+fn ganho(premio: Premio) -> v1::Ganho {
+    v1::Ganho {
+        xp: premio.xp.into(),
+        moedas: premio.moedas.into(),
+    }
+}
+
+/// O conteúdo do jogo, com o que este jogador já fez e pode fazer.
+fn campanha_vista(conteudo: &Conteudo, progresso: &Progresso) -> v1::Campanha {
+    let licoes = conteudo.licoes.iter();
+    let missoes = conteudo.missoes_e_capitulos();
+    v1::Campanha {
+        prologo: conteudo.prologo.clone(),
+        farois: conteudo.farois.clone(),
+        licoes: licoes.map(|licao| licao_vista(licao, progresso)).collect(),
+        capitulos: conteudo
+            .capitulos
+            .iter()
+            .map(|capitulo| v1::Capitulo {
+                nome: capitulo.nome.clone(),
+                rank: capitulo.rank.into(),
+                tema: capitulo.tema.clone(),
+            })
+            .collect(),
+        missoes: missoes
+            .map(|(missao, capitulo)| missao_vista(missao, capitulo, progresso))
+            .collect(),
+    }
+}
+
+fn licao_vista(licao: &Licao, progresso: &Progresso) -> v1::Licao {
+    let aberta = progresso.licao_aberta(licao.numero);
+    let se_aberta = |frota: &[motor::Peca]| {
+        if aberta {
+            pecas_da_luta(frota)
+        } else {
+            Vec::new()
+        }
+    };
+    v1::Licao {
+        numero: licao.numero.into(),
+        titulo: licao.titulo.clone(),
+        situacao: licao.situacao.clone(),
+        explicacao: licao.explicacao.clone(),
+        premio: Some(ganho(licao.premio())),
+        aberta,
+        feita: progresso.fez_a_licao(licao.numero),
+        opcoes: (1..)
+            .zip(&licao.opcoes)
+            .map(|(numero, opcao)| v1::OpcaoDaLicao {
+                numero,
+                texto: opcao.texto.clone(),
+                frota: se_aberta(&opcao.frota),
+            })
+            .collect(),
+        rival: se_aberta(&licao.rival),
+    }
+}
+
+fn missao_vista(missao: &Missao, capitulo: &Capitulo, progresso: &Progresso) -> v1::Missao {
+    let aberta = progresso.missao_aberta(missao);
+    let frota = missao.frota.as_ref().or(progresso.eco.as_ref());
+    v1::Missao {
+        numero: missao.numero.into(),
+        farol: missao.farol.into(),
+        nivel_minimo: missao.nivel_minimo.into(),
+        rank: capitulo.rank.into(),
+        titulo: missao.titulo.clone(),
+        historia: missao.historia.clone(),
+        dica: missao.dica.clone(),
+        premio: Some(ganho(capitulo.premio())),
+        aberta,
+        estrelas: progresso.estrelas(missao.numero).into(),
+        frota: match frota {
+            Some(frota) if aberta => pecas_da_luta(frota),
+            _ => Vec::new(),
+        },
+    }
+}
+
+fn pecas_da_luta(time: &[motor::Peca]) -> Vec<v1::PecaDaLuta> {
+    time.iter().map(peca_da_luta).collect()
 }
 
 fn peca_da_luta(peca: &motor::Peca) -> v1::PecaDaLuta {

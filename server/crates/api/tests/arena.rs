@@ -11,14 +11,16 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use api::arena::{self, Forca, Luta, Pedido, Tipo, TipoGravado};
+use api::arena::{self, Forca, Pedido, Tipo};
 use api::conta::{self, Apelido, Plataforma};
+use api::conteudo::Conteudo;
 use api::erro::Erro;
 use api::formacoes::{self, Vaga};
+use api::luta::{Luta, Recursos, TipoGravado};
 use api::motor_ativo::MotorAtivo;
 use api::regras::{CONSTANTES, Regras};
 use api::servidor::Opcoes;
-use cliente::{com_token, conectar, conferir_recusa, criar, versionado};
+use cliente::{Cliente, com_token, conectar, conferir_recusa, criar, versionado};
 use contrato::v1;
 use motor::batalha::Vencedor;
 use motor::formacao::Codigo;
@@ -42,6 +44,7 @@ struct Cenario {
     banco: PgPool,
     motor: Arc<MotorAtivo>,
     regras: Arc<Regras>,
+    conteudo: Arc<Conteudo>,
     jogador: Uuid,
 }
 
@@ -52,18 +55,25 @@ impl Cenario {
         conta::criar(banco, &regras.conta_nova, &apelido, Plataforma::Dev)
             .await
             .unwrap();
+        vencer_a_primeira_licao(banco).await;
         Self {
             banco: banco.clone(),
             motor: Arc::new(MotorAtivo::ler(CONSTANTES).unwrap()),
             regras: Arc::new(regras),
+            conteudo: Arc::new(Conteudo::embutido().unwrap()),
             jogador: id_de(banco, "Cometa").await,
         }
     }
 
     async fn lutar(&self, tipo: Tipo, chave: Uuid, agora: SystemTime) -> Result<Luta, Erro> {
         let pedido = Pedido { chave, tipo };
-        let (banco, motor, regras) = (&self.banco, &self.motor, &self.regras);
-        arena::lutar(banco, motor, regras, self.jogador, &pedido, agora).await
+        let recursos = Recursos {
+            banco: &self.banco,
+            motor: &self.motor,
+            regras: &self.regras,
+            conteudo: &self.conteudo,
+        };
+        arena::lutar(recursos, self.jogador, &pedido, agora).await
     }
 
     async fn premio(&self, agora: SystemTime) -> Result<Luta, Erro> {
@@ -156,6 +166,23 @@ async fn id_de(banco: &PgPool, apelido: &str) -> Uuid {
         .fetch_one(banco)
         .await
         .unwrap()
+}
+
+/// Abre a Arena e o treino para todas as contas, sem lutar nem pagar.
+async fn vencer_a_primeira_licao(banco: &PgPool) {
+    sqlx::query!(
+        "INSERT INTO licao_feita (jogador_id, licao) SELECT id, 1 FROM jogador
+         ON CONFLICT DO NOTHING"
+    )
+    .execute(banco)
+    .await
+    .unwrap();
+}
+
+async fn criar_com_arena(banco: &PgPool, cliente: &mut Cliente, apelido: &str) -> String {
+    let token = criar(cliente, apelido).await;
+    vencer_a_primeira_licao(banco).await;
+    token
 }
 
 fn codigo(erro: &Erro) -> &'static str {
@@ -369,7 +396,7 @@ async fn de_40_pedidos_simultaneos_so_10_sao_pagos(banco: PgPool) {
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn duas_lutas_no_mesmo_segundo_so_a_primeira_vale(banco: PgPool) {
     let mut cliente = conectar(&banco, Opcoes::default()).await;
-    let token = criar(&mut cliente, "Cometa").await;
+    let token = criar_com_arena(&banco, &mut cliente, "Cometa").await;
     let mut outro = cliente.clone();
     let lutar = || com_token(pedido(Uuid::new_v4(), v1::TipoDeLuta::Premio), &token);
 
@@ -415,7 +442,7 @@ async fn repetir_a_chave_devolve_a_mesma_luta_sem_pagar_mesmo_sem_lutas_no_dia(b
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn pedidos_simultaneos_com_a_mesma_chave_pagam_uma_vez(banco: PgPool) {
     let mut cliente = conectar(&banco, Opcoes::default()).await;
-    let token = criar(&mut cliente, "Cometa").await;
+    let token = criar_com_arena(&banco, &mut cliente, "Cometa").await;
     let chave = Uuid::new_v4();
     let mut pedidos = JoinSet::new();
     for _ in 0..20 {
@@ -449,8 +476,8 @@ async fn pedidos_simultaneos_com_a_mesma_chave_pagam_uma_vez(banco: PgPool) {
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn chave_de_outro_jogador_nao_mostra_a_luta_dele(banco: PgPool) {
     let mut cliente = conectar(&banco, Opcoes::default()).await;
-    let token = criar(&mut cliente, "Cometa").await;
-    let outra = criar(&mut cliente, "Quasar").await;
+    let token = criar_com_arena(&banco, &mut cliente, "Cometa").await;
+    let outra = criar_com_arena(&banco, &mut cliente, "Quasar").await;
     let pedido = pedido(Uuid::new_v4(), v1::TipoDeLuta::Premio);
 
     let dele = cliente.lutar(com_token(pedido.clone(), &token)).await;
@@ -505,7 +532,7 @@ async fn recusa_antes_da_luta_nao_traz_nada_do_rival(banco: PgPool) {
         cenario.premio(SystemTime::now()).await.unwrap();
     }
     let mut cliente = conectar(&banco, Opcoes::default()).await;
-    let token = criar(&mut cliente, "Quasar").await;
+    let token = criar_com_arena(&banco, &mut cliente, "Quasar").await;
     // Passa ao Quasar as lutas do Cometa: o limite do dia dele acaba.
     let quasar = id_de(&banco, "Quasar").await;
     sqlx::query!("UPDATE batalha SET atacante_id = $1", quasar)
@@ -521,7 +548,13 @@ async fn recusa_antes_da_luta_nao_traz_nada_do_rival(banco: PgPool) {
     );
     conferir_segredo(&banco, &limite).await;
 
-    let nova = criar(&mut cliente, "Pulsar").await;
+    // A recusa não ocupa o segundo: o app oferece o treino, e ele vale na hora.
+    let mut treino = pedido(Uuid::new_v4(), v1::TipoDeLuta::Treino);
+    treino.set_forca(v1::ForcaDoTreino::Parecido);
+    let treino = cliente.lutar(com_token(treino, &token)).await.unwrap();
+    assert_eq!(treino.into_inner().tipo(), v1::TipoDeLuta::Treino);
+
+    let nova = criar_com_arena(&banco, &mut cliente, "Pulsar").await;
     let pulsar = id_de(&banco, "Pulsar").await;
     sqlx::query!(
         "UPDATE formacao SET ativa = false WHERE jogador_id = $1",
@@ -544,7 +577,7 @@ async fn recusa_antes_da_luta_nao_traz_nada_do_rival(banco: PgPool) {
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn falha_ao_pagar_desfaz_a_luta_e_nao_mostra_o_rival(banco: PgPool) {
     let mut cliente = conectar(&banco, Opcoes::default()).await;
-    let token = criar(&mut cliente, "Cometa").await;
+    let token = criar_com_arena(&banco, &mut cliente, "Cometa").await;
     sqlx::query("ALTER TABLE movimento_moedas ADD CONSTRAINT falha CHECK (motivo <> 'batalha')")
         .execute(&banco)
         .await
@@ -573,7 +606,7 @@ async fn falha_ao_pagar_desfaz_a_luta_e_nao_mostra_o_rival(banco: PgPool) {
 async fn resposta_da_luta_traz_rival_identificado_times_e_eventos(banco: PgPool) {
     let cliente = conectar(&banco, Opcoes::default()).await;
     let mut cliente = cliente.accept_compressed(CompressionEncoding::Gzip);
-    let token = criar(&mut cliente, "Cometa").await;
+    let token = criar_com_arena(&banco, &mut cliente, "Cometa").await;
 
     let pedido = pedido(Uuid::new_v4(), v1::TipoDeLuta::Premio);
     let resposta = cliente.lutar(com_token(pedido, &token)).await.unwrap();
@@ -749,7 +782,7 @@ async fn treino_pelo_app_aceita_as_tres_forcas(banco: PgPool) {
         ("Quasar", v1::ForcaDoTreino::Parecido),
         ("Pulsar", v1::ForcaDoTreino::Dificil),
     ] {
-        let token = criar(&mut cliente, apelido).await;
+        let token = criar_com_arena(&banco, &mut cliente, apelido).await;
         let mut treino = pedido(Uuid::new_v4(), v1::TipoDeLuta::Treino);
         treino.set_forca(forca);
 
@@ -768,7 +801,7 @@ async fn treino_pelo_app_aceita_as_tres_forcas(banco: PgPool) {
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn pedido_malformado_sem_token_ou_de_conta_suspensa_nao_luta(banco: PgPool) {
     let mut cliente = conectar(&banco, Opcoes::default()).await;
-    let token = criar(&mut cliente, "Cometa").await;
+    let token = criar_com_arena(&banco, &mut cliente, "Cometa").await;
     let certo = pedido(Uuid::new_v4(), v1::TipoDeLuta::Premio);
     let sem_chave = v1::LutarPedido {
         chave: String::new(),
@@ -778,6 +811,11 @@ async fn pedido_malformado_sem_token_ou_de_conta_suspensa_nao_luta(banco: PgPool
         (sem_chave, "chave_invalida"),
         (
             pedido(Uuid::new_v4(), v1::TipoDeLuta::NaoInformado),
+            "tipo_invalido",
+        ),
+        // Tem método próprio.
+        (
+            pedido(Uuid::new_v4(), v1::TipoDeLuta::Licao),
             "tipo_invalido",
         ),
         (

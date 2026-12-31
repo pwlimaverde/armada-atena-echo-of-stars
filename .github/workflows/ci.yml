@@ -81,7 +81,9 @@ jobs:
           node $gerar migracao | cmp - server/crates/api/migracoes/0002_times_do_computador.sql
           node $gerar nomes | cmp - server/crates/api/migracoes/0003_nomes_dos_times.sql
           node $gerar frotas | cmp - server/crates/api/testes/frotas_do_computador.jsonl
-      - name: Números da Arena e do treino iguais aos do protótipo
+      - name: Campanha e Academia iguais às de doc_dev
+        run: tr -d '\r' < doc_dev/planejamento_inicial/servidor/dados/campanha_e_academia.json | cmp - server/crates/api/dados/campanha_e_academia.json
+      - name: Números da Arena e do treino, lições e missões iguais aos do protótipo
         run: node server/crates/api/testes/conferir_regras.js
 
   servidor:
@@ -147,6 +149,11 @@ jobs:
           pedir VerEu -H "authorization: Bearer $token" | tee "$RUNNER_TEMP/eu.json"
           jq -e '.apelido == "Bia Cometa" and .nivel == 1 and .moedas == 40' "$RUNNER_TEMP/eu.json"
           pedir LiberarModelo -H "authorization: Bearer $token" -d '{"peca": "fi"}' | jq -e '.moedas == 10'
+          pedir LutarLicao -H "authorization: Bearer $token" \
+            -d '{"chave": "22222222-2222-4222-8222-222222222222", "licao": 1, "opcao": 1}' > "$RUNNER_TEMP/licao.json"
+          jq -e '.resultado == "RESULTADO_DA_LUTA_VITORIA" and .ganhou.xp == 10 and .eu.lutasRestantes == 10' "$RUNNER_TEMP/licao.json"
+          # Uma luta por segundo por conta.
+          sleep 1.1
           pedir Lutar -H "authorization: Bearer $token" \
             -d '{"chave": "11111111-1111-4111-8111-111111111111", "tipo": "TIPO_DE_LUTA_PREMIO"}' > "$RUNNER_TEMP/luta.json"
           jq -e '.rival.computador and (.timeB | length) > 2 and .ganhou.xp >= 10 and .eu.lutasRestantes == 9' "$RUNNER_TEMP/luta.json"

@@ -4,8 +4,9 @@
 //! em `docs/1_jogo_e_regras.md`; arma inicial de cada nave e primeira formação,
 //! que os textos não dizem, no `DEF` de `referencia/prototipo_12.html`. As 40
 //! moedas são o padrão da coluna `jogador.moedas`. Arena e treino vêm das partes
-//! 04 e 16, e as posições do treino, de `sparring`, no protótipo; o CI compara
-//! os dois com o protótipo, por `testes/conferir_regras.js`.
+//! 04 e 16, e as posições do treino, de `sparring`, no protótipo, de onde vêm
+//! também os nomes dos rivais das lições e missões; o CI compara tudo isso com
+//! o protótipo, por `testes/conferir_regras.js`.
 
 use motor::constantes::{Constantes, ErroConstantes};
 use serde::Deserialize;
@@ -18,7 +19,24 @@ pub struct Regras {
     pub custos: Custos,
     pub arena: Arena,
     pub treino: Treino,
+    pub rivais_do_conteudo: RivaisDoConteudo,
     pub conta_nova: ContaNova,
+}
+
+/// Como o rival da Academia e da campanha aparece na luta. Vem do protótipo:
+/// `dados/campanha_e_academia.json` não traz.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RivaisDoConteudo {
+    pub primeira_licao: String,
+    pub licao: String,
+    pub tema_da_licao: String,
+    /// Primeira missão do Farol.
+    pub patrulha: String,
+    /// Segunda missão, que acende o Farol.
+    pub guardiao: String,
+    /// Última missão.
+    pub eco: String,
 }
 
 #[derive(Debug, Deserialize)]
