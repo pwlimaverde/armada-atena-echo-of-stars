@@ -146,7 +146,7 @@ Só por variável de ambiente.
 | Limite | Valor | Fonte |
 | --- | --- | --- |
 | Pedidos por conta | 60 por minuto | Parte 18 |
-| Lutas por conta | 1 por segundo, somados Arena, treino, lições e missões. Repetir a última `chave` é livre, e luta recusada não ocupa o segundo | Parte 18; as exceções são escolha técnica |
+| Lutas por conta | 1 por segundo, somados Arena, treino, lições e missões. Repetir a última `chave` é livre, e pedido recusado não ocupa o segundo, a não ser que outro com a mesma `chave` tenha lutado ou esteja em andamento | Parte 18; as exceções são escolha técnica |
 | Contas novas por endereço | 5 por dia de Brasília. Em IPv6, por bloco /64 | Parte 18; o bloco é escolha técnica |
 | Token inválido | Não bloqueia. Aviso no registro, sem o endereço, a cada 30 falhas em um minuto do mesmo endereço | Decisão de 31/12/2026 |
 | Tamanho do pedido | 16 KiB | Escolha técnica |

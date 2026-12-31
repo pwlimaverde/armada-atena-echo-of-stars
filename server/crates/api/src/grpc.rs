@@ -158,26 +158,27 @@ impl ServicoJogo {
         }
     }
 
-    /// Aplica o limite de uma luta por segundo, em todos os modos. A recusada não
-    /// aconteceu, e por isso não ocupa o segundo.
+    /// Aplica o limite de uma luta por segundo, somados todos os modos. Recusa não
+    /// é luta, e por isso não ocupa o segundo.
     async fn uma_por_segundo(
         &self,
         jogador: Uuid,
         chave: Uuid,
         luta: impl Future<Output = Result<Luta, Erro>> + Send,
     ) -> Result<Response<v1::Luta>, Status> {
-        let limite = &self.uma_luta_por_segundo;
-        if !limite.permitir(jogador, chave, Instant::now()) {
-            return Err(Erro::recusa(
-                Motivo::PedidosDemais,
-                "lutas_demais",
-                "Espere um segundo para lutar de novo.",
-            )
-            .into());
-        }
+        let vez = self
+            .uma_luta_por_segundo
+            .ocupar(jogador, chave, Instant::now())
+            .ok_or_else(|| {
+                Erro::recusa(
+                    Motivo::PedidosDemais,
+                    "lutas_demais",
+                    "Espere um segundo para lutar de novo.",
+                )
+            })?;
         let resposta = luta.await;
         if matches!(resposta, Err(Erro::Recusa { .. })) {
-            limite.devolver(jogador, chave);
+            vez.recusar();
         }
         Ok(Response::new(resposta?.into()))
     }

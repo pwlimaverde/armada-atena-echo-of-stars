@@ -76,21 +76,74 @@ impl PorMinuto {
 /// Uma luta por segundo por conta. Repetir a mesma chave é livre, para o jogo
 /// recuperar logo a resposta que se perdeu.
 #[derive(Default)]
-pub struct UmaLutaPorSegundo(Mutex<HashMap<Uuid, (Instant, Uuid)>>);
+pub struct UmaLutaPorSegundo(Mutex<HashMap<Uuid, Segundo>>);
+
+/// O segundo ocupado por uma chave.
+struct Segundo {
+    desde: Instant,
+    chave: Uuid,
+    em_andamento: usize,
+    /// Algum pedido da chave lutou, ou parou sem dizer que não.
+    lutou: bool,
+}
 
 impl UmaLutaPorSegundo {
-    pub fn permitir(&self, conta: Uuid, chave: Uuid, agora: Instant) -> bool {
+    /// `None` se outra chave ocupa o segundo da conta.
+    pub fn ocupar(&self, conta: Uuid, chave: Uuid, agora: Instant) -> Option<Vez<'_>> {
         let mut lutas = travar(&self.0);
-        lutas.retain(|_, (quando, _)| agora.duration_since(*quando) < ENTRE_LUTAS);
-        lutas.entry(conta).or_insert((agora, chave)).1 == chave
+        lutas.retain(|_, segundo| agora.duration_since(segundo.desde) < ENTRE_LUTAS);
+        let segundo = lutas.entry(conta).or_insert(Segundo {
+            desde: agora,
+            chave,
+            em_andamento: 0,
+            lutou: false,
+        });
+        if segundo.chave != chave {
+            return None;
+        }
+        segundo.em_andamento += 1;
+        Some(Vez {
+            limite: self,
+            conta,
+            chave,
+            desde: segundo.desde,
+            recusada: false,
+        })
     }
+}
 
-    /// Pedido recusado não ocupa o segundo: a 11ª luta do dia pode virar treino
-    /// na hora.
-    pub fn devolver(&self, conta: Uuid, chave: Uuid) {
-        let mut lutas = travar(&self.0);
-        if lutas.get(&conta).is_some_and(|(_, dela)| *dela == chave) {
-            lutas.remove(&conta);
+/// Um pedido de luta em andamento.
+pub struct Vez<'a> {
+    limite: &'a UmaLutaPorSegundo,
+    conta: Uuid,
+    chave: Uuid,
+    desde: Instant,
+    recusada: bool,
+}
+
+impl Vez<'_> {
+    /// O pedido não lutou. O segundo só fica livre se nenhum outro pedido da
+    /// mesma chave lutou nem está em andamento: senão, um pedido inválido com a
+    /// chave de uma luta que valeu abriria vaga para outra.
+    pub fn recusar(mut self) {
+        self.recusada = true;
+    }
+}
+
+impl Drop for Vez<'_> {
+    fn drop(&mut self) {
+        let mut lutas = travar(&self.limite.0);
+        // O segundo pode ter passado, e a conta, começado outro.
+        let Some(segundo) = lutas
+            .get_mut(&self.conta)
+            .filter(|segundo| segundo.chave == self.chave && segundo.desde == self.desde)
+        else {
+            return;
+        };
+        segundo.em_andamento = segundo.em_andamento.saturating_sub(1);
+        segundo.lutou |= !self.recusada;
+        if segundo.em_andamento == 0 && !segundo.lutou {
+            lutas.remove(&self.conta);
         }
     }
 }
@@ -208,27 +261,62 @@ mod testes {
         let (conta, outra) = (Uuid::from_u128(1), Uuid::from_u128(2));
         let (chave, nova) = (Uuid::from_u128(3), Uuid::from_u128(4));
         let inicio = Instant::now();
+        let lutar = |conta, chave, agora| limite.ocupar(conta, chave, agora).is_some();
 
-        assert!(limite.permitir(conta, chave, inicio));
-        assert!(limite.permitir(conta, chave, inicio));
-        assert!(!limite.permitir(conta, nova, inicio + Duration::from_millis(999)));
-        assert!(limite.permitir(outra, nova, inicio));
-        assert!(limite.permitir(conta, nova, inicio + ENTRE_LUTAS));
+        assert!(lutar(conta, chave, inicio));
+        assert!(lutar(conta, chave, inicio));
+        assert!(!lutar(conta, nova, inicio + Duration::from_millis(999)));
+        assert!(lutar(outra, nova, inicio));
+        assert!(lutar(conta, nova, inicio + ENTRE_LUTAS));
     }
 
     #[test]
-    fn luta_recusada_devolve_o_segundo_so_da_propria_chave() {
+    fn recusa_so_libera_o_segundo_se_ninguem_com_a_chave_lutou_nem_esta_lutando() {
+        let conta = Uuid::from_u128(1);
+        let (chave, nova) = (Uuid::from_u128(3), Uuid::from_u128(4));
+        let agora = Instant::now();
+        // Dois pedidos simultâneos com a mesma chave: o segundo é recusado, e o
+        // primeiro luta, é recusado ou é interrompido, antes ou depois.
+        for (primeiro_recusado, primeiro_acaba_antes, livre) in [
+            (true, true, true),
+            (true, false, true),
+            (false, true, false),
+            (false, false, false),
+        ] {
+            let limite = UmaLutaPorSegundo::default();
+            let primeiro = limite.ocupar(conta, chave, agora).unwrap();
+            let segundo = limite.ocupar(conta, chave, agora).unwrap();
+            let acabar = |vez: Vez<'_>, recusado| if recusado { vez.recusar() } else { drop(vez) };
+
+            if primeiro_acaba_antes {
+                acabar(primeiro, primeiro_recusado);
+                assert!(limite.ocupar(conta, nova, agora).is_none());
+                acabar(segundo, true);
+            } else {
+                acabar(segundo, true);
+                assert!(limite.ocupar(conta, nova, agora).is_none());
+                acabar(primeiro, primeiro_recusado);
+            }
+
+            assert_eq!(limite.ocupar(conta, nova, agora).is_some(), livre);
+        }
+    }
+
+    #[test]
+    fn recusa_atrasada_nao_mexe_no_segundo_seguinte() {
         let limite = UmaLutaPorSegundo::default();
         let conta = Uuid::from_u128(1);
-        let (recusada, nova) = (Uuid::from_u128(3), Uuid::from_u128(4));
-        let agora = Instant::now();
-        assert!(limite.permitir(conta, recusada, agora));
+        let (chave, nova) = (Uuid::from_u128(3), Uuid::from_u128(4));
+        let inicio = Instant::now();
+        let depois = inicio + ENTRE_LUTAS;
+        let atrasada = limite.ocupar(conta, chave, inicio).unwrap();
+        let atual = limite.ocupar(conta, chave, depois).unwrap();
 
-        limite.devolver(conta, nova);
-        assert!(!limite.permitir(conta, nova, agora));
+        atrasada.recusar();
 
-        limite.devolver(conta, recusada);
-        assert!(limite.permitir(conta, nova, agora));
+        assert!(limite.ocupar(conta, nova, depois).is_none());
+        atual.recusar();
+        assert!(limite.ocupar(conta, nova, depois).is_some());
     }
 
     #[test]
