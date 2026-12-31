@@ -113,6 +113,28 @@ message Eu {
   string tema = 8;
   // Temas que o jogador pode usar.
   repeated string temas = 9;
+  // Da montagem, um por rank a que o jogador chegou, do Bronze em diante.
+  repeated LimitesDoRank limites = 10;
+  // Um por tipo de módulo que existe, liberado ou não.
+  repeated LimiteDoModulo limites_dos_modulos = 11;
+}
+
+message LimitesDoRank {
+  // Como em Formacao.
+  int32 rank = 1;
+  // Exatamente quantas a formação precisa para lutar.
+  int32 naves = 2;
+  // Cada módulo ou defletor ocupa um.
+  int32 encaixes = 3;
+  // Formações que dá para guardar: as vagas vão de 1 até aqui.
+  int32 vagas = 4;
+}
+
+message LimiteDoModulo {
+  // Como em Modelo.
+  string peca = 1;
+  // Quantos cabem na mesma formação.
+  int32 maximo = 2;
 }
 
 message Modelo {

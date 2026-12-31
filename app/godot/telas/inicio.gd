@@ -14,6 +14,7 @@ const SEM_CONTA: Array[String] = ["token_invalido", "conta_nao_lida"]
 @onready var _criar: Button = $Margem/Coluna/Conta/Criar
 @onready var _tentar: Button = $Margem/Coluna/Tentar
 @onready var _lutar: Button = $Margem/Coluna/Lutar
+@onready var _frota: Button = $Margem/Coluna/Frota
 
 
 func _ready() -> void:
@@ -22,6 +23,7 @@ func _ready() -> void:
 	_servidor.jogador_recebido.connect(_ao_receber_jogador)
 	_servidor.jogador_falhou.connect(_ao_falhar_jogador)
 	_lutar.pressed.connect(pediu_tela.emit.bind(Nome.BATALHA))
+	_frota.pressed.connect(pediu_tela.emit.bind(Nome.FROTA))
 	_criar.pressed.connect(_criar_conta)
 	_apelido.text_submitted.connect(_criar_conta.unbind(1))
 	_tentar.pressed.connect(_ver_jogador)
@@ -49,6 +51,7 @@ func comandante() -> String:
 func _mostrar_conta(tem: bool) -> void:
 	_conta.visible = not tem
 	_lutar.visible = tem
+	_frota.visible = tem
 	_tentar.hide()
 	if tem:
 		_lutar.grab_focus()

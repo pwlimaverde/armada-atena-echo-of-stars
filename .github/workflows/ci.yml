@@ -339,7 +339,7 @@ jobs:
           export AUTORIDADE OUTRA_AUTORIDADE SERVIDOR_HTTPS=$https OUTRO_NOME=https://loja.exemplo.test:8443 SERVIDOR_DO_JOGO=$https
           (cd app/rust && timeout 600 cargo test --locked -p cliente_nucleo --test servidor_do_jogo --test https -- --ignored) \
             | tee "$RUNNER_TEMP/nucleo.txt"
-          grep -q "1 passed" "$RUNNER_TEMP/nucleo.txt"
+          grep -q "3 passed" "$RUNNER_TEMP/nucleo.txt"
           grep -q "2 passed" "$RUNNER_TEMP/nucleo.txt"
 
           # Cada vez é o jogo aberto de novo.
@@ -385,6 +385,18 @@ jobs:
           conferir sem_rede
           grep -q "^MESMA CHAVE" "$RUNNER_TEMP/sem_rede.txt"
 
+          echo "== montar a frota pela tela: a que ficou no servidor é a que a tela mostrou"
+          timeout 300 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_frota.tscn > "$RUNNER_TEMP/frota.txt" 2>&1 || true
+          conferir frota
+          grep -q "^QUADRANTES 26" "$RUNNER_TEMP/frota.txt"
+          "$RUNNER_TEMP/grpcurl" -max-time 10 -cacert "$RUNNER_TEMP/https/ca/ca.pem" -import-path server/crates/contrato/proto \
+            -proto armada/v1/jogo.proto -H 'x-versao: 0.1.0' -H "authorization: Bearer $token" \
+            jogo.exemplo.test:8443 armada.v1.Jogo/VerEu | jq -c .formacoes | tee "$RUNNER_TEMP/formacoes.json"
+          jq -e '. == [
+            {"vaga": 1, "naves": [{"peca": "fc", "quadrante": "S2F"}, {"peca": "si", "quadrante": "C1T", "defletor": true}], "modulos": ["br", "br"]},
+            {"vaga": 2, "ativa": true, "naves": [{"peca": "fc", "quadrante": "C3M"}, {"peca": "sa", "quadrante": "I1T", "defletor": true}], "modulos": ["al"]}
+          ]' "$RUNNER_TEMP/formacoes.json"
+
           test "$(cat "$guardada")" = "$token"
           if grep -lF "$token" "$RUNNER_TEMP"/*.txt; then exit 1; fi
           docker rm --force entrada
@@ -393,7 +405,7 @@ jobs:
       - if: failure()
         run: docker logs --tail 50 entrada || true
       # Sem placa de vídeo: o Mesa desenha por software. Prova a aparência, não o desempenho.
-      - name: Capturar as telas da luta, deitada e em pé
+      - name: Capturar as telas da luta e da frota, deitada e em pé
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb mesa-vulkan-drivers libgl1 libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon0 > /dev/null
@@ -412,6 +424,20 @@ jobs:
             node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl 2
           done
           kill %1
+          # A montagem precisa do servidor de verdade: o mínimo não tem formação.
+          psql "$DATABASE_URL" -c 'CREATE DATABASE telas'
+          DATABASE_URL=postgres://postgres@127.0.0.1:5432/telas timeout 900 server/target/debug/api &
+          curl --silent --show-error --fail --max-time 5 --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/saude
+          printf '[armada]\nservidor/endereco="http://127.0.0.1:8080"\n' > app/godot/override.cfg
+          for tela in deitada:1280x720 em_pe:720x1280; do
+            rm -f "$HOME/.local/share/Armada Atena/conta_de_teste.token"
+            timeout 400 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
+              --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_frota.tscn -- "--criar-conta=Tela ${tela%%:*}" \
+              "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/frota_na_tela.txt"
+            if grep "SCRIPT ERROR" "$RUNNER_TEMP/frota_na_tela.txt"; then exit 1; fi
+            grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/frota_na_tela.txt"
+          done
+          pkill -TERM -x api
           rm app/godot/override.cfg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

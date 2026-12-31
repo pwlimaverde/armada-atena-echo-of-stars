@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://telas/frota.gd" id="1"]
+
+[node name="Frota" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Margem" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"MargemDaTela"
+
+[node name="Coluna" type="VBoxContainer" parent="Margem"]
+layout_mode = 2
+
+[node name="Barra" type="HFlowContainer" parent="Margem/Coluna"]
+layout_mode = 2
+
+[node name="Voltar" type="Button" parent="Margem/Coluna/Barra"]
+custom_minimum_size = Vector2(110, 96)
+text = "BOTAO_VOLTAR"
+layout_mode = 2
+
+[node name="Ranks" type="HBoxContainer" parent="Margem/Coluna/Barra"]
+visible = false
+layout_mode = 2
+
+[node name="Vagas" type="HBoxContainer" parent="Margem/Coluna/Barra"]
+layout_mode = 2
+
+[node name="Contadores" type="VBoxContainer" parent="Margem/Coluna/Barra"]
+custom_minimum_size = Vector2(200, 96)
+alignment = 1
+layout_mode = 2
+
+[node name="Naves" type="Label" parent="Margem/Coluna/Barra/Contadores"]
+auto_translate_mode = 2
+layout_mode = 2
+
+[node name="Encaixes" type="Label" parent="Margem/Coluna/Barra/Contadores"]
+auto_translate_mode = 2
+layout_mode = 2
+
+[node name="Salvar" type="Button" parent="Margem/Coluna/Barra"]
+auto_translate_mode = 2
+custom_minimum_size = Vector2(120, 96)
+layout_mode = 2
+
+[node name="Usar" type="Button" parent="Margem/Coluna/Barra"]
+auto_translate_mode = 2
+custom_minimum_size = Vector2(190, 96)
+layout_mode = 2
+
+[node name="Orientacao" type="HBoxContainer" parent="Margem/Coluna"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+
+[node name="Aviso" type="Label" parent="Margem/Coluna/Orientacao"]
+auto_translate_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+vertical_alignment = 1
+autowrap_mode = 2
+layout_mode = 2
+
+[node name="Tirar" type="Button" parent="Margem/Coluna/Orientacao"]
+custom_minimum_size = Vector2(140, 96)
+text = "FROTA_TIRAR"
+layout_mode = 2
+
+[node name="Tentar" type="Button" parent="Margem/Coluna/Orientacao"]
+visible = false
+custom_minimum_size = Vector2(220, 96)
+text = "BATALHA_TENTAR_DE_NOVO"
+layout_mode = 2
+
+[node name="Rolagem" type="ScrollContainer" parent="Margem/Coluna"]
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+layout_mode = 2
+
+[node name="Conteudo" type="VBoxContainer" parent="Margem/Coluna/Rolagem"]
+size_flags_horizontal = 3
+mouse_filter = 1
+layout_mode = 2
+
+[node name="Naves" type="HFlowContainer" parent="Margem/Coluna/Rolagem/Conteudo"]
+layout_mode = 2
+
+[node name="Cubo" type="GridContainer" parent="Margem/Coluna/Rolagem/Conteudo"]
+columns = 3
+layout_mode = 2
+
+[node name="TituloDosDefletores" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+text = "FROTA_DEFLETORES"
+autowrap_mode = 2
+layout_mode = 2
+
+[node name="Defletores" type="HFlowContainer" parent="Margem/Coluna/Rolagem/Conteudo"]
+layout_mode = 2
+
+[node name="TituloDosModulos" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
+text = "FROTA_MODULOS"
+autowrap_mode = 2
+layout_mode = 2
+
+[node name="Modulos" type="GridContainer" parent="Margem/Coluna/Rolagem/Conteudo"]
+columns = 2
+layout_mode = 2

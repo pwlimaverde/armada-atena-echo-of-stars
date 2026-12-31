@@ -68,6 +68,14 @@ async fn mudar_xp(banco: &PgPool, xp: i32) {
         .unwrap();
 }
 
+/// Rank, naves, encaixes e vagas.
+fn limites(eu: &Eu) -> Vec<(i32, i32, i32, i32)> {
+    let limites = eu.limites.iter();
+    limites
+        .map(|x| (x.rank, x.naves, x.encaixes, x.vagas))
+        .collect()
+}
+
 /// Peças no nível 1, por fora da compra.
 async fn dar_pecas(banco: &PgPool, naves: &[&str], modulos: &[&str]) {
     for (pecas, atributos) in [(naves, "L"), (modulos, "")] {
@@ -365,4 +373,31 @@ async fn formacao_de_outro_jogador_nao_muda_e_sem_token_e_recusado(banco: PgPool
     ] {
         conferir_recusa(&status, Code::Unauthenticated, "token_invalido");
     }
+}
+
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn eu_traz_os_limites_de_cada_rank_alcancado_e_de_cada_modulo(banco: PgPool) {
+    let mut cliente = conectar(&banco, Opcoes::default()).await;
+    let token = criar(&mut cliente, "Cometa").await;
+
+    let eu = ver(&mut cliente, &token).await;
+    assert_eq!(limites(&eu), [(0, 2, 3, 3)]);
+    let modulos = eu.limites_dos_modulos.iter();
+    let modulos: Vec<_> = modulos.map(|x| (x.peca.as_str(), x.maximo)).collect();
+    let esperados = [
+        ("br", 2),
+        ("bo", 2),
+        ("bg", 2),
+        ("al", 2),
+        ("am", 2),
+        ("ab", 2),
+        ("be", 2),
+        ("ha", 1),
+    ];
+    assert_eq!(modulos, esperados);
+
+    // Nível 8: o rank antigo para no último nível dele.
+    mudar_xp(&banco, 1050).await;
+    let eu = ver(&mut cliente, &token).await;
+    assert_eq!(limites(&eu), [(0, 2, 5, 3), (1, 3, 8, 3), (2, 5, 10, 3)]);
 }

@@ -6,7 +6,7 @@ signal pediu_tela(nome: Nome)
 signal pediu_voltar
 
 ## Tela nova entra aqui e em `Principal.CENAS`.
-enum Nome { INICIO, BATALHA }
+enum Nome { INICIO, BATALHA, FROTA }
 
 
 ## A frase do servidor ou, sem ela, a do app para o código.

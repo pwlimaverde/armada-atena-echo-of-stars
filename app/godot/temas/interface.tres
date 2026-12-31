@@ -21,6 +21,42 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="quadrante"]
+bg_color = Color(0.1, 0.12, 0.2, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.34, 0.48, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="quadrante_ocupado"]
+bg_color = Color(0.12, 0.27, 0.42, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.68, 0.9, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="quadrante_escolhido"]
+bg_color = Color(0.42, 0.3, 0.06, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(1, 0.8, 0.3, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [resource]
 default_font_size = 24
 Aviso/base_type = &"Label"
@@ -40,7 +76,26 @@ Titulo/base_type = &"Label"
 Titulo/font_sizes/font_size = 56
 VBoxContainer/constants/separation = 16
 HBoxContainer/constants/separation = 24
+HFlowContainer/constants/h_separation = 12
+HFlowContainer/constants/v_separation = 12
+GridContainer/constants/h_separation = 8
+GridContainer/constants/v_separation = 8
 VidaDoJogador/base_type = &"ProgressBar"
 VidaDoJogador/styles/fill = SubResource("vida_do_jogador")
 VidaDoRival/base_type = &"ProgressBar"
 VidaDoRival/styles/fill = SubResource("vida_do_rival")
+Quadrante/base_type = &"Button"
+Quadrante/font_sizes/font_size = 20
+Quadrante/styles/hover = SubResource("quadrante")
+Quadrante/styles/normal = SubResource("quadrante")
+Quadrante/styles/pressed = SubResource("quadrante_escolhido")
+QuadranteOcupado/base_type = &"Quadrante"
+QuadranteOcupado/font_sizes/font_size = 20
+QuadranteOcupado/styles/hover = SubResource("quadrante_ocupado")
+QuadranteOcupado/styles/normal = SubResource("quadrante_ocupado")
+QuadranteOcupado/styles/pressed = SubResource("quadrante_escolhido")
+QuadranteEscolhido/base_type = &"Quadrante"
+QuadranteEscolhido/font_sizes/font_size = 20
+QuadranteEscolhido/styles/hover = SubResource("quadrante_escolhido")
+QuadranteEscolhido/styles/normal = SubResource("quadrante_escolhido")
+QuadranteEscolhido/styles/pressed = SubResource("quadrante_escolhido")

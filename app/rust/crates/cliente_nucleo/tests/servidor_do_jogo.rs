@@ -3,7 +3,8 @@
 use std::time::Duration;
 
 use cliente_nucleo::{
-    Conexao, Escolha, ForcaDoTreino, Leitor, PedidoDeLuta, Plataforma, Resultado,
+    Conexao, Erro, ErroDeMontagem, Escolha, ForcaDoTreino, Leitor, Oficina, PedidoDeLuta,
+    Plataforma, Recusa, Resultado, Vaga,
 };
 use uuid::Uuid;
 
@@ -14,17 +15,108 @@ fn pedido(escolha: Escolha) -> PedidoDeLuta {
     }
 }
 
-#[tokio::test]
-#[ignore = "precisa do servidor api no ar, no endereço de SERVIDOR_DO_JOGO"]
-async fn conta_nova_vence_a_licao_1_e_treina() {
+async fn conta_nova(apelido: &str) -> Conexao {
     let endereco = std::env::var("SERVIDOR_DO_JOGO").unwrap();
     let autoridade = std::env::var("AUTORIDADE").ok();
     let conexao = Conexao::nova(&endereco, autoridade.as_deref(), "0.1.0").unwrap();
-    let token = conexao
-        .criar_conta("Eco do Núcleo", Plataforma::Dev)
-        .await
-        .unwrap();
-    let conexao = conexao.com_token(&token).unwrap();
+    let token = conexao.criar_conta(apelido, Plataforma::Dev).await.unwrap();
+    conexao.com_token(&token).unwrap()
+}
+
+fn codigo_do_servidor<T>(resposta: Result<T, Erro>) -> String {
+    match resposta {
+        Err(Erro::Recusado { codigo, .. }) => codigo,
+        Err(erro) => panic!("{erro}"),
+        Ok(_) => "aceita".to_owned(),
+    }
+}
+
+/// RF02: o que a montagem deixa fazer, o servidor guarda igual, e a luta usa.
+#[tokio::test]
+#[ignore = "precisa do servidor api no ar, no endereço de SERVIDOR_DO_JOGO"]
+async fn formacao_montada_no_app_e_salva_e_ativada() {
+    let conexao = conta_nova("Oficina Um").await;
+    let mut oficina = Oficina::nova(conexao.ver_jogador().await.unwrap()).unwrap();
+    let vaga = Vaga { rank: 0, numero: 2 };
+    assert!(oficina.abrir(vaga));
+    for (nave, quadrante) in [("si", "S1F"), ("fc", "C3M")] {
+        oficina.escolher(nave);
+        oficina.tocar(quadrante).unwrap();
+    }
+    oficina.trocar_defletor("si").unwrap();
+    oficina.acoplar("br").unwrap();
+    oficina.acoplar("br").unwrap();
+    let montada = oficina.formacao().clone();
+
+    let salvo = conexao.salvar_formacao(vaga, &montada).await.unwrap();
+    oficina.atualizar(salvo);
+    assert!(!oficina.mudou());
+    assert_eq!(oficina.ativa(), Some(1));
+
+    oficina.atualizar(conexao.ativar_formacao(vaga).await.unwrap());
+    assert_eq!(oficina.ativa(), Some(2));
+    let de_novo = Oficina::nova(conexao.ver_jogador().await.unwrap()).unwrap();
+    assert_eq!(de_novo.vaga(), vaga);
+    assert_eq!(*de_novo.formacao(), montada);
+}
+
+/// RF03: a formação que a tela recusa vai ao servidor do jeito que ficaria, e ele a
+/// recusa pelo mesmo motivo.
+#[tokio::test]
+#[ignore = "precisa do servidor api no ar, no endereço de SERVIDOR_DO_JOGO"]
+async fn servidor_recusa_a_mesma_formacao_que_a_montagem() {
+    let conexao = conta_nova("Oficina Dois").await;
+    let inicial = Oficina::nova(conexao.ver_jogador().await.unwrap()).unwrap();
+    let vaga = inicial.vaga();
+    let na_vaga = |oficina: &mut Oficina, nave: &str, quadrante: &str| {
+        oficina.escolher(nave);
+        oficina.tocar(quadrante)
+    };
+
+    let mut recusas: Vec<(&str, Box<Recusa>)> = Vec::new();
+    let mut oficina = inicial.clone();
+    let recusa = na_vaga(&mut oficina, "si", "S1F").unwrap_err();
+    recusas.push(("naves_demais", recusa));
+    let mut oficina = inicial.clone();
+    let recusa = na_vaga(&mut oficina, "fc", "C2T").unwrap_err();
+    recusas.push(("quadrante_da_nave_mae", recusa));
+    let mut oficina = inicial.clone();
+    let recusa = na_vaga(&mut oficina, "fc", "I3T").unwrap_err();
+    recusas.push(("quadrante_repetido", recusa));
+    let mut oficina = inicial.clone();
+    recusas.push(("encaixes_demais", oficina.acoplar("br").unwrap_err()));
+    oficina.desacoplar("al");
+    let recusa = oficina.acoplar("ha").unwrap_err();
+    recusas.push(("peca_nao_liberada", recusa));
+    oficina.acoplar("br").unwrap();
+    recusas.push(("modulos_demais", oficina.acoplar("br").unwrap_err()));
+
+    for (codigo, recusa) in recusas {
+        assert_eq!(recusa.erro.codigo(), codigo);
+        let resposta = conexao.salvar_formacao(vaga, &recusa.formacao).await;
+        assert_eq!(codigo_do_servidor(resposta), codigo);
+    }
+
+    // Com nave faltando, os dois deixam salvar, e os dois não deixam usar na luta.
+    let mut oficina = inicial.clone();
+    oficina.escolher("sa");
+    oficina.tirar_escolhida();
+    let falta = oficina.conferir_para_lutar().unwrap_err();
+    assert!(matches!(falta, ErroDeMontagem::NavesFaltando { .. }));
+    let outra = Vaga { rank: 0, numero: 3 };
+    let salva = conexao.salvar_formacao(outra, oficina.formacao()).await;
+    assert_eq!(codigo_do_servidor(salva), "aceita");
+    let ativada = conexao.ativar_formacao(outra).await;
+    assert_eq!(codigo_do_servidor(ativada), falta.codigo());
+
+    let depois = Oficina::nova(conexao.ver_jogador().await.unwrap()).unwrap();
+    assert_eq!(depois.formacao(), inicial.formacao());
+}
+
+#[tokio::test]
+#[ignore = "precisa do servidor api no ar, no endereço de SERVIDOR_DO_JOGO"]
+async fn conta_nova_vence_a_licao_1_e_treina() {
+    let conexao = conta_nova("Eco do Núcleo").await;
     let jogador = conexao.ver_jogador().await.unwrap();
     assert_eq!(jogador.apelido, "Eco do Núcleo");
 

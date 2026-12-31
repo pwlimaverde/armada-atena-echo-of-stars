@@ -5,6 +5,7 @@ extends Control
 const CENAS: Dictionary[Tela.Nome, PackedScene] = {
 	Tela.Nome.INICIO: preload("res://telas/inicio.tscn"),
 	Tela.Nome.BATALHA: preload("res://telas/batalha.tscn"),
+	Tela.Nome.FROTA: preload("res://telas/frota.tscn"),
 }
 
 var _caminho: Array[Tela.Nome] = []

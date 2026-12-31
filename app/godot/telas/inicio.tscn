@@ -92,3 +92,9 @@ custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "INICIO_LUTAR"
+
+[node name="Frota" type="Button" parent="Margem/Coluna"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "INICIO_FROTA"

@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use cliente_nucleo::{
     Cofre, Conexao, Destino, Erro, Escolha, ForcaDoTreino, Jogador, Leitor, Luta, LutaPendente,
-    PedidoDeLuta, Plataforma, Token,
+    Oficina, PedidoDeLuta, Plataforma, Token,
 };
 use godot::classes::ProjectSettings;
 use godot::prelude::*;
@@ -11,6 +11,7 @@ use tokio::runtime::{Builder, Runtime};
 use uuid::Uuid;
 
 use crate::leitor::LeitorDaLuta;
+use crate::oficina::OficinaDaFrota;
 
 /// Vazio em `project.godot`. Um `override.cfg` ao lado do executável o preenche, para testes.
 const ENDERECO: &str = "armada/servidor/endereco";
@@ -29,7 +30,15 @@ enum Resposta {
         luta: Result<Luta, Erro>,
     },
     Conta(Result<Token, Erro>),
-    Jogador(Result<Jogador, Erro>),
+    Jogador {
+        ordem: u64,
+        jogador: Result<Jogador, Erro>,
+    },
+    /// O jogador como ficou depois de salvar ou ativar.
+    Formacao {
+        ordem: u64,
+        jogador: Result<Jogador, Erro>,
+    },
 }
 
 /// A ligação do app com o servidor: uma só, no autoload `Servidor`.
@@ -41,6 +50,12 @@ pub struct ClienteDoJogo {
     rede: Option<Rede>,
     tem_conta: bool,
     pendente: LutaPendente,
+    /// Fica entre uma tela e outra, com o que ainda não foi salvo.
+    oficina: Option<Gd<OficinaDaFrota>>,
+    /// Do último pedido que traz o jogador, e do último que chegou: resposta atrasada
+    /// não desfaz a mais nova.
+    ordem: u64,
+    ordem_recebida: u64,
     /// A rede roda em outra thread, e o Godot só pode ser tocado na principal.
     #[init(val = channel())]
     respostas: (Sender<Resposta>, Receiver<Resposta>),
@@ -104,7 +119,10 @@ impl INode for ClienteDoJogo {
         }
         if let Err(erro) = self.abrir_conta() {
             // Sai no primeiro quadro, quando a tela já escuta.
-            self.responder(Resposta::Jogador(Err(erro)));
+            self.responder(Resposta::Jogador {
+                ordem: 0,
+                jogador: Err(erro),
+            });
         }
     }
 
@@ -113,13 +131,32 @@ impl INode for ClienteDoJogo {
             match resposta {
                 Resposta::Luta { chave, luta } => self.receber_luta(chave, luta),
                 Resposta::Conta(conta) => self.receber_conta(conta),
-                Resposta::Jogador(Ok(jogador)) => {
+                Resposta::Jogador {
+                    ordem,
+                    jogador: Ok(jogador),
+                } => {
                     let apelido = GString::from(jogador.apelido.as_str());
+                    self.guardar_jogador(ordem, jogador);
                     self.signals().jogador_recebido().emit(&apelido);
                 }
-                Resposta::Jogador(Err(erro)) => {
+                Resposta::Jogador {
+                    jogador: Err(erro), ..
+                } => {
                     let (codigo, mensagem) = explicar("jogador", &erro);
                     self.signals().jogador_falhou().emit(&codigo, &mensagem);
+                }
+                Resposta::Formacao {
+                    ordem,
+                    jogador: Ok(jogador),
+                } => {
+                    self.guardar_jogador(ordem, jogador);
+                    self.signals().formacao_guardada().emit();
+                }
+                Resposta::Formacao {
+                    jogador: Err(erro), ..
+                } => {
+                    let (codigo, mensagem) = explicar("formação", &erro);
+                    self.signals().formacao_falhou().emit(&codigo, &mensagem);
                 }
             }
         }
@@ -156,6 +193,13 @@ impl ClienteDoJogo {
     #[signal]
     pub fn jogador_falhou(codigo: GString, mensagem: GString);
 
+    /// O servidor salvou ou ativou, e a oficina já mostra o que ele guardou.
+    #[signal]
+    pub fn formacao_guardada();
+
+    #[signal]
+    pub fn formacao_falhou(codigo: GString, mensagem: GString);
+
     /// Verdadeiro se este aparelho guarda uma conta. Quem diz se ela vale é o servidor.
     #[func]
     fn tem_conta(&self) -> bool {
@@ -182,10 +226,57 @@ impl ClienteDoJogo {
 
     /// Pergunta ao servidor de quem é a conta guardada.
     #[func]
-    fn ver_jogador(&self) {
+    fn ver_jogador(&mut self) {
+        let ordem = self.proxima_ordem();
         self.pedir(
             |conexao| async move { conexao.ver_jogador().await },
-            Resposta::Jogador,
+            move |jogador| Resposta::Jogador { ordem, jogador },
+        );
+    }
+
+    /// Nulo até o jogador chegar, ou se o servidor não disser os limites da montagem.
+    #[func]
+    fn oficina(&self) -> Option<Gd<OficinaDaFrota>> {
+        self.oficina.clone()
+    }
+
+    /// Salva a vaga aberta na oficina.
+    #[func]
+    fn salvar_formacao(&mut self) {
+        self.guardar_formacao(true, false);
+    }
+
+    /// Escolhe a vaga aberta para atacar e defender. Se há mudança, salva antes.
+    #[func]
+    fn ativar_formacao(&mut self) {
+        let mudou = self
+            .oficina
+            .as_ref()
+            .is_some_and(|oficina| oficina.bind().oficina().mudou());
+        self.guardar_formacao(mudou, true);
+    }
+
+    fn guardar_formacao(&mut self, salvar: bool, ativar: bool) {
+        let Some(oficina) = self.oficina.clone() else {
+            return;
+        };
+        let (vaga, formacao) = {
+            let oficina = oficina.bind();
+            let oficina = oficina.oficina();
+            (oficina.vaga(), oficina.formacao().clone())
+        };
+        let ordem = self.proxima_ordem();
+        self.pedir(
+            move |conexao| async move {
+                if salvar {
+                    let salvo = conexao.salvar_formacao(vaga, &formacao).await?;
+                    if !ativar {
+                        return Ok(salvo);
+                    }
+                }
+                conexao.ativar_formacao(vaga).await
+            },
+            move |jogador| Resposta::Formacao { ordem, jogador },
         );
     }
 
@@ -274,7 +365,25 @@ impl ClienteDoJogo {
         self.tem_conta = true;
         // A chave pendente era da conta anterior.
         self.pendente = LutaPendente::default();
+        self.oficina = None;
+        self.ordem_recebida = self.proxima_ordem();
         Ok(())
+    }
+
+    fn proxima_ordem(&mut self) -> u64 {
+        self.ordem += 1;
+        self.ordem
+    }
+
+    fn guardar_jogador(&mut self, ordem: u64, jogador: Jogador) {
+        if ordem < self.ordem_recebida {
+            return;
+        }
+        self.ordem_recebida = ordem;
+        match &mut self.oficina {
+            Some(oficina) => oficina.bind_mut().atualizar(jogador),
+            None => self.oficina = Oficina::nova(jogador).map(OficinaDaFrota::nova),
+        }
     }
 
     fn receber_conta(&mut self, conta: Result<Token, Erro>) {
