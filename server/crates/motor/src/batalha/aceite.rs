@@ -9,12 +9,14 @@ use serde::Deserialize;
 
 use super::*;
 
-/// 200 lutas com estatísticas, feitas por `testes/gerar_batalhas.js`. As 6
-/// primeiras são as escritas à mão e trazem os eventos.
+/// 204 lutas com estatísticas, feitas por `testes/gerar_batalhas.js`. Trazem os
+/// eventos as 6 primeiras, escritas à mão, e as 4 últimas, de ramos raros.
 const BATALHAS: &str = include_str!("../../testes/batalhas.jsonl");
 
 /// Arquivo do gerador da referência. O job de aceite do CI o entrega.
 const VARIAVEL: &str = "CASOS_DO_MOTOR";
+/// Lutas do gerador da referência. Depois delas vêm os ramos raros.
+const DO_GERADOR: usize = 200;
 const CASOS_DO_ACEITE: usize = 5_000;
 
 #[derive(Deserialize)]
@@ -209,8 +211,18 @@ fn os_6_casos_escritos_a_mao_sao_iguais_ao_javascript() {
     conferir_casos(&casos);
 }
 
+/// Ramos que os 5.000 casos não exercitam. O que cada um cobre está no gerador,
+/// que falha se o caso deixar de passar pelo ramo.
+#[test]
+fn os_4_ramos_raros_sao_iguais_ao_javascript() {
+    let casos = ler_casos(BATALHAS).split_off(DO_GERADOR);
+    assert_eq!(casos.len(), 4);
+    assert!(casos.iter().all(|caso| caso.ev.is_some()));
+    conferir_casos(&casos);
+}
+
 /// Com `CASOS_DO_MOTOR`, compara todos os eventos dos 5.000 casos. Sem ela,
-/// só as 200 lutas versionadas, para o teste não passar sem comparar nada.
+/// só as 204 lutas versionadas, para o teste não passar sem comparar nada.
 #[test]
 fn motor_igual_ao_javascript() {
     let Ok(arquivo) = std::env::var(VARIAVEL) else {
@@ -230,10 +242,10 @@ fn motor_igual_ao_javascript() {
 }
 
 #[test]
-fn estatisticas_de_200_lutas_sao_iguais_as_do_javascript() {
+fn estatisticas_de_204_lutas_sao_iguais_as_do_javascript() {
     let (k, mapa) = (constantes(), Mapa::novo());
     let casos = ler_casos(BATALHAS);
-    assert_eq!(casos.len(), 200);
+    assert_eq!(casos.len(), DO_GERADOR + 4);
     for caso in &casos {
         let r = simular(&k, &mapa, &caso.a, &caso.b).unwrap();
         assert_eq!(
