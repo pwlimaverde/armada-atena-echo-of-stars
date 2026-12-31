@@ -14,6 +14,16 @@ pub enum Lado {
     B,
 }
 
+impl Lado {
+    /// Posição nas listas de dois valores, uma para cada lado.
+    pub fn indice(self) -> usize {
+        match self {
+            Self::A => 0,
+            Self::B => 1,
+        }
+    }
+}
+
 /// Folga numérica da comparação de custos, igual à da referência. É técnica, e
 /// não número do jogo: por isso não está em `constantes.json`.
 const FOLGA: f64 = 1e-9;

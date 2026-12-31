@@ -70,10 +70,11 @@ jobs:
           node server/crates/motor/referencia/gerar_casos_de_teste.js 5000 > "$RUNNER_TEMP/viva.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/viva.jsonl")" -eq 5000
           cmp "$RUNNER_TEMP/original.jsonl" "$RUNNER_TEMP/viva.jsonl"
-      - name: Mapa e caminhos do teste do motor iguais aos gerados
+      - name: Mapa, caminhos e batalhas do teste do motor iguais aos gerados
         run: |
           node server/crates/motor/testes/gerar_mapa.js | cmp - server/crates/motor/testes/mapa.json
           node server/crates/motor/testes/gerar_caminhos.js | cmp - server/crates/motor/testes/caminhos.json
+          node server/crates/motor/testes/gerar_batalhas.js | cmp - server/crates/motor/testes/batalhas.jsonl
 
   servidor:
     name: servidor (fmt, clippy, testes)
@@ -118,8 +119,11 @@ jobs:
         with:
           workspaces: server
       - run: node server/crates/motor/referencia/gerar_casos_de_teste.js 5000 > casos.jsonl
-      - run: cargo test --release --locked -p motor motor_igual_ao_javascript
+      # Sem a variável, o teste só confere as lutas versionadas. A saída mostra quantas foram comparadas.
+      - run: cargo test --release --locked -p motor motor_igual_ao_javascript -- --nocapture
         working-directory: server
+        env:
+          CASOS_DO_MOTOR: ${{ github.workspace }}/casos.jsonl
 
   cliente:
     name: cliente (fmt, clippy, testes)
