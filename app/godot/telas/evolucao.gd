@@ -3,6 +3,9 @@ extends Tela
 ## Evolução das peças: liberar, subir de nível e trocar atributos.
 ## Quem sabe custos e regras é a `EvolucaoDasPecas`; esta tela só desenha e repassa toques.
 
+## Segundos sem toque para o botão de comprar voltar, depois que ele muda de oferta.
+const INTERVALO: float = 0.8
+
 var _evolucao: EvolucaoDasPecas
 var _botoes: Dictionary[String, Button] = {}
 ## Um por nível: o título, a grade e os botões, pela letra.
@@ -11,6 +14,9 @@ var _grades: Array[GridContainer] = []
 var _letras: Array[Dictionary] = []
 var _aviso_no_fim: String = ""
 var _buscando: bool = false
+## A peça e o nível do último desenho.
+var _peca_desenhada: String = ""
+var _nivel_desenhado: int = 0
 
 @onready var _servidor: ClienteDoJogo = Servidor
 @onready var _voltar: Button = $Margem/Coluna/Barra/Voltar
@@ -24,6 +30,7 @@ var _buscando: bool = false
 @onready var _nome_da_peca: Label = $Margem/Coluna/Corpo/Painel/Rolagem/Detalhe/Nome
 @onready var _sobre: Label = $Margem/Coluna/Corpo/Painel/Rolagem/Detalhe/Sobre
 @onready var _evoluir: Button = $Margem/Coluna/Corpo/Painel/Evoluir
+@onready var _intervalo: Timer = $Intervalo
 
 
 func _ready() -> void:
@@ -35,6 +42,9 @@ func _ready() -> void:
 	_voltar.grab_focus()
 	_tentar.pressed.connect(_buscar)
 	_evoluir.pressed.connect(_ao_apertar_evoluir)
+	_evoluir.gui_input.connect(_ao_insistir)
+	_intervalo.wait_time = INTERVALO
+	_intervalo.timeout.connect(_desenhar)
 	resized.connect(_ajustar_a_tela)
 	_ajustar_a_tela()
 	_corpo.hide()
@@ -131,6 +141,11 @@ func _desenhar() -> void:
 		_criar_lugar()
 	for lugar: int in _letras.size():
 		_desenhar_lugar(lugar)
+	# O mesmo botão passa a vender o próximo nível: um toque que sobrou não pode comprá-lo.
+	if escolhida == _peca_desenhada and nivel != _nivel_desenhado:
+		_intervalo.start()
+	_peca_desenhada = escolhida
+	_nivel_desenhado = nivel
 	var custo: int = _evolucao.custo(escolhida)
 	if custo < 0:
 		_evoluir.text = tr("EVOLUCAO_NIVEL_MAXIMO")
@@ -138,7 +153,7 @@ func _desenhar() -> void:
 		_evoluir.text = tr("EVOLUCAO_LIBERAR") % custo
 	else:
 		_evoluir.text = tr("EVOLUCAO_SUBIR") % [nivel + 1, custo]
-	_evoluir.disabled = custo < 0 or _servidor.evoluindo()
+	_evoluir.disabled = custo < 0 or _servidor.evoluindo() or not _intervalo.is_stopped()
 
 
 func _desenhar_lugar(lugar: int) -> void:
@@ -217,6 +232,12 @@ func _ao_apertar_evoluir() -> void:
 		var nova: bool = _evolucao.nivel(escolhida) == 0
 		_aviso_no_fim = tr("EVOLUCAO_LIBERADA" if nova else "EVOLUCAO_SUBIU") % _nome(escolhida)
 	_responder(_servidor.evoluir_peca())
+
+
+## Chega também com o botão desligado. Quem continua tocando recomeça o intervalo.
+func _ao_insistir(evento: InputEvent) -> void:
+	if evento.is_pressed() and not _intervalo.is_stopped():
+		_intervalo.start()
 
 
 func _ao_receber_jogador() -> void:

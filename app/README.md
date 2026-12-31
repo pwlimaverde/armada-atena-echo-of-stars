@@ -80,7 +80,7 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 
 - **Onde:** tela Frota, botão "Evoluir peças". Escolher a peça mostra nível, atributos e o botão de liberar ou subir.
 - **Custos:** `VerEu` traz as 18 peças, com o custo de cada nível e os atributos possíveis. Servidor sem esse campo: a tela avisa e não abre a evolução.
-- **Dois toques:** `ClienteDoJogo` só tem uma mudança a caminho por vez. O pedido diz o nível a que a peça chega, e por isso repetir, sozinho ou pelo jogador, não cobra de novo.
+- **Dois toques:** `ClienteDoJogo` só tem uma mudança a caminho por vez. O pedido diz o nível a que a peça chega, e por isso repetir, sozinho ou pelo jogador, não cobra de novo. Quando a peça muda de nível, o botão só volta depois de 0,8 s sem toque: um toque que sobrou não compra o nível seguinte.
 - **Trocar:** é na hora e grátis. Tocar em uma arma que a nave já usa em outro nível troca as duas de lugar. O que repetiria atributo, ou tiraria a arma do nível 1, fica desligado.
 - **Falhou:** a tela mostra o motivo e pergunta ao servidor como a peça ficou.
 - **Frase de recusa:** `RECUSA_<código>` em `pt_BR.csv`. O teste do núcleo reprova código sem frase.

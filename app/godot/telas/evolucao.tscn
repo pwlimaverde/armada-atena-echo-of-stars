@@ -104,3 +104,6 @@ layout_mode = 2
 auto_translate_mode = 2
 custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
+
+[node name="Intervalo" type="Timer" parent="."]
+one_shot = true
