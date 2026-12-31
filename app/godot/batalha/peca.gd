@@ -149,6 +149,7 @@ func _explodir() -> void:
 	_aparecer(false)
 	_bolha.visible = false
 	_bolha_do_hangar.visible = false
+	acender_hangar(false)
 	_explosao.visible = true
 	var explosao: Tween = create_tween()
 	explosao.tween_property(_explosao, "scale", Vector3.ONE * 2.5, 0.5).from(Vector3.ONE * 0.3)
