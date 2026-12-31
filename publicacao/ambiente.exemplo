@@ -1,0 +1,13 @@
+# Modelo do .env, que fica só na máquina, com permissão 600. O "publicar.sh iniciar" o cria.
+# Letras e números, sem símbolos: a senha entra em um endereço de conexão.
+SENHA_BANCO=
+# Porta em 127.0.0.1.
+PORTA_LOCAL=8480
+VERSAO_MINIMA=0.1.0
+
+# HTTPS público: só depois de autorizado. Com DOMINIO preenchido, o publicar.sh o liga.
+DOMINIO=
+DUCKDNS_TOKEN=
+ENDERECO_PUBLICO=
+PORTA_PUBLICA=8443
+IMAGEM_ENTRADA=

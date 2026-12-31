@@ -1,0 +1,103 @@
+# Segue o roteiro de docs/publicacao.md em uma máquina vazia e constrói a entrada com
+# o módulo do DuckDNS. Não publica o jogo em lugar nenhum: isso é feito na máquina dele.
+name: Publicação
+
+on:
+  push:
+    branches: [develop]
+    paths: ["publicacao/**", ".github/workflows/publicacao.yml"]
+  pull_request:
+    paths: ["publicacao/**", ".github/workflows/publicacao.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicacao-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  roteiro:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck publicacao/publicar.sh
+      - name: Publicar, trocar, voltar e restaurar o banco
+        run: |
+          digest() { docker buildx imagetools inspect "ghcr.io/pwlimaverde/armada-atena-servidor$1" --format '{{.Manifest.Digest}}'; }
+          sql() { docker compose -p armada-atena exec -T banco psql -U armada -d armada -v ON_ERROR_STOP=1 -Atc "$1"; }
+          # As duas primeiras imagens publicadas. A segunda é a primeira construída de novo.
+          primeira=sha256:1bd806de3b19b8ef08c9c4e68fcb9c7fa44d5304e81af5fb890ae3f783721bdb
+          segunda=sha256:8e08863697294c027515a7851e381348593b79f8d85c4f93a1e634b20a0a9344
+          cp -r publicacao "$RUNNER_TEMP/jogo"
+          cd "$RUNNER_TEMP/jogo"
+          ./publicar.sh iniciar
+          test "$(stat -c %a .env)" = 600
+          ./publicar.sh publicar "$primeira"
+          ./publicar.sh publicar "$segunda"
+          ./publicar.sh voltar
+          grep -qx "ATUAL=$primeira" versao.env
+          ./publicar.sh publicar "$segunda"
+          # Uma migração que a versão anterior não conhece: só volta com a cópia do banco.
+          sql "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) VALUES (9999, 'simulada', true, '', 0)"
+          if ./publicar.sh voltar; then exit 1; fi
+          ./publicar.sh voltar --com-banco
+          test "$(sql 'SELECT count(*) FROM _sqlx_migrations WHERE version = 9999')" = 0
+          # A imagem mais nova da develop também sobe por este roteiro.
+          ./publicar.sh publicar "$(digest :develop)"
+          # Nada escuta fora da própria máquina.
+          test "$(docker compose -p armada-atena port entrada 8080)" = 127.0.0.1:8480
+      - if: failure()
+        run: docker compose -p armada-atena logs --tail 100
+
+  entrada:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGEM: ghcr.io/${{ github.repository_owner }}/armada-atena-entrada
+      # Em PR e em outra branch, só constrói e confere.
+      PUBLICAR: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/develop' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: publicacao/entrada
+          platforms: linux/amd64
+          load: true
+          tags: |
+            ${{ env.IMAGEM }}:develop
+            ${{ env.IMAGEM }}:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+      - name: A configuração com HTTPS é aceita
+        working-directory: publicacao
+        run: |
+          docker run --rm "$IMAGEM:develop" caddy list-modules | grep -x dns.providers.duckdns
+          docker run --rm -v "$PWD/caddy:/etc/caddy:ro" -v "$PWD/caddy-https:/etc/caddy-https:ro" \
+            -e DOMINIO=exemplo.duckdns.org -e DUCKDNS_TOKEN=00000000-0000-0000-0000-000000000000 \
+            "$IMAGEM:develop" caddy validate --config /etc/caddy/Caddyfile
+          SENHA_BANCO=x IMAGEM_SERVIDOR=x IMAGEM_ENTRADA=x DOMINIO=exemplo.duckdns.org DUCKDNS_TOKEN=x ENDERECO_PUBLICO=192.0.2.1 \
+            docker compose -f compose.yaml -f compose.https.yaml config --format json |
+            jq -e '[.services.entrada.ports[] | "\(.host_ip):\(.published)"] == ["127.0.0.1:8480", "192.0.2.1:8443"]'
+      - if: env.PUBLICAR == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - if: env.PUBLICAR == 'true'
+        name: Publicar no GHCR
+        run: docker push --all-tags "$IMAGEM"

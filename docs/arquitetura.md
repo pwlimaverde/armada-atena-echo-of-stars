@@ -66,6 +66,7 @@ app/
     project.godot
     telas/ batalha/ montagem/ temas/ textos/
     bin/                  bibliotecas compiladas, fora do Git
+publicacao/             Compose, Caddy e publicar.sh. Sem código do jogo
 ```
 
 - **`contrato` fica em `server/`** porque o servidor é o dono dele. O app o usa por caminho (`path`), e um campo mudado quebra a compilação dos dois lados.
@@ -127,6 +128,7 @@ O código curto (`encaixes_demais`) vai no metadado `erro`, e a frase para o jog
 - **Migrações:** embutidas no programa e aplicadas ao iniciar. O sqlx exige o nome `<versão>_<descrição>.sql` e recusa iniciar se uma migração aplicada mudar, até na quebra de linha: por isso o `.gitattributes` fixa LF nelas.
 - **SQL conferido na compilação:** o `query!` lê as tabelas no PostgreSQL temporário do CI, criado pelas migrações. A pasta `.sqlx` não é versionada. O Dockerfile compila sem banco: antes dele, o workflow `Imagem do servidor` roda `cargo check` com `SQLX_OFFLINE_DIR` definida e o banco no ar, e a própria compilação grava a pasta.
 - **Imagem:** `ghcr.io/pwlimaverde/armada-atena-servidor`, `linux/amd64`, com as etiquetas `develop`, `sha-<commit>` e, nas versões, o número. Usuário 65532, sem shell: verificação de saúde é um `GET /saude` feito de fora do contêiner. Só é publicada a imagem que subiu com um banco vazio no mesmo job.
+- **Publicação:** Compose próprio, com entrada (Caddy), servidor e banco, preso a digest. A versão anterior volta por `publicar.sh voltar`; se a nova mudou as tabelas, ela só inicia com a cópia do banco tirada antes. [Roteiro](publicacao.md).
 - **Token:** opaco, de 32 bytes, com só o SHA-256 no banco. Sem JWT: revogar é apagar a linha.
 - **Replay:** o banco guarda os dois times, a versão do motor e a condição do mês, não os eventos.
 
@@ -246,3 +248,4 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Na S7, por delegação do Paulo: a lição 1 abre a Arena e o treino também no servidor (`arena_fechada`); lição e missão ficam em `batalha`, com o número em `etapa`; a chegada à missão 18 é a primeira `VerCampanha` com ela aberta e a formação do Ouro completa, ou a primeira luta, se vier antes; e luta recusada deixa de ocupar o segundo da conta |
 | 31/12/2026 | Na S7, por delegação do Paulo: `Luta` ganha `estrelas`; nome e tema do rival das lições e missões vêm do protótipo 12, e o nível dele é o mínimo da missão, ou 1 na lição; e a campanha é embutida no programa, com a resposta certa sempre em primeiro lugar, para o app embaralhar |
 | 31/12/2026 | Na D2, por delegação do Paulo: a imagem final é a distroless `cc-debian12`, sem root e sem shell; `.sqlx` é gerada no CI a cada imagem e continua fora do Git; e a imagem é construída em todo PR que mexe em `server/` |
+| 31/12/2026 | Na D3, por delegação do Paulo: os arquivos de publicação ficam em `publicacao/`; o jogo escuta só em `127.0.0.1` até o Paulo autorizar uma porta pública; o certificado será por DNS, com o módulo do DuckDNS no Caddy, sem depender das portas 80 e 443; e o jogo é o primeiro a cair se faltar memória |
