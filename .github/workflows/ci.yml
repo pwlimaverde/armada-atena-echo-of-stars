@@ -75,6 +75,11 @@ jobs:
           node server/crates/motor/testes/gerar_mapa.js | cmp - server/crates/motor/testes/mapa.json
           node server/crates/motor/testes/gerar_caminhos.js | cmp - server/crates/motor/testes/caminhos.json
           node server/crates/motor/testes/gerar_batalhas.js | cmp - server/crates/motor/testes/batalhas.jsonl
+      - name: Times do computador iguais aos do protótipo
+        run: |
+          gerar=server/crates/api/testes/gerar_times_do_computador.js
+          node $gerar migracao | cmp - server/crates/api/migracoes/0002_times_do_computador.sql
+          node $gerar frotas | cmp - server/crates/api/testes/frotas_do_computador.jsonl
 
   servidor:
     name: servidor (fmt, clippy, testes)

@@ -3,6 +3,7 @@
 //! O código gRPC só converte e chama a regra. Regra e SQL não conhecem Protobuf.
 
 pub mod banco;
+pub mod computador;
 pub mod configuracao;
 pub mod conta;
 pub mod erro;

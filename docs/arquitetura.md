@@ -54,7 +54,8 @@ server/
   crates/contrato/        .proto e código gerado. Recursos "servidor" e "cliente"
     proto/armada/v1/
   crates/api/             gRPC, regras do servidor, banco, lojas
-    migracoes/            0001_inicial.sql é a 0001.sql da referência
+    migracoes/            0001_inicial.sql é a 0001.sql da referência. 0002: times do computador, gerada
+    testes/               gerador e dados de teste dos times do computador
     dados/                campanha_e_academia.json
 app/
   rust/
@@ -225,3 +226,4 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Por delegação do Paulo, as regras de conta que não saem do motor ficam em `server/crates/api/regras.json`, como exceção a `constantes.json`. Armas e formação iniciais confirmadas como no protótipo 12 |
 | 31/12/2026 | Na S3, por delegação do Paulo: a nave liberada vem com laser; subir uma nave exige o atributo novo no mesmo pedido, para não invalidar formação; repetir liberar ou subir não cobra de novo; e pular nível é recusado |
 | 31/12/2026 | Na S4, por delegação do Paulo: a formação segue os limites do menor entre o nível do jogador e o último nível do rank dela (rank × 3 + 3); incompleta pode ser salva e continuar ativa, mas não luta; rank futuro é recusado; e, no nível médio, peça repetida pesa uma vez |
+| 31/12/2026 | Na S5, por delegação do Paulo: os 540 times do computador são as sementes e os pontos do protótipo 12 (`SEM`), gravados por migração gerada, e a frota é montada na hora pela regra dele (`frota`), com um nível por modelo, e não pelo simulador |

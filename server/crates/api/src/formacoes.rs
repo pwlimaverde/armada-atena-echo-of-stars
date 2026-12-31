@@ -237,7 +237,7 @@ async fn nivel_da_formacao(
     Ok(nivel.min(rank * 3 + 3))
 }
 
-fn limites(k: &Constantes, nivel: u8) -> Result<&Nivel, ErroMontagem> {
+pub(crate) fn limites(k: &Constantes, nivel: u8) -> Result<&Nivel, ErroMontagem> {
     usize::from(nivel)
         .checked_sub(1)
         .and_then(|i| k.niveis.get(i))
