@@ -8,7 +8,7 @@ const COR_DO_HANGAR: Color = Color("b46cff")
 const COR_DO_DEFLETOR: Color = Color("6fcaff")
 const COR_EXPOSTA: Color = Color("ffd24a")
 const SEGUNDOS_DO_AVANCO: float = 0.4
-## Da placa, em pixels. A da nave-mãe tem mais uma linha, para o nome do Hangar.
+## Da placa, em pixels. Com o Hangar aceso, a da nave-mãe tem mais uma linha.
 const ALTURA_DA_PLACA: float = 48.0
 const LINHA_DO_HANGAR: float = 24.0
 const LARGURA_DA_BARRA: float = 114.0
@@ -32,7 +32,7 @@ var _movimento: Tween
 var _clarao: Tween
 var _bolha_acesa: Tween
 var _nave_mae: bool = false
-var _tamanho_da_placa: Vector2 = Vector2.ZERO
+var _largura_da_placa: float = 0.0
 
 @onready var _corpo: MeshInstance3D = $Corpo
 @onready var _base: MeshInstance3D = $Base
@@ -68,7 +68,7 @@ func montar(codigo: String, do_rival: bool, com_defletor: bool, vida_cheia: floa
 		_bolha.scale = Vector3.ONE * 1.5
 	_nomear(tr("PECA_" + codigo.to_upper()))
 	_barra.material_override = _por_cima(cor, 11)
-	_fio.material_override = _por_cima(Color(cor, 0.6), 9)
+	_fio.material_override = _por_cima(cor.lightened(0.6), 9)
 	_bolha.material_override = _sem_luz(Color(COR_DO_DEFLETOR, 0.25))
 	_tem_carga = com_defletor
 	_bolha.visible = com_defletor
@@ -160,7 +160,7 @@ func barra_e_numero() -> Dictionary[String, Variant]:
 
 ## Em pixels.
 func tamanho_da_placa() -> Vector2:
-	return _tamanho_da_placa
+	return Vector2(_largura_da_placa, ALTURA_DA_PLACA + 2.0 * _subida())
 
 
 ## Do centro da nave até onde a placa encosta, em unidades.
@@ -176,15 +176,15 @@ func raio() -> float:
 ## `lugar` é o centro da placa, com a escala de um pixel. `nave` é onde a nave está, em
 ## pixels a partir desse centro, com y para cima.
 func por_placa(lugar: Transform3D, nave: Vector2) -> void:
-	var subida: float = LINHA_DO_HANGAR / 2.0 if _nave_mae else 0.0
+	var subida: float = _subida()
 	_placa.global_transform = lugar.translated_local(Vector3(0.0, -subida, 0.0))
-	var metade: Vector2 = _tamanho_da_placa / 2.0
+	var metade: Vector2 = tamanho_da_placa() / 2.0
 	var ponta: Vector2 = nave.clamp(-metade, metade)
 	var fio: Vector2 = nave - ponta
 	_fio.visible = desvio_da_placa.length() > FIO_MINIMO and fio.length() > 1.0
 	if _fio.visible:
 		var meio: Vector2 = ponta + fio / 2.0
-		var grossura: Vector2 = Vector2(fio.y, -fio.x).normalized() * 2.0
+		var grossura: Vector2 = Vector2(fio.y, -fio.x).normalized() * 3.0
 		_fio.transform = Transform3D(
 			Vector3(grossura.x, grossura.y, 0.0),
 			Vector3(fio.x, fio.y, 0.0),
@@ -195,14 +195,18 @@ func por_placa(lugar: Transform3D, nave: Vector2) -> void:
 
 ## Para o teste conferir onde a placa está mesmo.
 func centro_da_placa() -> Vector3:
-	return _placa.to_global(Vector3(0.0, LINHA_DO_HANGAR / 2.0 if _nave_mae else 0.0, 0.0))
+	return _placa.to_global(Vector3(0.0, _subida(), 0.0))
 
 
 func _nomear(nome: String) -> void:
 	_nome.text = nome
 	var tamanho: Vector2 = ThemeDB.fallback_font.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, _nome.font_size)
-	var largura: float = maxf(tamanho.x * _nome.pixel_size, LARGURA_DA_BARRA) + 6.0
-	_tamanho_da_placa = Vector2(largura, ALTURA_DA_PLACA + (LINHA_DO_HANGAR if _nave_mae else 0.0))
+	_largura_da_placa = maxf(tamanho.x * _nome.pixel_size, LARGURA_DA_BARRA) + 6.0
+
+
+## Do nome e da barra ao centro da placa, que sobe com a linha do Hangar.
+func _subida() -> float:
+	return LINHA_DO_HANGAR / 2.0 if _hangar.visible else 0.0
 
 
 ## No ritmo da luta.

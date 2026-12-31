@@ -53,7 +53,8 @@ impl Placa {
 
 /// Afasta as placas umas das outras, das naves e das bordas, movendo o mínimo.
 ///
-/// A placa entra no lugar em que gostaria de ficar. Com espaço de sobra, nenhuma cobre outra.
+/// A placa entra no lugar em que gostaria de ficar, e a nave dela, na mesma posição da
+/// lista em `corpos`. Com espaço de sobra, nenhuma cobre outra.
 pub fn arrumar(placas: &mut [Placa], corpos: &[Corpo], area: &Area) {
     for placa in &mut *placas {
         placa.prender(area);
@@ -61,8 +62,8 @@ pub fn arrumar(placas: &mut [Placa], corpos: &[Corpo], area: &Area) {
     for volta in 0..VOLTAS {
         let mut mexeu = false;
         if volta < VOLTAS_COM_NAVES {
-            for placa in &mut *placas {
-                mexeu |= sair_das_naves(placa, corpos, area);
+            for (numero, placa) in placas.iter_mut().enumerate() {
+                mexeu |= sair_das_outras_naves(placa, numero, corpos, area);
             }
         }
         for segunda in 1..placas.len() {
@@ -77,9 +78,13 @@ pub fn arrumar(placas: &mut [Placa], corpos: &[Corpo], area: &Area) {
     }
 }
 
-fn sair_das_naves(placa: &mut Placa, corpos: &[Corpo], area: &Area) -> bool {
+/// A nave da própria placa não conta: ela prenderia a placa do lado errado.
+fn sair_das_outras_naves(placa: &mut Placa, dona: usize, corpos: &[Corpo], area: &Area) -> bool {
     let mut mexeu = false;
-    for corpo in corpos {
+    for (numero, corpo) in corpos.iter().enumerate() {
+        if numero == dona {
+            continue;
+        }
         let invasao = placa.invasao(corpo.centro, [corpo.raio * 2.0; 2]);
         if invasao.iter().all(|&eixo| eixo > TOLERANCIA) {
             let eixo = menor(invasao);
@@ -183,16 +188,17 @@ mod testes {
     }
 
     #[test]
-    fn placa_sai_de_cima_da_nave() {
-        let nave = Corpo {
-            centro: [300.0, 500.0],
+    fn placa_sai_de_cima_da_nave_dos_outros_e_nao_da_dela() {
+        let nave = |y| Corpo {
+            centro: [300.0, y],
             raio: 30.0,
         };
         let mut placas = [placa(300.0, 470.0)];
 
-        arrumar(&mut placas, &[nave], &AREA);
+        arrumar(&mut placas, &[nave(500.0)], &AREA);
+        assert_eq!(placas, [placa(300.0, 470.0)]);
 
-        let [placa] = placas;
-        assert!(placa.centro[1] < 460.0, "{placa:?}");
+        arrumar(&mut placas, &[nave(700.0), nave(500.0)], &AREA);
+        assert!(placas[0].centro[1] < 460.0, "{placas:?}");
     }
 }
