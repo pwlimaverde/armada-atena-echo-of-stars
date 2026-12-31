@@ -632,6 +632,18 @@ async fn eco_copia_a_frota_na_chegada_e_nao_muda_mais(banco: PgPool) {
 }
 
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn academia_com_a_missao_18_aberta_nao_copia_a_frota(banco: PgPool) {
+    let cenario = Cenario::veterano(&banco).await;
+    cenario.ja_venceu_ate(17).await;
+
+    let academia = campanha::ver_academia(cenario.recursos(), cenario.jogador).await;
+
+    assert_eq!(academia.unwrap().eco, None);
+    assert_eq!(cenario.eco().await, None);
+    assert!(cenario.ver().await.eco.is_some(), "a campanha copia");
+}
+
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn eco_espera_a_formacao_completa_do_ouro(banco: PgPool) {
     let cenario = Cenario::veterano(&banco).await;
     cenario.ja_venceu_ate(17).await;
@@ -677,12 +689,28 @@ async fn chegadas_simultaneas_guardam_uma_copia_so(banco: PgPool) {
 // Pelo cliente do app
 
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn so_academia_traz_as_mesmas_licoes_sem_as_missoes(banco: PgPool) {
+    let mut cliente = conectar(&banco, Opcoes::default()).await;
+    let token = criar(&mut cliente, "Cometa").await;
+    let mut ver = async |so_academia| {
+        let pedido = com_token(v1::VerCampanhaPedido { so_academia }, &token);
+        cliente.ver_campanha(pedido).await.unwrap().into_inner()
+    };
+
+    let (academia, campanha) = (ver(true).await, ver(false).await);
+
+    assert_eq!(academia.licoes, campanha.licoes);
+    assert_eq!((academia.missoes.len(), campanha.missoes.len()), (0, 18));
+    assert!(academia.capitulos.is_empty());
+}
+
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn campanha_pelo_app_mostra_textos_e_so_a_frota_do_que_esta_aberto(banco: PgPool) {
     let mut cliente = conectar(&banco, Opcoes::default()).await;
     let token = criar(&mut cliente, "Cometa").await;
 
     let resposta = cliente
-        .ver_campanha(com_token(v1::VerCampanhaPedido {}, &token))
+        .ver_campanha(com_token(v1::VerCampanhaPedido::default(), &token))
         .await;
 
     let vista = resposta.unwrap().into_inner();
@@ -766,7 +794,7 @@ async fn licao_e_missao_pelo_app(banco: PgPool) {
     let luta = luta.unwrap().into_inner();
     assert_eq!(luta.tipo(), v1::TipoDeLuta::Missao);
     assert_eq!(luta.estrelas, 2);
-    let vista = cliente.ver_campanha(com_token(v1::VerCampanhaPedido {}, &outra));
+    let vista = cliente.ver_campanha(com_token(v1::VerCampanhaPedido::default(), &outra));
     let vista = vista.await.unwrap().into_inner();
     assert!(!vista.licoes[0].feita);
     assert_eq!(vista.missoes[0].estrelas, 2);
@@ -805,7 +833,7 @@ async fn pedido_malformado_ou_sem_token_nao_luta(banco: PgPool) {
         cliente.lutar_licao(versionado(licao)).await.unwrap_err(),
         cliente.lutar_missao(versionado(missao)).await.unwrap_err(),
         cliente
-            .ver_campanha(versionado(v1::VerCampanhaPedido {}))
+            .ver_campanha(versionado(v1::VerCampanhaPedido::default()))
             .await
             .unwrap_err(),
     ] {

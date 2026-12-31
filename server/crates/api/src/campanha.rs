@@ -93,6 +93,14 @@ pub async fn ver(recursos: Recursos<'_>, jogador: Uuid) -> Result<Progresso, Err
     Ok(progresso)
 }
 
+/// Só para a Academia: abrir uma lição não é chegar à última missão.
+pub async fn ver_academia(recursos: Recursos<'_>, jogador: Uuid) -> Result<Progresso, Erro> {
+    let mut transacao = recursos.banco.begin().await?;
+    let progresso = progresso_do(&mut transacao, jogador).await?;
+    transacao.commit().await?;
+    Ok(progresso)
+}
+
 fn chegou_ao_eco(conteudo: &Conteudo, progresso: &Progresso) -> bool {
     let mut missoes = conteudo.missoes.iter();
     missoes.any(|missao| missao.frota.is_none() && progresso.missao_aberta(missao))

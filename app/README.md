@@ -103,7 +103,7 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 - **Até vencer a lição 1,** o botão da primeira tela é "Primeira luta". O app sabe disso por `VerEu`: conta de nível 1 sem experiência.
 - **Academia:** a lista vem do servidor, com o que está concluído e o que abre cada lição. Errar volta à mesma pergunta; acertar mostra a explicação e abre a seguinte.
 - **Ordem das respostas:** o servidor manda a certa primeiro. `cliente_nucleo::Academia` as embaralha uma vez por abertura do jogo, e o pedido leva o número do contrato.
-- **`VerCampanha` só nas telas da Academia e no resultado de uma lição vencida.** Com a missão 18 aberta, a primeira chamada copia a frota do jogador para o Eco. Não chame ao abrir o jogo.
+- **`VerCampanha` com `so_academia` na Academia.** Sem ele, com a missão 18 aberta, a primeira chamada copia a frota do jogador para o Eco: só a tela da campanha chama assim.
 
 ## Outro aparelho
 

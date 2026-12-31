@@ -169,13 +169,12 @@ impl Conexao {
         Ok(eu.into())
     }
 
-    /// As lições vêm com a campanha. Com a missão 18 aberta, pedir copia a frota do jogador
-    /// para o Eco: só para as telas da Academia, nunca ao abrir o jogo.
+    /// Só as lições: não copia a frota do jogador para o Eco, como faria a campanha inteira.
     pub async fn ver_academia(&self) -> Result<Academia, Erro> {
         let campanha = self
             .repetir(|| {
                 let mut cliente = self.cliente.clone();
-                let pedido = self.montar(v1::VerCampanhaPedido {});
+                let pedido = self.montar(v1::VerCampanhaPedido { so_academia: true });
                 async move { cliente.ver_campanha(pedido).await }
             })
             .await?;
