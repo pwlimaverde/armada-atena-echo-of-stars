@@ -110,6 +110,39 @@ pub struct Batalha {
     /// Bônus pela quantidade de naves da mesma facção, de 0 a 3 ou mais.
     #[serde(rename = "fac")]
     pub bonus_de_faccao: [f64; 4],
+    /// Passos da batalha.
+    #[serde(rename = "DUR")]
+    pub duracao: i32,
+    /// Passos até o primeiro tiro. É `f64` como o intervalo, que é somado a ele.
+    #[serde(rename = "ini")]
+    pub recarga_inicial: PorArma<f64>,
+    /// Passos entre consertos da Oficina.
+    #[serde(rename = "OFI")]
+    pub intervalo_da_oficina: i32,
+    /// Carga do defletor gasta por ponto de dano de míssil.
+    #[serde(rename = "DM")]
+    pub gasto_do_missil_no_defletor: f64,
+    /// Diferença de vida das naves-mãe, em fração, até a qual o tempo esgotado
+    /// se decide pelo dano nas naves.
+    #[serde(rename = "DES")]
+    pub desempate_por_vida: f64,
+    /// Custo a mais, no Flanco, por coluna de distância até a borda.
+    #[serde(rename = "FL")]
+    pub peso_do_flanco: f64,
+    /// Pontos de cada atributo escolhido na nave.
+    #[serde(rename = "PA")]
+    pub pontos_por_atributo: f64,
+    #[serde(rename = "LIM")]
+    pub limite_de_modulos: LimiteDeModulos,
+}
+
+/// Módulos iguais permitidos por nave-mãe.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LimiteDeModulos {
+    #[serde(rename = "ha")]
+    pub hangar: u8,
+    pub demais: u8,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -127,6 +160,9 @@ pub struct NaveMae {
     pub dano_do_pulso: [f64; 3],
     #[serde(rename = "hp")]
     pub vida: [f64; 3],
+    /// Passos até o primeiro pulso.
+    #[serde(rename = "ini")]
+    pub recarga_inicial_do_pulso: i32,
 }
 
 /// Ficha de uma nave. No arquivo é uma lista: **a ordem dos campos importa**.
@@ -282,6 +318,16 @@ mod testes {
         assert_eq!(k.vantagem, numero(&c["VAN"]));
         assert_eq!(k.dano_exposta, numero(&c["EXP"]));
         assert_eq!(k.bonus_de_faccao.to_vec(), lista(&c["fac"]));
+        assert_eq!(f64::from(k.duracao), numero(&c["DUR"]));
+        assert_eq!(k.recarga_inicial, por_arma(&c["ini"]));
+        assert_eq!(f64::from(k.intervalo_da_oficina), numero(&c["OFI"]));
+        assert_eq!(k.gasto_do_missil_no_defletor, numero(&c["DM"]));
+        assert_eq!(k.desempate_por_vida, numero(&c["DES"]));
+        assert_eq!(k.peso_do_flanco, numero(&c["FL"]));
+        assert_eq!(k.pontos_por_atributo, numero(&c["PA"]));
+        let limite = &k.limite_de_modulos;
+        assert_eq!(f64::from(limite.hangar), numero(&c["LIM"]["ha"]));
+        assert_eq!(f64::from(limite.demais), numero(&c["LIM"]["demais"]));
 
         let (mae, tw) = (k.nave_mae, &c["tw"]);
         assert_eq!(f64::from(mae.alcance), numero(&tw["r"]));
@@ -289,6 +335,7 @@ mod testes {
         assert_eq!(f64::from(mae.intervalo_do_pulso), numero(&tw["cd"]));
         assert_eq!(mae.dano_do_pulso.to_vec(), lista(&tw["d"]));
         assert_eq!(mae.vida.to_vec(), lista(&tw["hp"]));
+        assert_eq!(f64::from(mae.recarga_inicial_do_pulso), numero(&tw["ini"]));
     }
 
     #[test]

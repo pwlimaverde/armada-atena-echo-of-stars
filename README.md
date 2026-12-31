@@ -47,13 +47,13 @@ Requer Node.js. Rode na raiz do repositório; `doc_dev/` é só leitura:
 
 ```sh
 # Mostrar as constantes do jogo
-node doc_dev/planejamento_inicial/referencia/gerar_casos_de_teste.js constantes
+node server/crates/motor/referencia/gerar_casos_de_teste.js constantes
 
 # Gerar 5.000 casos de teste (não versionar)
-node doc_dev/planejamento_inicial/referencia/gerar_casos_de_teste.js 5000 > casos.jsonl
+node server/crates/motor/referencia/gerar_casos_de_teste.js 5000 > casos.jsonl
 
 # Medir o equilíbrio
-node doc_dev/planejamento_inicial/referencia/simulador_de_equilibrio.js 2000
+node server/crates/motor/referencia/simulador_de_equilibrio.js 2000
 ```
 
 ## Roteiro

@@ -3,7 +3,7 @@
 //! Tradução de `moves` e `path` da referência. O desempate depende da ordem
 //! da fila e dos vizinhos: não troque a busca por `BinaryHeap`.
 
-use crate::constantes::Movimento;
+use crate::constantes::{Constantes, Movimento};
 use crate::mapa::{COLUNAS, Celula, LINHAS, Mapa, POR_SETOR, QUADRANTES, posicao};
 
 /// Lado da batalha. O B decide com o mapa espelhado, para os dois lados
@@ -14,15 +14,9 @@ pub enum Lado {
     B,
 }
 
-/// Números que a referência escreve dentro de `path` e não põe em
-/// `constantes.json`. Entram por parâmetro: aqui não há valor padrão.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct NumerosDoCaminho {
-    /// Custo a mais, no Flanco, por coluna de distância até a borda.
-    pub peso_do_flanco: f64,
-    /// Quanto um caminho precisa ser mais curto para substituir o anterior.
-    pub folga: f64,
-}
+/// Folga numérica da comparação de custos, igual à da referência. É técnica, e
+/// não número do jogo: por isso não está em `constantes.json`.
+const FOLGA: f64 = 1e-9;
 
 /// Quadrantes a que a peça chega em um avanço, na ordem da referência.
 pub fn movimentos(
@@ -61,8 +55,8 @@ pub fn movimentos(
 /// Primeiro avanço do caminho mais barato até um quadrante de `alvos`, ou
 /// `None` se não há caminho. O quadrante de partida não conta como alvo.
 pub fn primeiro_passo(
+    k: &Constantes,
     mapa: &Mapa,
-    numeros: &NumerosDoCaminho,
     partida: Celula,
     movimento: Movimento,
     lado: Lado,
@@ -98,11 +92,11 @@ pub fn primeiro_passo(
         destinos.sort_by_key(|&v| ordem_do_lado(lado, v));
         for n in destinos {
             let extra = match movimento {
-                Movimento::Flanco => ate_a_borda(n) as f64 * numeros.peso_do_flanco,
+                Movimento::Flanco => ate_a_borda(n) as f64 * k.batalha.peso_do_flanco,
                 _ => 0.0,
             };
             let novo = custo[x] + 1.0 + extra;
-            if novo < custo[n] - numeros.folga {
+            if novo < custo[n] - FOLGA {
                 custo[n] = novo;
                 anterior[n] = x;
                 fila.push(n);
@@ -135,19 +129,7 @@ mod testes {
 
     use super::*;
 
-    /// Saída do motor em JavaScript, feita por `testes/gerar_caminhos.js`.
-    #[derive(Deserialize)]
-    struct Referencia {
-        numeros: Numeros,
-        situacoes: Vec<Situacao>,
-    }
-
-    #[derive(Deserialize)]
-    struct Numeros {
-        peso_do_flanco: f64,
-        folga: f64,
-    }
-
+    /// Uma linha de `testes/gerar_caminhos.js`, feita pelo motor em JavaScript.
     /// No arquivo é uma lista: a ordem dos campos importa.
     #[derive(Debug, Deserialize)]
     struct Situacao {
@@ -180,21 +162,17 @@ mod testes {
         }
     }
 
-    fn referencia() -> Referencia {
+    fn referencia() -> Vec<Situacao> {
         serde_json::from_str(include_str!("../testes/caminhos.json")).unwrap()
     }
 
     #[test]
     fn primeiro_passo_e_igual_ao_do_javascript_em_10_mil_situacoes() {
+        let k = Constantes::ler(include_str!("../constantes.json")).unwrap();
         let (mapa, js) = (Mapa::novo(), referencia());
-        let numeros = NumerosDoCaminho {
-            peso_do_flanco: js.numeros.peso_do_flanco,
-            folga: js.numeros.folga,
-        };
-        assert_eq!(js.situacoes.len(), 10_000);
+        assert_eq!(js.len(), 10_000);
 
         let diferentes: Vec<String> = js
-            .situacoes
             .iter()
             .enumerate()
             .filter_map(|(i, s)| {
@@ -202,8 +180,8 @@ mod testes {
                     s.rivais.iter().any(|&r| mapa.distancia(c, r) <= s.alcance)
                 });
                 let passo = primeiro_passo(
+                    &k,
                     &mapa,
-                    &numeros,
                     s.celula,
                     s.movimento,
                     s.lado(),
@@ -226,7 +204,7 @@ mod testes {
     #[test]
     fn movimentos_tem_a_mesma_ordem_do_javascript() {
         let (mapa, js) = (Mapa::novo(), referencia());
-        for (i, s) in js.situacoes.iter().take(1_000).enumerate() {
+        for (i, s) in js.iter().take(1_000).enumerate() {
             let destinos = movimentos(&mapa, s.celula, s.movimento, &s.livre());
             assert_eq!(destinos, s.movimentos, "situação {i}: {s:?}");
         }

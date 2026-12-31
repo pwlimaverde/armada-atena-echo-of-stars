@@ -7,7 +7,7 @@ description: Avalia e aplica mudança de número do jogo (vida, dano, alcance, c
 
 Só o Paulo aprova mudança de número. Sem aprovação, o resultado é uma proposta com medidas.
 
-1. **Copie** `doc_dev/planejamento_inicial/referencia/` para uma pasta temporária. Teste lá: `doc_dev/` não se edita.
+1. **Copie** `server/crates/motor/referencia/` para uma pasta temporária e teste lá. `doc_dev/` não se edita.
 2. **Meça antes e depois**, com a mesma quantidade:
 
    ```sh
@@ -20,7 +20,7 @@ Só o Paulo aprova mudança de número. Sem aprovação, o resultado é uma prop
 
 ## Depois da aprovação
 
-- A referência vigente está em `doc_dev/`, que é só leitura. Pergunte ao Paulo onde a referência alterada passa a morar. Essa decisão ainda não existe (issue DEC5).
-- Gere `constantes.json` pelo gerador, nunca à mão, e siga `motor-aceite`. O CI compara o arquivo do motor com a referência de `doc_dev/`: ajuste essa conferência no mesmo PR.
+- Aplique a mudança na referência viva, `server/crates/motor/referencia/`. `doc_dev/` guarda a original e não muda.
+- Gere `constantes.json` pelo gerador, nunca à mão, e siga `motor-aceite`. O CI compara 5.000 casos da referência viva com os de `doc_dev/`: retire esse passo no primeiro PR que mudar um número.
 - No banco, número novo é linha nova em `motor_versao`. As lutas antigas mantêm a versão delas.
 - Registre a decisão no Histórico de `docs/arquitetura.md`.

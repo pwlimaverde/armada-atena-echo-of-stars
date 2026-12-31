@@ -7,26 +7,12 @@
 const fs = require("fs"),
   path = require("path");
 
-const arquivo = path.join(
-  __dirname,
-  "../../../../doc_dev/planejamento_inicial/referencia/motor_de_batalha.js",
-);
+const arquivo = path.join(__dirname, "../referencia/motor_de_batalha.js");
 const fonte = fs.readFileSync(arquivo, "utf8");
-// "path" não é exportada, e a referência não se edita: o texto dela é executado com uma exportação a mais.
+// "path" não é exportada: o texto da referência é executado com uma exportação a mais.
 const modulo = { exports: {} };
 new Function("module", `${fonte}\nmodule.exports.path = path;`)(modulo);
 const M = modulo.exports;
-
-// Números escritos dentro de "path", que não estão em constantes.json.
-const numero = (nome, padrao) => {
-  const achado = fonte.match(padrao);
-  if (!achado) throw new Error(`${nome} não encontrado em motor_de_batalha.js`);
-  return Number(achado[1]);
-};
-const numeros = {
-  peso_do_flanco: numero("peso do Flanco", /edge\(n % N\) \* ([\d.]+)/),
-  folga: numero("folga", /k < g\[n\] - ([\d.e-]+)/),
-};
 
 let estado = 20261231;
 const sortear = (n) => {
@@ -57,6 +43,4 @@ for (let i = 0; i < 10000; i++) {
     movimentos = i < 1000 ? M.moves(c, mv, livre) : [];
   linhas.push(JSON.stringify([c, mv, lado, alcance, rivais, outras, passo, movimentos]));
 }
-process.stdout.write(
-  `{\n"numeros": ${JSON.stringify(numeros)},\n"situacoes": [\n${linhas.join(",\n")}\n]\n}\n`,
-);
+process.stdout.write(`[\n${linhas.join(",\n")}\n]\n`);
