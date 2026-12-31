@@ -15,7 +15,11 @@ use crate::leitor::LeitorDaLuta;
 const ENDERECO: &str = "armada/servidor/endereco";
 const VERSAO: &str = "application/config/version";
 
-type Resposta = Result<Luta, Erro>;
+/// A chave é a do pedido. Só falta quando ele nem chegou a ter uma.
+struct Resposta {
+    chave: Option<Uuid>,
+    luta: Result<Luta, Erro>,
+}
 
 /// A ligação do app com o servidor: uma só, no autoload `Servidor`.
 ///
@@ -71,8 +75,10 @@ impl INode for ClienteDoJogo {
 
     fn process(&mut self, _delta: f64) {
         while let Ok(resposta) = self.respostas.1.try_recv() {
-            self.pendente.responder(&resposta);
-            match resposta {
+            if let Some(chave) = resposta.chave {
+                self.pendente.responder(chave, &resposta.luta);
+            }
+            match resposta.luta {
                 Ok(luta) => {
                     let leitor = LeitorDaLuta::novo(Leitor::novo(luta));
                     self.signals().luta_recebida().emit(&leitor);
@@ -122,29 +128,38 @@ impl ClienteDoJogo {
                 chave,
                 escolha: Escolha::Treino(ForcaDoTreino::Parecido),
             }),
-            Err(erro) => self.responder(Err(Erro::Configuracao(format!("chave: {erro}")))),
+            Err(erro) => self.falhar(None, Erro::Configuracao(format!("chave: {erro}"))),
         }
     }
 
     fn enviar(&mut self, pedido: PedidoDeLuta) {
         let Some(rede) = &self.rede else {
-            self.responder(Err(Erro::Configuracao("a rede não abriu".to_owned())));
+            self.falhar(
+                Some(pedido.chave),
+                Erro::Configuracao("a rede não abriu".to_owned()),
+            );
             return;
         };
         let conexao = rede.conexao.clone();
         let respostas = self.respostas.0.clone();
         rede.tokio.spawn(async move {
             // Em tarefa própria: se ela entrar em pânico, a tela ainda recebe resposta.
-            let resposta = tokio::spawn(async move { conexao.lutar(pedido).await })
+            let luta = tokio::spawn(async move { conexao.lutar(pedido).await })
                 .await
                 .unwrap_or_else(|erro| Err(Erro::Interno(erro.to_string())));
             // Só falha se o nó já saiu, e aí não há quem avisar.
-            let _ = respostas.send(resposta);
+            let _ = respostas.send(Resposta {
+                chave: Some(pedido.chave),
+                luta,
+            });
         });
     }
 
     /// Sai no próximo quadro, como as respostas da rede.
-    fn responder(&self, resposta: Resposta) {
-        let _ = self.respostas.0.send(resposta);
+    fn falhar(&self, chave: Option<Uuid>, erro: Erro) {
+        let _ = self.respostas.0.send(Resposta {
+            chave,
+            luta: Err(erro),
+        });
     }
 }

@@ -60,8 +60,10 @@ impl LutaPendente {
         }
     }
 
-    pub fn responder(&mut self, resposta: &Result<Luta, Erro>) {
-        if !resposta.as_ref().is_err_and(Erro::deixa_duvida) {
+    /// `chave` é a do pedido respondido: a resposta de outra luta não solta a pendente.
+    pub fn responder(&mut self, chave: Uuid, resposta: &Result<Luta, Erro>) {
+        let e_a_pendente = self.0.is_some_and(|pedido| pedido.chave == chave);
+        if e_a_pendente && !resposta.as_ref().is_err_and(Erro::deixa_duvida) {
             self.0 = None;
         }
     }
@@ -91,16 +93,27 @@ mod testes {
             recusado("interno"),
             recusado("prazo_esgotado"),
         ] {
-            pendente.responder(&resposta);
+            pendente.responder(primeiro.chave, &resposta);
             assert_eq!(pendente.pedir(TREINO), primeiro, "{resposta:?}");
         }
+    }
+
+    #[test]
+    fn resposta_de_outra_luta_nao_apaga_a_chave_pendente() {
+        let mut pendente = LutaPendente::default();
+        let primeiro = pendente.pedir(TREINO);
+        pendente.responder(primeiro.chave, &Err(Erro::SemConexao(String::new())));
+
+        pendente.responder(Uuid::new_v4(), &recusado("luta_sem_replay"));
+
+        assert_eq!(pendente.pedir(TREINO), primeiro);
     }
 
     #[test]
     fn luta_respondida_ou_escolha_nova_troca_a_chave() {
         let mut pendente = LutaPendente::default();
         let primeiro = pendente.pedir(TREINO);
-        pendente.responder(&recusado("premios_do_dia_encerrados"));
+        pendente.responder(primeiro.chave, &recusado("premios_do_dia_encerrados"));
 
         let segundo = pendente.pedir(TREINO);
         let arena = pendente.pedir(Escolha::Arena);
