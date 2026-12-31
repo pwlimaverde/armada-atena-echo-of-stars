@@ -60,7 +60,10 @@ func _nome_recusado() -> void:
 func _assumir_o_comando() -> void:
 	var lutar: Button = _do_inicio("Lutar")
 	_servidor.conta_criada.connect(func() -> void:
-		_exigir(not lutar.is_visible_in_tree(), "dá para treinar antes da lição 1"))
+		_exigir(not lutar.is_visible_in_tree(), "dá para treinar antes da lição 1")
+		# Se `VerEu` falhar logo depois de criar a conta, o botão já é o da lição 1.
+		_servidor.jogador_falhou.emit("sem_conexao", "")
+		_exigir(lutar.is_visible_in_tree() and lutar.text == "INICIO_PRIMEIRA_LUTA", "conta criada e sem rede, o botão é: %s" % lutar.text))
 	_escrever(_nome_novo)
 	await _lutando()
 

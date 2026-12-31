@@ -1,12 +1,16 @@
 class_name Peca
 extends Node3D
-## Uma nave ou nave-mãe em forma simples. Mostra a vida que o evento trouxe.
+## Uma nave ou nave-mãe no tema Nebulosa. Mostra a vida que o evento trouxe.
 
+const ESCUDO: Shader = preload("res://batalha/spatial_escudo.gdshader")
+const BRILHO: Shader = preload("res://batalha/spatial_brilho.gdshader")
 const COR_DO_JOGADOR: Color = Color("3df0a0")
 const COR_DO_RIVAL: Color = Color("ff4d55")
 const COR_DO_HANGAR: Color = Color("b46cff")
 const COR_DO_DEFLETOR: Color = Color("6fcaff")
 const COR_EXPOSTA: Color = Color("ffd24a")
+const BRILHO_DO_ESCUDO: float = 0.25
+const FORCA_DA_EXPLOSAO: float = 0.9
 const SEGUNDOS_DO_AVANCO: float = 0.4
 ## Da placa, em pixels. Com o Hangar aceso, a da nave-mãe tem mais uma linha.
 const ALTURA_DA_PLACA: float = 48.0
@@ -28,6 +32,8 @@ var _vida_cheia: float = 1.0
 var _vida: float = 1.0
 var _tem_carga: bool = false
 var _material: StandardMaterial3D
+var _escudo: ShaderMaterial = ShaderMaterial.new()
+var _fogo: ShaderMaterial = ShaderMaterial.new()
 var _movimento: Tween
 var _clarao: Tween
 var _bolha_acesa: Tween
@@ -35,6 +41,8 @@ var _nave_mae: bool = false
 var _largura_da_placa: float = 0.0
 
 @onready var _corpo: MeshInstance3D = $Corpo
+@onready var _detalhes: MeshInstance3D = $Corpo/Detalhes
+@onready var _propulsor: MeshInstance3D = $Corpo/Propulsor
 @onready var _base: MeshInstance3D = $Base
 @onready var _bolha: MeshInstance3D = $Bolha
 @onready var _estilhacos: CPUParticles3D = $Estilhacos
@@ -55,11 +63,22 @@ func montar(codigo: String, do_rival: bool, com_defletor: bool, vida_cheia: floa
 	_material = _com_luz(cor)
 	_material.emission_enabled = true
 	_material.emission_energy_multiplier = 0.0
-	_corpo.mesh = _forma(codigo)
+	# O brilho da borda separa a nave do fundo escuro, sem mudar a cor do lado.
+	_material.rim_enabled = true
+	_material.rim = 0.7
+	_material.rim_tint = 0.4
+	_material.metallic = 0.25
+	_material.roughness = 0.35
+	# A classe da nave é a segunda letra do código.
+	var classe: String = codigo.right(1)
+	_corpo.mesh = Casco.corpo(classe)
 	_corpo.material_override = _material
+	_detalhes.mesh = Casco.detalhes(classe)
+	_propulsor.mesh = Casco.chama(classe)
+	_propulsor.position.z = Casco.popa(classe)
 	# A forma da base repete o que a cor diz: disco é do jogador, quadrado é do rival.
 	_base.mesh = _base_do_rival() if do_rival else _base_do_jogador()
-	_base.material_override = _com_luz(cor)
+	_base.material_override = _sem_luz(Color(cor, 0.35))
 	# Cada lado aponta para o outro.
 	_corpo.rotation.y = PI if do_rival else 0.0
 	_nave_mae = codigo == "t"
@@ -69,7 +88,12 @@ func montar(codigo: String, do_rival: bool, com_defletor: bool, vida_cheia: floa
 	_nomear(tr("PECA_" + codigo.to_upper()))
 	_barra.material_override = _por_cima(cor, 11)
 	_fio.material_override = _por_cima(cor.lightened(0.6), 9)
-	_bolha.material_override = _sem_luz(Color(COR_DO_DEFLETOR, 0.25))
+	_escudo.shader = ESCUDO
+	_escudo.set_shader_parameter(&"cor", COR_DO_DEFLETOR)
+	_escudo.set_shader_parameter(&"brilho", BRILHO_DO_ESCUDO)
+	# O valor do shader não serve de começo para a animação: precisa estar no material.
+	_escudo.set_shader_parameter(&"onda", 1.0)
+	_bolha.material_override = _escudo
 	_tem_carga = com_defletor
 	_bolha.visible = com_defletor
 	_estilhacos.material_override = _sem_luz(COR_DO_DEFLETOR)
@@ -78,7 +102,10 @@ func montar(codigo: String, do_rival: bool, com_defletor: bool, vida_cheia: floa
 	_hangar.text = tr("PECA_HANGAR")
 	_hangar.modulate = COR_DO_HANGAR
 	_destrocos.material_override = _sem_luz(cor)
-	_explosao.material_override = _sem_luz(Color("ffb060", 0.9))
+	_fogo.shader = BRILHO
+	_fogo.set_shader_parameter(&"cor", Color("ffb060"))
+	_fogo.set_shader_parameter(&"forca", FORCA_DA_EXPLOSAO)
+	_explosao.material_override = _fogo
 	_explosao.visible = false
 	_vida_cheia = vida_cheia
 	_mostrar_vida(vida_cheia)
@@ -88,6 +115,8 @@ func mover(destino: Vector3) -> void:
 	_parar(_movimento)
 	_movimento = _animar().set_trans(Tween.TRANS_SINE)
 	_movimento.tween_property(self, "position", destino, SEGUNDOS_DO_AVANCO)
+	# O rastro cresce na partida e volta ao tamanho dele na chegada.
+	_movimento.parallel().tween_property(_propulsor, "scale:z", 1.0, SEGUNDOS_DO_AVANCO).from(2.6)
 
 
 func sofrer_dano(vida: float) -> void:
@@ -100,8 +129,8 @@ func consertar(vida: float) -> void:
 	_piscar(Color("50ff90"), 0.2)
 
 
-## Acende a bolha. Sem carga, ela estilhaça.
-func mudar_defletor(carga: float) -> void:
+## Acende a bolha, com uma onda a partir de `lado`, de onde veio o tiro. Sem carga, ela estilhaça.
+func mudar_defletor(carga: float, lado: Vector3) -> void:
 	_tem_carga = carga > 0.0
 	_bolha.visible = _tem_carga
 	_parar(_bolha_acesa)
@@ -109,7 +138,11 @@ func mudar_defletor(carga: float) -> void:
 		_estilhacos.restart()
 		return
 	_bolha_acesa = _animar()
-	_bolha_acesa.tween_property(_bolha.material_override, "albedo_color:a", 0.25, 0.3).from(0.7)
+	var aceso: float = 0.45 if Ajustes.reduzir_claroes else 0.7
+	_bolha_acesa.tween_property(_escudo, "shader_parameter/brilho", BRILHO_DO_ESCUDO, 0.3).from(aceso)
+	if lado.length() > 0.05:
+		_escudo.set_shader_parameter(&"impacto", lado.normalized())
+		_bolha_acesa.parallel().tween_property(_escudo, "shader_parameter/onda", 1.0, 0.5).from(0.0)
 
 
 ## Ainda volta pelo Hangar.
@@ -224,7 +257,8 @@ func _explodir() -> void:
 	_explosao.visible = true
 	var explosao: Tween = _animar()
 	explosao.tween_property(_explosao, "scale", Vector3.ONE * 2.5, 0.5).from(Vector3.ONE * 0.3)
-	explosao.parallel().tween_property(_explosao.material_override, "albedo_color:a", 0.0, 0.5).from(0.9)
+	var forca: float = FORCA_DA_EXPLOSAO * (0.4 if Ajustes.reduzir_claroes else 1.0)
+	explosao.parallel().tween_property(_fogo, "shader_parameter/forca", 0.0, 0.5).from(forca)
 	explosao.tween_callback(_explosao.hide)
 
 
@@ -246,6 +280,8 @@ func _aparecer(visivel: bool) -> void:
 
 func _piscar(cor: Color, forca: float) -> void:
 	_parar(_clarao)
+	if Ajustes.reduzir_claroes:
+		forca *= 0.3
 	_material.emission = cor
 	_material.emission_energy_multiplier = forca
 	_clarao = _animar()
@@ -263,30 +299,6 @@ func _por_cima(cor: Color, ordem: int) -> StandardMaterial3D:
 func _parar(animacao: Tween) -> void:
 	if animacao != null:
 		animacao.kill()
-
-
-## A classe da nave é a segunda letra do código.
-func _forma(codigo: String) -> Mesh:
-	match codigo.right(1):
-		"t":
-			var nave_mae: SphereMesh = SphereMesh.new()
-			nave_mae.radius = 1.4
-			nave_mae.height = 1.8
-			return nave_mae
-		"i":
-			var interceptador: PrismMesh = PrismMesh.new()
-			interceptador.size = Vector3(1.6, 0.8, 1.6)
-			return interceptador
-		"c":
-			var cruzador: BoxMesh = BoxMesh.new()
-			cruzador.size = Vector3(1.3, 0.8, 2.0)
-			return cruzador
-		_:
-			var artilheiro: CylinderMesh = CylinderMesh.new()
-			artilheiro.top_radius = 0.35
-			artilheiro.bottom_radius = 0.7
-			artilheiro.height = 1.6
-			return artilheiro
 
 
 func _base_do_jogador() -> Mesh:

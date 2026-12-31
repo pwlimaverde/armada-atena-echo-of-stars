@@ -570,7 +570,11 @@ impl ClienteDoJogo {
 
     fn receber_conta(&mut self, conta: Result<Token, Erro>) {
         match conta.and_then(|token| self.entrar(&token)) {
-            Ok(()) => self.signals().conta_criada().emit(),
+            Ok(()) => {
+                // Conta nova nunca venceu a lição 1, mesmo se `VerEu` falhar a seguir.
+                self.primeira_luta = true;
+                self.signals().conta_criada().emit();
+            }
             Err(erro) => {
                 let (codigo, mensagem) = explicar("conta", &erro);
                 self.signals().conta_falhou().emit(&codigo, &mensagem);

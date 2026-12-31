@@ -21,6 +21,8 @@ servidor/endereco=""
 [autoload]
 
 Servidor="*res://autoload/servidor.tscn"
+Ajustes="*res://autoload/ajustes.gd"
+Sons="*res://autoload/sons.gd"
 
 [debug]
 

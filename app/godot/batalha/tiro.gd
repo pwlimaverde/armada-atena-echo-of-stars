@@ -1,6 +1,6 @@
 class_name Tiro
 extends MeshInstance3D
-## Um disparo em forma simples. Volta para a reserva quando acaba.
+## Um disparo de luz: uma forma por arma. Volta para a reserva quando acaba.
 
 const CORES: Dictionary[StringName, Color] = {
 	&"laser": Color("ff6b6b"),
@@ -25,6 +25,8 @@ func _ready() -> void:
 	_anel.outer_radius = 0.9
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# Soma com o fundo, como luz.
+	_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	material_override = _material
 	# Fino na ponta e atrás do míssil, que voa para -Z.
 	var cauda: CylinderMesh = CylinderMesh.new()

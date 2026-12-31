@@ -22,6 +22,8 @@ var _abrindo: bool = false
 @onready var _arena: Button = $Margem/Coluna/Botoes/Arena
 @onready var _frota: Button = $Margem/Coluna/Botoes/Frota
 @onready var _academia: Button = $Margem/Coluna/Botoes/Academia
+@onready var _som: Button = $Margem/Coluna/Botoes/Som
+@onready var _claroes: Button = $Margem/Coluna/Botoes/Claroes
 
 
 func _ready() -> void:
@@ -33,6 +35,9 @@ func _ready() -> void:
 	_arena.pressed.connect(pediu_tela.emit.bind(Nome.DESAFIO))
 	_frota.pressed.connect(pediu_tela.emit.bind(Nome.FROTA))
 	_academia.pressed.connect(pediu_tela.emit.bind(Nome.ACADEMIA))
+	_som.pressed.connect(_trocar_som)
+	_claroes.pressed.connect(_trocar_claroes)
+	_escrever_ajustes()
 	_criar.pressed.connect(_criar_conta)
 	_apelido.text_submitted.connect(_criar_conta.unbind(1))
 	_tentar.pressed.connect(_ver_jogador)
@@ -66,6 +71,8 @@ func _mostrar_conta(tem: bool) -> void:
 	_arena.visible = tem
 	_frota.visible = tem
 	_academia.visible = tem
+	_som.visible = tem
+	_claroes.visible = tem
 	_escrever_o_botao()
 	_tentar.hide()
 	if tem:
@@ -77,6 +84,21 @@ func _mostrar_conta(tem: bool) -> void:
 ## Até a primeira vitória, o botão leva à lição 1: o treino ainda está fechado.
 func _escrever_o_botao() -> void:
 	_lutar.text = "INICIO_PRIMEIRA_LUTA" if _servidor.primeira_luta() else "INICIO_LUTAR"
+
+
+func _trocar_som() -> void:
+	Ajustes.com_som = not Ajustes.com_som
+	_escrever_ajustes()
+
+
+func _trocar_claroes() -> void:
+	Ajustes.reduzir_claroes = not Ajustes.reduzir_claroes
+	_escrever_ajustes()
+
+
+func _escrever_ajustes() -> void:
+	_som.text = "AJUSTE_SOM_LIGADO" if Ajustes.com_som else "AJUSTE_SOM_DESLIGADO"
+	_claroes.text = "AJUSTE_CLAROES_REDUZIDOS" if Ajustes.reduzir_claroes else "AJUSTE_CLAROES_NORMAIS"
 
 
 func _abrir_a_luta() -> void:

@@ -519,6 +519,8 @@ jobs:
       # O Godot cria .import e .uid ao importar, e eles são versionados.
       - name: A importação não deixou arquivo sem commit
         run: |
+          # Os sons versionados são os que o programa gera: nenhum veio de fora.
+          node app/ferramentas/gerar_sons.js
           git status --porcelain -uall app/godot | tee "$RUNNER_TEMP/novos.txt"
           if [ -s "$RUNNER_TEMP/novos.txt" ]; then
             sed 's/^...//' "$RUNNER_TEMP/novos.txt" | tar -czf "$RUNNER_TEMP/novos.tar.gz" -T -

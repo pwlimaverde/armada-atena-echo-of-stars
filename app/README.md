@@ -7,8 +7,10 @@ O jogo para Windows e Android. A lógica fica em `rust/`; as cenas, em `godot/`.
 | `rust/crates/cliente_nucleo` | Rede gRPC, conta do aparelho, `chave` da luta e leitor de eventos. Não conhece o Godot nem o motor |
 | `rust/crates/cliente_godot` | Extensão: `ClienteDoJogo` (rede, no autoload `Servidor`) e `LeitorDaLuta` (sinais de uma luta) |
 | `godot/telas` | Uma cena por tela. `principal.tscn` abre o jogo e troca as telas; `inicio.tscn` traz a abertura e é provisória até a G12 |
-| `godot/batalha` | O campo em 3D, as peças e os tiros, em formas simples |
-| `godot/temas` | `interface.tres`: letra, margens e cores dos controles. Vale no jogo inteiro |
+| `godot/autoload` | `Servidor` (rede), `Ajustes` (som e clarões, em `user://ajustes.cfg`) e `Sons` |
+| `godot/batalha` | O campo em 3D, os cascos, os escudos e os tiros |
+| `godot/temas` | `interface.tres`: letra, margens e cores dos controles. Vale no jogo inteiro. `nebulosa/`: o céu e os materiais do tema |
+| `godot/sons` | Os sons, gerados por `ferramentas/gerar_sons.js`. Não edite à mão |
 | `godot/textos` | `pt_BR.csv`: todo texto de tela |
 | `godot/testes` | Conferência da luta pelo CI. Não entra no pacote do jogo (D5) |
 
@@ -52,14 +54,24 @@ servidor/endereco="http://127.0.0.1:8480"
 | Evento | Na tela |
 | --- | --- |
 | Avanço | Desliza até o quadrante |
-| Tiro | Laser: feixe. Míssil: esfera com rastro. Bomba: esfera que se abre. Pulso: anel |
+| Tiro | De luz. Laser: feixe. Míssil: esfera com rastro. Bomba: esfera que se abre. Pulso: anel |
 | Dano e conserto | A barra e o número mudam. O casco pisca em branco, ou em verde no conserto |
-| Defletor | Bolha azul acende. Sem carga, estilhaça |
+| Defletor | Bolha azul acende, com uma onda do lado de onde veio o tiro. Sem carga, estilhaça |
 | Queda | Explode, e a nave-mãe acende o anel e o nome "Hangar" até a nave voltar |
 | Volta | Sai da nave-mãe com bolha roxa |
 | Destruição | Explode e solta destroços. Na última nave do lado, a nave-mãe fica amarela, com "Nave-mãe exposta" e um aviso de 5 segundos |
 
 Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal em `LeitorDaLuta` e a conferência dele em `testes/conferir_luta.gd`.
+
+## Tema Nebulosa e sons
+
+- **Céu:** `sky_nebulosa.gdshader`, sem textura. O gás sai em um quarto da resolução. Fica em `principal.tscn` e aparece atrás de todas as telas.
+- **Naves:** `Casco` monta as malhas por código, uma por classe. O corpo tem a cor do lado, e os detalhes, a do tema. A base segue sendo disco para o jogador e quadrado para o rival.
+- **Outro tema:** troque o ambiente e os materiais de `temas/nebulosa`. A cor do lado, a base e a silhueta não mudam.
+- **Sons:** um por evento, menos o avanço, mais o fundo, o toque dos botões e o fim da luta. Ao pular a luta, só toca o do fim.
+- **Som novo:** entra em `gerar_sons.js` e em `Sons.VOLUMES`. O CI gera de novo e falha se o arquivo versionado for outro.
+- **Ajustes:** "Som" e "Clarões" ficam na primeira tela até existir a tela de Ajustes. Clarões reduzidos enfraquecem o pisca do casco, o escudo e a explosão.
+- **Origem:** céu, malhas e sons são próprios, feitos por código, sem arquivo de terceiro. O código foi escrito com IA: declare na página da Steam, na L6.
 
 ## Câmera, nomes e controles da luta
 
@@ -113,7 +125,7 @@ Tamanho de letra, margem e cor que se repetem vão para `temas/interface.tres`, 
 
 ## Conferir sem janela
 
-A cada evento, o teste confere o desenho dele. Também aperta pausar, velocidade e pular, e falha se uma placa cobrir outra em mais de 1% dos quadros. No fim, compara com o arquivo a vida de cada peça e a quantidade de eventos de cada tipo.
+A cada evento, o teste confere o desenho e o som dele. Também aperta pausar, velocidade e pular, e falha se uma placa cobrir outra em mais de 1% dos quadros. No fim, compara com o arquivo a vida de cada peça e a quantidade de eventos de cada tipo.
 
 Com o servidor mínimo no ar, na raiz do repositório:
 

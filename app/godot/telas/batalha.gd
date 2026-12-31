@@ -217,6 +217,8 @@ func _ao_ficar_exposta(do_rival: bool) -> void:
 
 func _ao_terminar() -> void:
 	_controles.hide()
+	# Os três sons têm o nome do resultado.
+	Sons.tocar(_leitor.resultado())
 	var venceu: bool = _leitor.resultado() == &"vitoria"
 	_avisar(tr("GUIA_VITORIA" if venceu and _guiada() else "RESULTADO_" + String(_leitor.resultado()).to_upper()))
 	_mostrar_botao("BATALHA_VER_RESULTADO", _ver_resultado)
