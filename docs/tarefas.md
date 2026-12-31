@@ -21,7 +21,8 @@ A P1 só depende da M1 e pode andar junto com o motor.
 - **S e G não esperam mais a P3.** Se o gdext reprovar no Android, o plano B refaz a borda gRPC do servidor e a parte do cliente em Rust, já prontas. A recomendação de fazer só a P2 logo depois da P1 está na issue DEC1, sem resposta.
 - **R1 sai da fase 6** e vem logo depois do servidor, para servir o piloto.
 - **G1, G3 e G9** pedem um celular no critério. No piloto vale a parte do Windows; a do Android é conferida na A1.
-- **P3:** a Steam (critério 7) é conferida no piloto, a W1.
+- **W1:** o piloto é um instalador manual para Windows, sem Steam por agora.
+- **P3:** a Steam (critério 7) deixa de ser conferida no piloto e fica para quando o jogo for para a Steam.
 
 | Tarefas | Fase | Onde |
 | --- | --- | --- |
@@ -78,10 +79,10 @@ Confirma o cliente com Rust dentro do Godot antes de o resto depender dele. Uma 
 
 ## Falta do Paulo
 
-Cada item é uma issue com a label [`aguarda Paulo`](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues?q=is%3Aissue+is%3Aopen+label%3A%22aguarda+Paulo%22). Também faltam o domínio para o HTTPS (DEC2) e quem testa o piloto (DEC3).
+Cada item é uma issue com a label [`aguarda Paulo`](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues?q=is%3Aissue+is%3Aopen+label%3A%22aguarda+Paulo%22). Também falta quem testa o piloto (DEC3).
 
 - **Antes da P2:** dizer qual Android real será usado. A meta RQ01 pede um intermediário de 2022.
-- **Antes da W1:** ter a Steam instalada, com uma conta.
+- **Antes de conferir o critério 7 da P3:** ter a Steam instalada, com uma conta (PRO1). A W1 não precisa dela.
 - **Antes da L2:** conta de desenvolvedor do Google Play (taxa única de US$ 25), exigida pelo teste fechado.
-- **Antes da L6:** conta na Steam para publicar (US$ 100 por jogo, com 30 dias entre pagar e lançar). A L7, da página na Steam, também precisa dela.
+- **Antes da L6:** conta na Steam para publicar (US$ 100 por jogo, com 30 dias entre pagar e lançar). A L7, da página na Steam, também precisa dela. A PRO3, a L6 e a L7 ficam para depois do jogo totalmente desenvolvido.
 - **Na L9:** ela só depende da R1. Se vier antes da L2 e da L6, pode antecipar as duas contas: a conferir.

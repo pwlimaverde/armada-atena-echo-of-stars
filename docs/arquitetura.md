@@ -32,7 +32,7 @@ Versões conferidas em 30/12/2026. Fixe-as na criação do projeto e atualize s�
 | Cliente, lógica | Rust com gdext 0.5.6 (API 4.7) | O máximo possível em Rust |
 | Cliente, imagem | Godot 4.7.2 | Editor visual e exportação para Windows e Android |
 | Cliente, apresentação | GDScript | Animação, botões e a ponte com o plugin do Google |
-| Entrada do servidor | Caddy | TLS automático e repasse em HTTP/2 (`h2c://`) |
+| Entrada do servidor | Caddy | TLS e repasse em HTTP/2 (`h2c://`) |
 | Compilação e testes | GitHub Actions | Rust não é compilado no PC nem na VPS ([fluxo](../CONTRIBUTING.md)) |
 | Publicação | Imagem Docker no GHCR | A VPS só baixa a imagem pronta |
 
@@ -196,7 +196,7 @@ pedir Lutar -H 'authorization: Bearer <token>' \
 - **Dados no aparelho:** `user://` é a pasta `Armada Atena`, em `%APPDATA%` no Windows. Mudar o nome depois perde o que o jogador guardou.
 - **Endereço do servidor:** `armada/servidor/endereco`, em `project.godot`. Um `override.cfg` ao lado do executável troca o valor.
 - **Renderizador:** Mobile também no Windows, para o PC mostrar o mesmo que o celular.
-- **Certificados:** raízes embutidas no app (`tls-webpki-roots`), sem depender do Android.
+- **Certificados:** hoje o app embute as raízes públicas (`tls-webpki-roots`), sem depender do Android. No plano de 31/12/2026, ainda não implementado, ele passa a fixar o certificado da autoridade própria do jogo ([HTTPS](publicacao.md#https-público-desligado)).
 
 ### Plano B
 
@@ -204,7 +204,7 @@ Se o protótipo reprovar o gdext, o cliente passa a ser Godot só com GDScript, 
 
 ## Lojas
 
-Dinheiro real só compra aparência, e o tema só é entregue depois que o servidor confirma. As chaves ficam no servidor, em variável de ambiente.
+A Steam fica para quando o jogo estiver totalmente desenvolvido; o piloto do Windows é um instalador manual, sem ela. Dinheiro real só compra aparência, e o tema só é entregue depois que o servidor confirma. As chaves ficam no servidor, em variável de ambiente.
 
 | | Steam (Windows) | Google Play (Android) |
 | --- | --- | --- |
@@ -212,7 +212,7 @@ Dinheiro real só compra aparência, e o tema só é entregue depois que o servi
 | Conta | Ticket do app, validado com [`AuthenticateUserTicket`](https://partner.steamgames.com/doc/features/auth) | A conferir na L9 |
 | Compra | O servidor chama `InitTxn`, o jogador aprova na Steam, e o servidor chama `FinalizeTxn` | O app envia o `purchaseToken`, e o servidor confere na API do Google e confirma a entrega |
 
-**A conferir na P3:** a janela da Steam sobre o jogo com o `steamworks` iniciado pelo gdext. Se não abrir, a alternativa é o GodotSteam.
+**A conferir na P3, quando o jogo for para a Steam:** a janela da Steam sobre o jogo com o `steamworks` iniciado pelo gdext. Se não abrir, a alternativa é o GodotSteam.
 
 ## O que já foi testado
 
@@ -266,3 +266,5 @@ Na P1, no CI: a biblioteca carregou no Godot 4.7.2 do Linux e do Windows, recebe
 | 31/12/2026 | Na P1, por delegação do Paulo: o endereço do servidor fica nas configurações do projeto Godot, trocável por `override.cfg`; o renderizador é o Mobile também no Windows; o TLS do app usa o `ring`; e o pedido com `chave` é repetido sozinho até 3 vezes, com 12 s cada, quando a rede falha |
 | 31/12/2026 | Na G1, por delegação do Paulo: as telas trocam por sinal, em uma cena principal, sem autoload novo; a aparência comum dos controles fica em um tema do Godot; os dados do jogador ficam na pasta própria `Armada Atena`, para o instalador e as versões seguintes acharem; e a tela de início é provisória, até a G7 e a G12 |
 | 31/12/2026 | Na G2, por delegação do Paulo: "o ícone do Hangar aceso" é um anel com o nome na nave-mãe, da queda até a volta; e quem diz que a nave-mãe ficou exposta é o `cliente_nucleo`, ao ler a destruição da última nave, sem mudar o contrato |
+| 31/12/2026 | Paulo decidiu usar por enquanto um domínio que já tem, até criar o definitivo, e aprovou o plano (ainda não implementado): o piloto usa um subdomínio dele, na porta 8443, atendida só pela entrada do jogo; HTTPS com certificado de autoridade própria, com a chave só na máquina que publica, que o app fixa; o proxy e o DNS que já existem não são tocados; o endereço e o certificado entram na compilação por secret do GitHub Actions; e o DuckDNS e o certificado por DNS foram descartados (DEC2) |
+| 31/12/2026 | Paulo decidiu que o piloto é um executável para instalar à mão no Windows, sem Steam por agora. A Steam fica para quando o jogo estiver totalmente desenvolvido: deixa de ser exigida na W1, e o critério 7 da P3, a PRO3, a L6 e a L7 ficam para depois |

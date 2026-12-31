@@ -7,7 +7,7 @@ app ──► entrada (Caddy) ──h2c──► servidor ──► banco (Postg
         127.0.0.1:8480           sem porta     sem porta, sem internet
 ```
 
-Hoje o jogo escuta só na própria máquina. O [HTTPS público](#https-público-desligado) está pronto, mas desligado.
+Hoje o jogo escuta só na própria máquina. O [HTTPS público](#https-público-desligado) está desligado, e o plano aprovado para ele ainda não foi implementado.
 
 ## Regras
 
@@ -91,15 +91,14 @@ Só há uma versão anterior registrada. Para ir mais longe, publique o digest a
 
 ## HTTPS público (desligado)
 
-Abre uma porta na internet. **Só o Paulo autoriza.** O jogo usa a 8443, e o certificado é obtido por DNS, para não depender das portas 80 e 443. Ainda não testado com um domínio real.
+**Plano aprovado pelo Paulo em 31/12/2026, ainda não implementado** (R1, e D5 e W1 no app):
 
-1. O Paulo cria um nome no [DuckDNS](https://www.duckdns.org), grátis, apontado para a máquina, e libera a porta 8443 no firewall do provedor, se houver.
-2. Ache o digest da entrada com o módulo do DuckDNS, `ghcr.io/pwlimaverde/armada-atena-entrada:develop`, como em "Publicar uma versão".
-3. No `.env`, preencha `DOMINIO`, `DUCKDNS_TOKEN`, `ENDERECO_PUBLICO` (o IP público da máquina) e `IMAGEM_ENTRADA` (nome, `@` e digest).
-4. Publique de novo o digest que está no ar. O primeiro certificado pode levar alguns minutos.
-5. De outra rede: `curl https://<domínio>:8443/saude`.
+- **Endereço:** um subdomínio de um domínio que o Paulo já tem, até ele criar o definitivo. O nome não vai para o repositório.
+- **Porta:** 8443, atendida só pela entrada do jogo. O Paulo autorizou abri-la só para o jogo. O proxy e o DNS que já existem na máquina não são alterados.
+- **Certificado:** de uma autoridade própria do jogo. A chave dela fica só na máquina que publica, e o app fixa o certificado da autoridade, sem depender das raízes públicas.
+- **Compilação:** o endereço e o certificado da autoridade entram no app por secret do GitHub Actions. A chave não vai para o GitHub.
 
-Para desligar, esvazie `DOMINIO` e publique de novo o mesmo digest.
+A segurança do plano está em avaliação. **Até a R1, deixe `DOMINIO` vazio:** os arquivos de `publicacao/` e a imagem da entrada ainda são os da proposta anterior, com certificado por DNS no DuckDNS, que foi descartada.
 
 ## No PC, para testar
 
