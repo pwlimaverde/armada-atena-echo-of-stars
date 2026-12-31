@@ -458,6 +458,7 @@ impl From<Luta> for v1::Luta {
             eventos: Some(eventos(&luta.resultado.eventos)),
             ganhou: Some(ganho(luta.ganhou)),
             estrelas: luta.estrelas.into(),
+            vidas: luta.vidas,
             eu: Some(v1::Placar {
                 nivel: luta.eu.nivel.into(),
                 xp: luta.eu.xp,

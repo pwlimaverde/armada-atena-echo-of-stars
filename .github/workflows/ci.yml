@@ -83,6 +83,8 @@ jobs:
           node $gerar frotas | cmp - server/crates/api/testes/frotas_do_computador.jsonl
       - name: Campanha e Academia iguais às de doc_dev
         run: tr -d '\r' < doc_dev/planejamento_inicial/servidor/dados/campanha_e_academia.json | cmp - server/crates/api/dados/campanha_e_academia.json
+      - name: Vidas das lutas do servidor mínimo iguais às geradas
+        run: node server/crates/servidor_minimo/testes/gerar_vidas.js | cmp - server/crates/servidor_minimo/testes/vidas.jsonl
       - name: Números da Arena e do treino, lições e missões iguais aos do protótipo
         run: node server/crates/api/testes/conferir_regras.js
 
@@ -159,6 +161,27 @@ jobs:
           jq -e '.rival.computador and (.timeB | length) > 2 and .ganhou.xp >= 10 and .eu.lutasRestantes == 9' "$RUNNER_TEMP/luta.json"
           pkill -TERM -x api
           wait "$servidor"
+      # O programa da P1, que não entra na imagem: sem banco, e a luta padrão termina com as vidas do arquivo.
+      - name: Servidor mínimo entrega a luta gravada, com a vida final do arquivo
+        run: |
+          timeout 60 target/debug/servidor_minimo &
+          servidor=$!
+          for _ in {1..30}; do
+            if (: < /dev/tcp/127.0.0.1/50051) 2> /dev/null; then break; fi
+            sleep 1
+          done
+          "$RUNNER_TEMP/grpcurl" -plaintext -max-time 10 -import-path crates/contrato/proto -proto armada/v1/jogo.proto \
+            -d '{"chave": "00000000-0000-4000-8000-000000000042"}' 127.0.0.1:50051 armada.v1.Jogo/Lutar > "$RUNNER_TEMP/gravada.json"
+          jq -c '
+            .vidas as $cheias
+            | reduce ([.eventos.tipos, .eventos.pecas, .eventos.valores] | transpose[]
+                      | select(.[0] | IN("TIPO_DE_EVENTO_DANO", "TIPO_DE_EVENTO_CONSERTO", "TIPO_DE_EVENTO_VOLTA")))
+                as [$tipo, $peca, $vida] ($cheias; .[$peca] = $vida)
+          ' "$RUNNER_TEMP/gravada.json" | tee "$RUNNER_TEMP/finais.json"
+          jq -e --slurpfile obtidas "$RUNNER_TEMP/finais.json" \
+            'select(.id == 42) | (.finais | length) == 12 and .finais == $obtidas[0]' \
+            crates/servidor_minimo/testes/vidas.jsonl
+          kill "$servidor"
 
   aceite:
     name: aceite do motor (5.000 casos)

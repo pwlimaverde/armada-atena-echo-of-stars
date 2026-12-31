@@ -189,6 +189,8 @@ message Luta {
   // Desta luta, de 1 a 3. Zero fora da campanha e sem vitória. A melhor marca
   // está em Missao.
   int32 estrelas = 13;
+  // Vida cheia de cada peça, com que ela começa. O item i é a peça i dos eventos.
+  repeated double vidas = 14;
 }
 
 message Rival {
@@ -212,6 +214,8 @@ message PecaDaLuta {
   string peca = 1;
   // Setor de 0 a 2 e espaço de 0 a 8, da frente para trás, 3 por linha. Módulo
   // não ocupa lugar: ignore os dois.
+  // Célula em que a peça começa a luta: (setor + 1) * 35 + linha * 5 + espaco % 3 + 1,
+  // com linha = 4 + espaco / 3 no lado A e 2 - espaco / 3 no B, em divisão inteira.
   int32 setor = 2;
   int32 espaco = 3;
   int32 nivel = 4;
@@ -270,6 +274,7 @@ message EventosDaLuta {
   // Posição na luta: nave-mãe e naves do lado A, depois as do B, sem módulos.
   repeated uint32 pecas = 3;
   repeated uint32 alvos = 4;
+  // De 0 a 174: setor * 35 + linha * 5 + coluna. O setor 0 é o de cima.
   repeated uint32 celulas = 5;
   repeated Disparo disparos = 6;
   repeated double valores = 7;

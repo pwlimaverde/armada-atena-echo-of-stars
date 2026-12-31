@@ -1,12 +1,13 @@
 # Compila a extensão em Rust do cliente para Windows e a entrega como artefato,
-# para abrir o projeto no editor do Godot sem compilar no PC.
+# para abrir o projeto no editor do Godot sem compilar no PC. Entrega também o
+# servidor mínimo da P1, que manda a luta gravada para o projeto.
 # Fica parado até existir app/rust/crates/cliente_godot (tarefa P1).
 # A exportação do jogo é a tarefa D5; o APK, a D6.
 name: Biblioteca do cliente no Windows
 
 on:
   pull_request:
-    paths: ["app/rust/**", "server/crates/contrato/**", "rust-toolchain.toml", ".github/workflows/cliente-windows.yml"]
+    paths: ["app/rust/**", "server/crates/contrato/**", "server/crates/servidor_minimo/**", "rust-toolchain.toml", ".github/workflows/cliente-windows.yml"]
   workflow_dispatch:
 
 permissions:
@@ -46,11 +47,21 @@ jobs:
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: app/rust
+          workspaces: |
+            app/rust
+            server
       - run: cargo build --release --locked -p cliente_godot
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cliente-windows
           path: app/rust/target/release/*.dll
+          if-no-files-found: error
+          retention-days: 14
+      - run: cargo build --release --locked -p servidor_minimo
+        working-directory: server
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: servidor-minimo-windows
+          path: server/target/release/servidor_minimo.exe
           if-no-files-found: error
           retention-days: 14

@@ -1453,6 +1453,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "servidor_minimo"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "contrato",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tonic",
+ "uuid",
+]
+
+[[package]]
 name = "sha1"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

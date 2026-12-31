@@ -105,6 +105,7 @@ pub async fn lutar(
             nivel_medio: time_b.nivel_medio,
             tema: rival.tema,
         },
+        vidas: motor.vidas(&time_a, &time_b.pecas),
         time_a,
         time_b: time_b.pecas,
         resultado,
