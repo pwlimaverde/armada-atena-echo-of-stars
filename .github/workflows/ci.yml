@@ -355,10 +355,11 @@ jobs:
             grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/$1.txt"
           }
           academia() {
-            timeout 300 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_academia.tscn -- "${@:2}" > "$RUNNER_TEMP/$1.txt" 2>&1
+            timeout 300 godot --headless --path app/godot "${@:2}" > "$RUNNER_TEMP/$1.txt" 2>&1
           }
           echo "== abertura: a história, o nome e a luta guiada, em menos de 1 minuto"
-          academia abertura "--abertura=Bia Cometa" || true
+          # Sem --fixed-fps: aqui vale o tempo de verdade.
+          academia abertura res://testes/conferir_academia.tscn -- "--abertura=Bia Cometa" || true
           conferir abertura
           grep "^ABERTURA " "$RUNNER_TEMP/abertura.txt"
           guardada="$HOME/.local/share/Armada Atena/conta.token"
@@ -428,7 +429,7 @@ jobs:
             | diff - <(grep "^RIVAL " "$RUNNER_TEMP/desafio.txt")
 
           echo "== Academia pela tela: só a resposta certa vence, errar deixa tentar de novo, e cada lição paga uma vez"
-          academia licoes || true
+          academia licoes --fixed-fps 60 res://testes/conferir_academia.tscn || true
           conferir licoes
           psql "$jogo" -At -c "SELECT etapa, count(*) FROM batalha b JOIN jogador j ON j.id = b.atacante_id
             WHERE j.apelido = 'Bia Cometa' AND tipo = 'licao' GROUP BY etapa ORDER BY etapa" | tee "$RUNNER_TEMP/lutas_das_licoes.txt"

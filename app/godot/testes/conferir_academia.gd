@@ -3,6 +3,8 @@ extends "res://testes/conferencia.gd"
 ## --abertura=<apelido>, sem conta: a história, o nome e a luta guiada, com os três avisos;
 ## --fechada, em conta sem a lição 1: da recusa da Arena à Academia, e de volta à Arena aberta;
 ## sem opção, em conta que já venceu a lição 1: erra e acerta as lições 2 a 6.
+## A abertura é medida no relógio de verdade: rode sem --fixed-fps, que conta a espera da rede em
+## quadros e não em segundos.
 ## godot --headless --path app/godot res://testes/conferir_academia.tscn
 ## Escreve "LICAO <número> <resposta> <resultado>" a cada luta.
 
@@ -12,15 +14,9 @@ const LICOES: int = 6
 const CONTEUDO: String = "Margem/Coluna/Rolagem/Conteudo/"
 
 var _nome_novo: String = ""
-## Tempo do jogo desde a abertura.
-var _relogio: float = 0.0
 var _batalha: TelaDaBatalha
 
 @onready var _servidor: ClienteDoJogo = Servidor
-
-
-func _process(passou: float) -> void:
-	_relogio += passou
 
 
 func _etapas() -> Array[Callable]:
@@ -81,9 +77,11 @@ func _ver_os_tres_avisos() -> void:
 	print("AVISO aos %.1f s: %s" % [_batalha.campo().segundos(), _batalha.aviso()])
 	_exigir(vistos.size() == 2 and _batalha.aviso() == tr("GUIA_VITORIA"), "a luta guiada acabou com: %s" % _batalha.aviso())
 	await _capturar("abertura_4_aviso")
-	print("ABERTURA %.1f s, da história ao fim da lição 1" % _relogio)
+	# Desde que o jogo abriu, com a carga e a rede.
+	var segundos: float = Time.get_ticks_msec() / 1000.0
+	print("ABERTURA %.1f s, de abrir o jogo ao fim da lição 1" % segundos)
 	if _capturas.is_empty():
-		_exigir(_relogio > SEGUNDOS_DE_LEITURA and _relogio < 60.0, "a abertura levou %.1f s" % _relogio)
+		_exigir(segundos > SEGUNDOS_DE_LEITURA and segundos < 60.0, "a abertura levou %.1f s" % segundos)
 
 
 func _resultado_da_primeira() -> void:
