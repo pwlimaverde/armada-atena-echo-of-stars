@@ -35,6 +35,8 @@ func _ready() -> void:
 	_mostrar(_leitor)
 	if _leitor.licao() > 0:
 		_mostrar_licao(_leitor.licao(), _leitor.resultado() == &"vitoria")
+	elif _leitor.das_provas():
+		_mostrar_provas()
 
 
 func _mostrar(leitor: LeitorDaLuta) -> void:
@@ -84,6 +86,15 @@ func _escrever(rotulo: Label, texto: String) -> void:
 func _lutar() -> void:
 	_servidor.escolher_arena(_na_arena)
 	pediu_troca.emit(Nome.BATALHA)
+
+
+## A mesma dupla dá sempre a mesma luta: o que há de novo é o outro lado.
+func _mostrar_provas() -> void:
+	_titulo_da_frota.text = _leitor.apelido_do_rival()
+	_escrever(_restam, _leitor.lados_trocados())
+	_mostrar_botao("PROVAS_TROCAR", func() -> void:
+		_servidor.trocar_lados()
+		pediu_troca.emit(Nome.BATALHA))
 
 
 func _mostrar_licao(licao: int, venceu: bool) -> void:

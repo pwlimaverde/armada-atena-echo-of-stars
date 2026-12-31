@@ -1,4 +1,4 @@
-use cliente_nucleo::{ErroDeMontagem, Jogador, Oficina, Recusa, Vaga};
+use cliente_nucleo::{ErroDeMontagem, EstadoDaVaga, Jogador, Oficina, Recusa, Vaga};
 use godot::prelude::*;
 
 /// A montagem da frota, para a tela Frota desenhar.
@@ -105,6 +105,28 @@ impl OficinaDaFrota {
     #[func]
     fn mudou(&self) -> bool {
         self.oficina.mudou()
+    }
+
+    /// O que o servidor guarda na vaga deste rank: `vazia`, `incompleta` ou `pronta`.
+    #[func]
+    fn estado_da_vaga(&self, numero: i32) -> StringName {
+        StringName::from(match self.oficina.estado(numero) {
+            EstadoDaVaga::Vazia => "vazia",
+            EstadoDaVaga::Incompleta => "incompleta",
+            EstadoDaVaga::Pronta => "pronta",
+        })
+    }
+
+    /// Verdadeiro se há mudança por salvar nesta vaga do rank aberto.
+    #[func]
+    fn vaga_mudou(&self, numero: i32) -> bool {
+        self.oficina.mudou_em(numero)
+    }
+
+    /// Abre a vaga com uma cópia da ativa, por salvar.
+    #[func]
+    fn copiar_ativa(&mut self, numero: i32) -> bool {
+        self.oficina.copiar_ativa(numero)
     }
 
     #[func]

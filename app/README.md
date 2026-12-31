@@ -88,6 +88,14 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 - **Fim das 10 lutas:** "Próximo rival" vira "Treinar". Se a 11ª chega a ser pedida, a recusa oferece o treino.
 - **Arena fechada:** a tela mostra a frase do servidor e o botão "Ir para a Academia".
 
+## Treino e campo de provas
+
+- **Treino:** "Treinar", na primeira tela e na Arena, abre as três forças. Cada uma leva à mesma batalha da Arena, com a frota do rival escondida até a luta começar. "Treinar de novo" repete a última força.
+- **Campo de provas:** abre pela tela de treino. O jogador escolhe a sua frota e a rival entre as salvas do mesmo rank. Vaga vazia ou com nave faltando não luta, e a tela oferece copiar a que está na luta ou ajustar.
+- **Lados trocados:** o resultado diz quem vence do outro lado, e o botão assiste a essa luta. O servidor manda as duas a cada pedido, e o app só guarda o resultado da segunda.
+- **Sem `chave`:** repetir o pedido dá a mesma luta e não deixa rastro. A `chave` que a tela usa nas provas é só do app, para casar a resposta com o pedido.
+- **Servidor mínimo:** não tem campo de provas. Use o do jogo.
+
 ## Abertura e Academia
 
 - **Abertura:** sem conta, a primeira tela conta a história em três frases e pede o nome. Confirmado o nome, a lição 1 começa sem outro toque.
@@ -150,6 +158,8 @@ Contra o servidor de verdade, o CI cria a conta pela abertura, abre o jogo de no
 `testes/conferir_evolucao.tscn` libera, sobe e troca atributos, com dois toques em cada compra. A conta precisa de 270 moedas, que `testes/dar_moedas.sql` põe em banco de teste. No fim, o CI compara as peças e o que foi cobrado.
 
 `testes/conferir_desafio.tscn` luta as 10 com prêmio do dia e pede a 11ª. A conta precisa da lição 1 vencida. No fim, o CI compara os rivais da tela com os do banco.
+
+`testes/conferir_treino.tscn` treina nas três forças, copia uma frota para a vaga vazia e a põe no campo de provas, dos dois lados. Roda depois de `conferir_frota`. No fim, o CI confere no banco que só os três treinos ficaram, sem prêmio.
 
 `testes/conferir_academia.tscn` tem três modos: `--abertura=<apelido>` espera 30 s de leitura, cria a conta e assiste à luta guiada, tudo em menos de 1 minuto no relógio; sem opção, erra e acerta as lições 2 a 6; e `--fechada` vai da recusa da Arena à Academia. No fim, o CI confere no banco que cada lição pagou uma vez.
 

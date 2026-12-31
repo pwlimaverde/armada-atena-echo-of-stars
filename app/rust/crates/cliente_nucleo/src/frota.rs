@@ -65,6 +65,15 @@ pub struct Vaga {
     pub numero: i32,
 }
 
+/// Se o que o servidor guarda na vaga dá para lutar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EstadoDaVaga {
+    Vazia,
+    /// Faltam naves para o rank.
+    Incompleta,
+    Pronta,
+}
+
 /// A ordem das peças faz parte da formação: o servidor a leva para a luta.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Formacao {
@@ -238,6 +247,41 @@ impl Oficina {
     /// A vaga que ataca e defende no rank aberto.
     pub fn ativa(&self) -> Option<i32> {
         ativa(&self.jogador, self.vaga.rank)
+    }
+
+    /// De uma vaga do rank aberto. O que não foi salvo não conta: a luta usa o que o
+    /// servidor guardou.
+    pub fn estado(&self, numero: i32) -> EstadoDaVaga {
+        match guardada(&self.jogador, self.no_rank(numero)) {
+            None => EstadoDaVaga::Vazia,
+            Some(salva) if salva.naves.len() < self.limites.naves => EstadoDaVaga::Incompleta,
+            Some(_) => EstadoDaVaga::Pronta,
+        }
+    }
+
+    /// Há mudança por salvar nesta vaga do rank aberto.
+    pub fn mudou_em(&self, numero: i32) -> bool {
+        self.rascunhos.contains_key(&self.no_rank(numero))
+    }
+
+    /// Abre a vaga com uma cópia da formação ativa do rank, por salvar.
+    pub fn copiar_ativa(&mut self, numero: i32) -> bool {
+        let ativa = self.ativa().map(|ativa| self.no_rank(ativa));
+        let copia = ativa.and_then(|ativa| guardada(&self.jogador, ativa).cloned());
+        match copia {
+            Some(copia) if self.abrir(self.no_rank(numero)) => {
+                self.trocar_rascunho(copia);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn no_rank(&self, numero: i32) -> Vaga {
+        Vaga {
+            rank: self.vaga.rank,
+            numero,
+        }
     }
 
     pub fn encaixes_em_uso(&self) -> usize {
@@ -604,6 +648,35 @@ mod testes {
         // O Hangar existe, mas este jogador não o liberou.
         assert_eq!((oficina.maximo("br"), oficina.maximo("ha")), (2, 0));
         assert!(!oficina.mudou());
+    }
+
+    #[test]
+    fn copia_da_ativa_so_fica_pronta_depois_de_salva_e_completa() {
+        let mut eu = eu();
+        let mut oficina = oficina();
+        assert_eq!(oficina.estado(1), EstadoDaVaga::Pronta);
+        assert_eq!(oficina.estado(3), EstadoDaVaga::Vazia);
+
+        assert!(oficina.copiar_ativa(3));
+        assert_eq!(oficina.vaga().numero, 3);
+        assert_eq!(*oficina.formacao(), oficina.jogador().formacoes[0].formacao);
+        assert!(oficina.mudou_em(3) && !oficina.mudou_em(1));
+        assert_eq!(oficina.estado(3), EstadoDaVaga::Vazia);
+        assert!(!oficina.copiar_ativa(9));
+
+        let copia = v1::Formacao {
+            vaga: 3,
+            ativa: false,
+            ..eu.formacoes[0].clone()
+        };
+        eu.formacoes.push(copia);
+        oficina.atualizar(eu.clone().into());
+        assert_eq!(oficina.estado(3), EstadoDaVaga::Pronta);
+        assert!(!oficina.mudou_em(3));
+
+        eu.formacoes[1].naves.pop();
+        oficina.atualizar(eu.into());
+        assert_eq!(oficina.estado(3), EstadoDaVaga::Incompleta);
     }
 
     #[test]

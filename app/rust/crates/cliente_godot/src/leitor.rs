@@ -175,7 +175,19 @@ impl LeitorDaLuta {
 
     #[func]
     fn apelido_do_rival(&self) -> GString {
-        GString::from(self.leitor.luta().rival.apelido.as_str())
+        GString::from(&self.escrever(Luta::nome_do_rival))
+    }
+
+    /// Verdadeiro se o rival é outra formação do jogador.
+    #[func]
+    fn das_provas(&self) -> bool {
+        self.leitor.luta().provas.is_some()
+    }
+
+    /// Quem vence com os lados trocados. Vazio fora do campo de provas.
+    #[func]
+    fn lados_trocados(&self) -> GString {
+        GString::from(&self.escrever(Luta::texto_dos_lados_trocados))
     }
 
     #[func]

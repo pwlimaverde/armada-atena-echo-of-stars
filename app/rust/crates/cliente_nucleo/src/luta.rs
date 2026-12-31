@@ -28,6 +28,8 @@ pub struct Luta {
     pub resultado: Resultado,
     /// Vale prêmio e conta no limite do dia.
     pub da_arena: bool,
+    /// Só no campo de provas.
+    pub provas: Option<Provas>,
     /// Na ordem em que o rival a montou, sem a nave-mãe.
     pub frota_do_rival: Vec<NaveDaFrota>,
     /// Códigos. O que ele acoplou duas vezes vem duas vezes.
@@ -35,8 +37,20 @@ pub struct Luta {
     pub resumo: Resumo,
 }
 
+/// O que o campo de provas tem a mais. O servidor não diz as vagas: são as do pedido.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Provas {
+    /// A formação do lado do jogador.
+    pub vaga: i32,
+    /// A do outro lado.
+    pub rival: i32,
+    /// Da luta com os lados trocados: vitória é da formação `rival`.
+    pub trocada: Resultado,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rival {
+    /// Vazio no campo de provas.
     pub apelido: String,
     pub nivel: i32,
     /// Média das peças dele.
@@ -155,16 +169,43 @@ impl Celula {
     }
 }
 
+impl Resultado {
+    fn ler(luta: &v1::Luta) -> Result<Self, LutaInvalida> {
+        match luta.resultado() {
+            v1::ResultadoDaLuta::Vitoria => Ok(Self::Vitoria),
+            v1::ResultadoDaLuta::Derrota => Ok(Self::Derrota),
+            v1::ResultadoDaLuta::Empate => Ok(Self::Empate),
+            v1::ResultadoDaLuta::NaoInformado => Err(invalida("sem resultado")),
+        }
+    }
+}
+
+impl Luta {
+    /// Da luta com os lados trocados, só o resultado: para assistir a ela, o app pede de novo.
+    pub(crate) fn das_provas(
+        recebidas: v1::Provas,
+        vaga: i32,
+        rival: i32,
+    ) -> Result<Self, LutaInvalida> {
+        let sem_luta = || invalida("campo de provas sem as duas lutas");
+        let trocada = Resultado::ler(recebidas.trocada.as_ref().ok_or_else(sem_luta)?)?;
+        let luta = Self::try_from(recebidas.luta.ok_or_else(sem_luta)?)?;
+        Ok(Self {
+            provas: Some(Provas {
+                vaga,
+                rival,
+                trocada,
+            }),
+            ..luta
+        })
+    }
+}
+
 impl TryFrom<v1::Luta> for Luta {
     type Error = LutaInvalida;
 
     fn try_from(luta: v1::Luta) -> Result<Self, LutaInvalida> {
-        let resultado = match luta.resultado() {
-            v1::ResultadoDaLuta::Vitoria => Resultado::Vitoria,
-            v1::ResultadoDaLuta::Derrota => Resultado::Derrota,
-            v1::ResultadoDaLuta::Empate => Resultado::Empate,
-            v1::ResultadoDaLuta::NaoInformado => return Err(invalida("sem resultado")),
-        };
+        let resultado = Resultado::ler(&luta)?;
         let resumo = Resumo::ler(&luta);
         let da_arena = luta.tipo() == v1::TipoDeLuta::Premio;
         let (frota_do_rival, modulos_do_rival) = separar(&luta.time_b);
@@ -187,6 +228,7 @@ impl TryFrom<v1::Luta> for Luta {
             passos: luta.passos,
             resultado,
             da_arena,
+            provas: None,
             frota_do_rival,
             modulos_do_rival,
             resumo,

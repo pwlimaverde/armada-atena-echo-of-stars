@@ -199,6 +199,27 @@ impl Momento {
 
 /// Os textos da luta, em português. A frase segue a função `frase` do protótipo 12.
 impl Luta {
+    /// O apelido ou, no campo de provas, qual das formações do jogador.
+    pub fn nome_do_rival(&self, texto: Textos) -> String {
+        match self.provas {
+            Some(provas) => nome_da_formacao(provas.rival, texto),
+            None => self.rival.apelido.clone(),
+        }
+    }
+
+    /// Quem vence com os lados trocados. Vazio fora do campo de provas.
+    pub fn texto_dos_lados_trocados(&self, texto: Textos) -> String {
+        let Some(provas) = self.provas else {
+            return String::new();
+        };
+        let vencedora = match provas.trocada {
+            Resultado::Vitoria => provas.rival,
+            Resultado::Derrota => provas.vaga,
+            Resultado::Empate => return texto("PROVAS_TROCADA_EMPATE"),
+        };
+        texto("PROVAS_TROCADA").replace("{frota}", &nome_da_formacao(vencedora, texto))
+    }
+
     pub fn texto_do_nivel_do_rival(&self, texto: Textos) -> String {
         let medio = format!("{:.1}", self.rival.nivel_medio).replace('.', ",");
         texto("RIVAL_NIVEL")
@@ -207,6 +228,9 @@ impl Luta {
     }
 
     pub fn texto_do_motivo(&self, texto: Textos) -> String {
+        if self.provas.is_some() {
+            return texto("RIVAL_PROVAS");
+        }
         match self.rival.motivo {
             None => String::new(),
             Some(MotivoDoRival::Parecido) => texto("RIVAL_PARECIDO"),
@@ -235,6 +259,7 @@ impl Luta {
         };
         let frase = texto(match peca.lado {
             Lado::Jogador => "FRASE_QUEDA_SUA",
+            Lado::Rival if self.provas.is_some() => "FRASE_QUEDA_NAS_PROVAS",
             Lado::Rival => "FRASE_QUEDA_DO_RIVAL",
         });
         let distancia = texto(if queda.distancia == 1 {
@@ -253,7 +278,7 @@ impl Luta {
             .replace("{hangar}", &trecho("FRASE_HANGAR", hangar))
             .replace("{arma}", &trecho("FRASE_ARMA", queda.arma))
             .replace("{classe}", &trecho("CLASSE", queda.classe))
-            .replace("{rival}", &self.rival.apelido)
+            .replace("{rival}", &self.nome_do_rival(texto))
     }
 
     pub fn texto_do_fim(&self, texto: Textos) -> String {
@@ -302,6 +327,10 @@ impl Luta {
     pub fn textos_da_frota_do_rival(&self, texto: Textos) -> Vec<String> {
         textos_da_frota(&self.frota_do_rival, &self.modulos_do_rival, texto)
     }
+}
+
+fn nome_da_formacao(vaga: i32, texto: Textos) -> String {
+    texto("FROTA_VAGA").replace("%d", &vaga.to_string())
 }
 
 /// Uma linha por nave, e a dos módulos no fim.
@@ -512,6 +541,47 @@ pub(crate) mod testes {
             "{nivel}"
         );
         assert!(texto("RIVAL_PARECIDO").starts_with("Mesmo nível"));
+    }
+
+    #[test]
+    fn campo_de_provas_chama_as_frotas_pelo_numero_e_diz_quem_vence_do_outro_lado() {
+        use v1::ResultadoDaLuta::{Derrota, Empate, NaoInformado, Vitoria};
+
+        let provas = |trocada: v1::ResultadoDaLuta| {
+            let mut luta = recebida(&[]);
+            luta.momento = Some(queda(3));
+            let mut do_outro_lado = recebida(&[]);
+            do_outro_lado.resultado = trocada.into();
+            Luta::das_provas(
+                v1::Provas {
+                    luta: Some(luta),
+                    trocada: Some(do_outro_lado),
+                },
+                1,
+                3,
+            )
+        };
+        let casos = [
+            (Vitoria, "Com os lados trocados, vence a Frota 3."),
+            (Derrota, "Com os lados trocados, vence a Frota 1."),
+            (Empate, "Com os lados trocados, dá empate."),
+        ];
+        for (trocada, esperado) in casos {
+            let luta = provas(trocada).unwrap();
+            assert_eq!(luta.texto_dos_lados_trocados(&texto), esperado);
+            assert_eq!(luta.resultado, Resultado::Vitoria);
+        }
+        assert!(provas(NaoInformado).is_err());
+
+        let luta = provas(Empate).unwrap();
+        assert_eq!(luta.nome_do_rival(&texto), "Frota 3");
+        assert_eq!(luta.texto_do_motivo(&texto), "Campo de provas, sem prêmio");
+        assert_eq!(
+            luta.frase(&texto),
+            "Aos 13 s, o Cruzador Ferro da Frota 3 caiu a 4 quadrantes da nave-mãe, sem defletor."
+        );
+        let sem_provas = Luta::try_from(recebida(&[])).unwrap();
+        assert_eq!(sem_provas.texto_dos_lados_trocados(&texto), "");
     }
 
     #[test]

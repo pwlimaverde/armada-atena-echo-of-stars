@@ -263,7 +263,7 @@ impl Conexao {
     }
 
     /// Repete sozinho quando a rede falha ou quando a luta anterior acabou de sair: a
-    /// `chave` impede pagar duas vezes.
+    /// `chave` impede pagar duas vezes, e o campo de provas não paga.
     pub async fn lutar(&self, pedido: PedidoDeLuta) -> Result<Luta, Erro> {
         for _ in 1..TENTATIVAS {
             match self.lutar_agora(pedido).await {
@@ -296,6 +296,21 @@ impl Conexao {
                     async move { cliente.lutar_licao(pedido).await }
                 })
                 .await?
+            }
+            // Sem `chave`: nada fica gravado, e a mesma dupla dá a mesma luta.
+            Escolha::Provas { rank, vaga, rival } => {
+                let provas = self
+                    .repetir(|| {
+                        let mut cliente = self.cliente.clone();
+                        let pedido = self.montar(v1::LutarProvasPedido {
+                            rank,
+                            vaga_a: vaga,
+                            vaga_b: rival,
+                        });
+                        async move { cliente.lutar_provas(pedido).await }
+                    })
+                    .await?;
+                return Ok(Luta::das_provas(provas, vaga, rival)?);
             }
         };
         Ok(Luta::try_from(resposta)?)

@@ -9,7 +9,7 @@ signal luta_terminou
 const SEGUNDOS_DO_AVISO: float = 5.0
 const SEGUNDOS_DA_APRESENTACAO: float = 3.0
 ## Recusas em que tentar de novo não adianta, porque falta montar a frota.
-const SEM_FROTA: Array[String] = ["naves_faltando", "sem_formacao_ativa"]
+const SEM_FROTA: Array[String] = ["naves_faltando", "sem_formacao_ativa", "vaga_vazia"]
 ## O botão passa por elas nesta ordem.
 const VELOCIDADES: Array[float] = [1.0, 2.0, 0.5]
 const TEXTOS_DAS_VELOCIDADES: Array[String] = ["VELOCIDADE_NORMAL", "VELOCIDADE_DOBRO", "VELOCIDADE_METADE"]

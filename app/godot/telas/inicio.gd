@@ -110,10 +110,10 @@ func _escrever_ajustes() -> void:
 
 
 func _abrir_a_luta() -> void:
-	if _servidor.primeira_luta():
-		_servidor.escolher_licao(1, 1)
-	else:
-		_servidor.escolher_arena(false)
+	if not _servidor.primeira_luta():
+		pediu_tela.emit(Nome.TREINO)
+		return
+	_servidor.escolher_licao(1, 1)
 	pediu_tela.emit(Nome.BATALHA)
 
 
