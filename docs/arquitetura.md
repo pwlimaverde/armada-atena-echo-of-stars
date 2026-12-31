@@ -1,6 +1,6 @@
 # Arquitetura
 
-Este arquivo manda em pilha, comunicação e estrutura. Regras e números do jogo continuam em `doc_dev/`.
+Este arquivo manda em pilha, comunicação e estrutura. As regras do jogo continuam em `doc_dev/`; os números da batalha, na [referência viva](../server/crates/motor/referencia/).
 
 ```
 app/  (Windows e Android)                       server/  (um programa em Rust)
@@ -49,6 +49,7 @@ server/
   Cargo.toml              workspace do servidor
   crates/motor/           calcula a luta. Sem rede, banco ou Protobuf
     constantes.json       gerado da referência
+    referencia/           motor em JavaScript, simulador e gerador: a referência viva
     testes/               dados de teste gerados da referência
   crates/contrato/        .proto e código gerado. Recursos "servidor" e "cliente"
     proto/armada/v1/
@@ -115,7 +116,7 @@ O código curto (`encaixes_demais`) vai no metadado `erro`, e a frase para o jog
 
 ## Servidor
 
-- **Motor:** `doc_dev/planejamento_inicial/referencia/motor_de_batalha.js` é a especificação executável. Se o Rust discorda, o Rust está errado.
+- **Motor:** `server/crates/motor/referencia/motor_de_batalha.js` é a especificação executável. A original, em `doc_dev/`, só fica guardada. Se o Rust discorda, o Rust está errado.
 - **Método fino:** o código gRPC só converte e chama a regra. Regra e SQL não conhecem Protobuf. É isso que permite trocar o transporte sem refazer o resto.
 - **Token:** opaco, de 32 bytes, com só o SHA-256 no banco. Sem JWT: revogar é apagar a linha.
 - **Replay:** o banco guarda os dois times, a versão do motor e a condição do mês, não os eventos.
@@ -174,3 +175,4 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Paulo decidiu que os registros do roteador são de cada máquina. Em `.claude/roteador/`, vão para o Git só a configuração e as regras |
 | 31/12/2026 | Paulo definiu a ordem: motor, servidor, Docker na VPS, piloto Windows compatível com a Steam, ajustes e APK Android. As tarefas S e G deixam de esperar a P3. Antecipar só a P2 é recomendação sem resposta |
 | 31/12/2026 | Paulo decidiu que o Rust não é compilado no PC nem na VPS, só no GitHub Actions, e que o trabalho é organizado em issues e PRs, igual em qualquer máquina |
+| 31/12/2026 | Por delegação do Paulo (DEC5), a referência viva do motor fica em server/crates/motor/referencia/, com os números do jogo exportados para constantes.json; dimensões do mapa e folga 1e-9 são constantes técnicas, no código; doc_dev/ guarda a original |
