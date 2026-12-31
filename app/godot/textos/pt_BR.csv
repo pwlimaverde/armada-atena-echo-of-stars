@@ -7,6 +7,8 @@ BATALHA_PROCURANDO,Procurando rival…
 BATALHA_VOCE,Você
 BATALHA_RIVAL,Rival
 BATALHA_TEMPO,%d s
+BATALHA_VOCE_EXPOSTA,Sua nave-mãe ficou exposta
+BATALHA_RIVAL_EXPOSTA,A nave-mãe rival ficou exposta
 BATALHA_LUTAR_DE_NOVO,Lutar de novo
 BATALHA_TENTAR_DE_NOVO,Tentar de novo
 RESULTADO_VITORIA,Vitória
@@ -18,6 +20,8 @@ ERRO_RESPOSTA_INVALIDA,Este jogo não entendeu a resposta do servidor. Procure u
 ERRO_CONFIGURACAO_INVALIDA,O endereço do servidor está errado na configuração do jogo.
 ERRO_FALHA_DO_APP,O jogo falhou. Feche e abra de novo.
 PECA_T,Nave-mãe
+PECA_T_EXPOSTA,Nave-mãe exposta
+PECA_HANGAR,Hangar
 PECA_FI,Interceptador Ferro
 PECA_SI,Interceptador Solar
 PECA_NI,Interceptador Névoa

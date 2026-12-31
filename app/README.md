@@ -33,6 +33,20 @@ gh run download <id> -n servidor-minimo-windows -D servidor-minimo
 servidor/endereco="https://endereco.do.servidor"
 ```
 
+## Como cada evento aparece
+
+| Evento | Na tela |
+| --- | --- |
+| Avanço | Desliza até o quadrante |
+| Tiro | Laser: feixe. Míssil: esfera com rastro. Bomba: esfera que se abre. Pulso: anel |
+| Dano e conserto | A barra e o número mudam. O casco pisca em branco, ou em verde no conserto |
+| Defletor | Bolha azul acende. Sem carga, estilhaça |
+| Queda | Explode, e a nave-mãe acende o anel e o nome "Hangar" até a nave voltar |
+| Volta | Sai da nave-mãe com bolha roxa |
+| Destruição | Explode e solta destroços. Na última nave do lado, a nave-mãe fica amarela, com "Nave-mãe exposta" e um aviso de 5 segundos |
+
+Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal em `LeitorDaLuta` e a conferência dele em `testes/conferir_luta.gd`.
+
 ## Criar uma tela
 
 1. Cena e script em `godot/telas`, com o script herdando de `Tela`.
@@ -42,6 +56,8 @@ servidor/endereco="https://endereco.do.servidor"
 Tamanho de letra, margem e cor que se repetem vão para `temas/interface.tres`, como variação de tipo (`Titulo`, `Aviso`), e não para a cena.
 
 ## Conferir sem janela
+
+A cada evento, o teste confere o desenho dele. No fim, compara com o arquivo a vida de cada peça e a quantidade de eventos de cada tipo.
 
 Com o servidor mínimo no ar, na raiz do repositório:
 

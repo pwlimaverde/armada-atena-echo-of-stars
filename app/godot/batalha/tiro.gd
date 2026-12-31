@@ -13,6 +13,7 @@ var _material: StandardMaterial3D = StandardMaterial3D.new()
 var _feixe: BoxMesh = BoxMesh.new()
 var _esfera: SphereMesh = SphereMesh.new()
 var _anel: TorusMesh = TorusMesh.new()
+var _rastro: MeshInstance3D = MeshInstance3D.new()
 
 
 func _ready() -> void:
@@ -22,6 +23,16 @@ func _ready() -> void:
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material_override = _material
+	# Fino na ponta e atrás do míssil, que voa para -Z.
+	var cauda: CylinderMesh = CylinderMesh.new()
+	cauda.top_radius = 0.0
+	cauda.bottom_radius = 0.18
+	cauda.height = 2.4
+	_rastro.mesh = cauda
+	_rastro.material_override = _material
+	_rastro.rotation.x = PI / 2.0
+	_rastro.position.z = cauda.height / 2.0
+	add_child(_rastro)
 	hide()
 
 
@@ -33,12 +44,14 @@ func livre() -> bool:
 func disparar(disparo: StringName, de: Vector3, ate: Vector3) -> void:
 	_material.albedo_color = CORES.get(disparo, Color.WHITE)
 	transform = Transform3D(Basis.IDENTITY, de)
+	_rastro.visible = disparo == &"missil"
 	show()
 	var animacao: Tween = create_tween()
 	match disparo:
 		&"laser":
 			_ligar(animacao, de, ate)
 		&"missil":
+			_apontar(de, ate)
 			_voar(animacao, 0.2, ate, 0.35)
 		&"bomba":
 			_voar(animacao, 0.4, ate, 0.45)
@@ -53,11 +66,8 @@ func disparar(disparo: StringName, de: Vector3, ate: Vector3) -> void:
 
 func _ligar(animacao: Tween, de: Vector3, ate: Vector3) -> void:
 	mesh = _feixe
-	var distancia: float = de.distance_to(ate)
-	if distancia > 0.1:
-		var cima: Vector3 = Vector3.RIGHT if absf((ate - de).normalized().y) > 0.99 else Vector3.UP
-		look_at_from_position((de + ate) / 2.0, ate, cima)
-		scale = Vector3(1.0, 1.0, distancia)
+	_apontar((de + ate) / 2.0, ate)
+	scale = Vector3(1.0, 1.0, maxf(de.distance_to(ate), 0.1))
 	animacao.tween_property(_material, "albedo_color:a", 0.0, 0.25)
 
 
@@ -66,3 +76,10 @@ func _voar(animacao: Tween, raio: float, ate: Vector3, segundos: float) -> void:
 	_esfera.height = raio * 2.0
 	mesh = _esfera
 	animacao.tween_property(self, "position", ate, segundos)
+
+
+func _apontar(de: Vector3, ate: Vector3) -> void:
+	if de.distance_to(ate) < 0.05:
+		return
+	var cima: Vector3 = Vector3.RIGHT if absf((ate - de).normalized().y) > 0.99 else Vector3.UP
+	look_at_from_position(de, ate, cima)
