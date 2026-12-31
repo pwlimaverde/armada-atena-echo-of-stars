@@ -65,6 +65,8 @@ jobs:
           if [ -f server/crates/motor/constantes.json ]; then
             tr -d '\r' < server/crates/motor/constantes.json | cmp - "$RUNNER_TEMP/constantes.json"
           fi
+      - name: Mapa do teste do motor igual ao gerado
+        run: node server/crates/motor/testes/gerar_mapa.js | cmp - server/crates/motor/testes/mapa.json
 
   servidor:
     name: servidor (fmt, clippy, testes)
