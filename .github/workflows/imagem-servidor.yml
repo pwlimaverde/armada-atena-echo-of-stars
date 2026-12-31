@@ -100,8 +100,8 @@ jobs:
             --retry-max-time 60 http://127.0.0.1:8080/saude | tee "$RUNNER_TEMP/saude.json"
           jq -e '.servidor == "ok" and .banco == "ok"' "$RUNNER_TEMP/saude.json"
           docker exec banco psql -U postgres -c 'SELECT version, description, success FROM _sqlx_migrations ORDER BY version'
-          test "$(docker inspect --format '{{.Config.User}}' servidor)" = 65532:65532
-          docker top servidor -eo uid,comm
+          # O processo de verdade não roda como root.
+          test "$(docker top servidor -eo pid,uid | awk 'NR == 2 { print $2 }')" = 65532
           # O SIGTERM do Docker encerra o programa sem erro.
           docker stop --time 20 servidor
           test "$(docker inspect --format '{{.State.ExitCode}}' servidor)" -eq 0
