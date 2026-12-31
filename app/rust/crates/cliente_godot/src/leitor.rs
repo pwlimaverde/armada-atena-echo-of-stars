@@ -54,7 +54,12 @@ impl LeitorDaLuta {
                 Acao::Defletor { carga } => sinais.defletor_mudou().emit(peca, carga),
                 Acao::Queda => sinais.caiu().emit(peca),
                 Acao::Volta { vida, celula } => sinais.voltou().emit(peca, vida, lugar(celula)),
-                Acao::Destruicao => sinais.destruida().emit(peca),
+                Acao::Destruicao { expoe } => {
+                    sinais.destruida().emit(peca);
+                    if let Some(nave_mae) = expoe {
+                        sinais.exposta().emit(numero(nave_mae));
+                    }
+                }
             }
         }
         if self.leitor.terminou() && !self.avisou_o_fim {
@@ -96,6 +101,9 @@ impl LeitorDaLuta {
     pub fn voltou(peca: i64, vida: f64, lugar: Vector3);
     #[signal]
     pub fn destruida(peca: i64);
+    /// A nave-mãe que acabou de perder a última nave.
+    #[signal]
+    pub fn exposta(nave_mae: i64);
     /// Uma vez, depois do último evento.
     #[signal]
     pub fn terminou();

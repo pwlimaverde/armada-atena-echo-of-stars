@@ -1,13 +1,16 @@
 //! O cliente de verdade contra o servidor mínimo da P1, pela rede.
 
+use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cliente_nucleo::{
-    Acao, Conexao, Erro, Escolha, Evento, ForcaDoTreino, Leitor, Luta, PedidoDeLuta, Resultado,
+    Acao, Celula, Conexao, Disparo, Erro, Escolha, Evento, ForcaDoTreino, Leitor, Luta,
+    PedidoDeLuta, Resultado,
 };
 use serde::Deserialize;
+use serde_json::{Value, json};
 use tokio::io::copy_bidirectional;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Notify;
@@ -97,6 +100,76 @@ async fn vida_final_das_200_lutas_e_a_do_arquivo_em_1x_2x_e_pulando() {
             );
         }
     }
+}
+
+#[derive(Deserialize)]
+struct Gravada {
+    ev: Vec<Value>,
+}
+
+fn numero_da_celula(celula: Celula) -> f64 {
+    let [direita, cima, frente] = celula.do_centro();
+    f64::from((2 - cima) * 35 + (frente + 3) * 5 + direita + 2)
+}
+
+/// Como no arquivo do motor de referência, com o nome que a contagem usa.
+fn como_no_arquivo(evento: &Evento) -> (&'static str, Value) {
+    let (p, i) = (evento.passo, evento.peca);
+    match evento.acao {
+        Acao::Avanco { celula } => ("m", json!([p, "m", i, numero_da_celula(celula)])),
+        Acao::Tiro { alvo, disparo } => {
+            let (nome, letra) = match disparo {
+                Disparo::Laser => ("s de laser", "L"),
+                Disparo::Missil => ("s de míssil", "M"),
+                Disparo::Bomba => ("s de bomba", "B"),
+                Disparo::Pulso => ("s de pulso", "T"),
+            };
+            (nome, json!([p, "s", i, alvo, letra]))
+        }
+        Acao::Dano { vida } => ("d", json!([p, "d", i, vida])),
+        Acao::Conserto { vida } => ("h", json!([p, "h", i, vida])),
+        Acao::Defletor { carga } => ("e", json!([p, "e", i, carga])),
+        Acao::Queda => ("q", json!([p, "q", i])),
+        Acao::Volta { vida, celula } => ("r", json!([p, "r", i, vida, numero_da_celula(celula)])),
+        Acao::Destruicao { .. } => ("x", json!([p, "x", i])),
+    }
+}
+
+/// O arquivo escreve 650 e o app guarda 650.0: aqui os dois são o mesmo número.
+fn com_decimal(evento: &Value) -> Vec<Value> {
+    let itens = evento.as_array().unwrap().iter();
+    itens
+        .map(|item| item.as_f64().map_or_else(|| item.clone(), Value::from))
+        .collect()
+}
+
+#[tokio::test]
+async fn cada_evento_das_200_lutas_e_lido_como_no_arquivo() {
+    let (endereco, _servidor) = subir("127.0.0.1:0").await;
+    let conexao = conectar(endereco);
+    let gravadas =
+        include_str!("../../../../../doc_dev/planejamento_inicial/motor/testes/casos_200.jsonl");
+    let mut quantos: HashMap<&str, usize> = HashMap::new();
+
+    for (numero, linha) in gravadas.lines().enumerate() {
+        let gravada: Gravada = serde_json::from_str(linha).unwrap();
+        let luta = conexao.lutar(caso(numero)).await.unwrap();
+
+        assert_eq!(luta.eventos.len(), gravada.ev.len(), "caso {numero}");
+        for (evento, esperado) in luta.eventos.iter().zip(&gravada.ev) {
+            let (nome, lido) = como_no_arquivo(evento);
+            assert_eq!(com_decimal(&lido), com_decimal(esperado), "caso {numero}");
+            *quantos.entry(nome).or_default() += 1;
+            if matches!(evento.acao, Acao::Defletor { .. }) {
+                // A cena já começa com a bolha de quem tem defletor.
+                assert!(luta.pecas[evento.peca].defletor > 0, "caso {numero}");
+            }
+        }
+    }
+
+    // Os 8 tipos, com o tiro separado por arma.
+    println!("{quantos:?}");
+    assert_eq!(quantos.len(), 11, "{quantos:?}");
 }
 
 #[tokio::test]

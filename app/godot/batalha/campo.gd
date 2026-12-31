@@ -3,6 +3,7 @@ extends Node3D
 ## O espaço da luta. Anima o que o leitor manda e não decide nada.
 
 signal vida_da_nave_mae_mudou(do_rival: bool, fracao: float)
+signal nave_mae_exposta(do_rival: bool)
 signal terminou
 
 const PECA: PackedScene = preload("res://batalha/peca.tscn")
@@ -53,8 +54,9 @@ func assistir(leitor: LeitorDaLuta) -> void:
 	leitor.sofreu_dano.connect(_ao_sofrer_dano)
 	leitor.foi_consertada.connect(_ao_ser_consertada)
 	leitor.defletor_mudou.connect(_ao_mudar_defletor)
-	leitor.caiu.connect(_ao_sair_de_campo)
-	leitor.destruida.connect(_ao_sair_de_campo)
+	leitor.caiu.connect(_ao_cair)
+	leitor.destruida.connect(_ao_ser_destruida)
+	leitor.exposta.connect(_ao_ficar_exposta)
 	leitor.voltou.connect(_ao_voltar)
 	leitor.terminou.connect(terminou.emit)
 	_enquadrar(1.0)
@@ -108,13 +110,28 @@ func _ao_mudar_defletor(numero: int, carga: float) -> void:
 	_pecas[numero].mudar_defletor(carga)
 
 
-func _ao_sair_de_campo(numero: int) -> void:
-	_pecas[numero].explodir()
+func _ao_cair(numero: int) -> void:
+	_pecas[numero].cair()
+	_nave_mae_de(numero).acender_hangar(true)
+
+
+func _ao_ser_destruida(numero: int) -> void:
+	_pecas[numero].destruir()
+
+
+func _ao_ficar_exposta(numero: int) -> void:
+	_pecas[numero].expor()
+	nave_mae_exposta.emit(_leitor.e_do_rival(numero))
 
 
 func _ao_voltar(numero: int, vida: float, lugar: Vector3) -> void:
-	var nave_mae: Peca = _naves_mae[_leitor.e_do_rival(numero)]
+	var nave_mae: Peca = _nave_mae_de(numero)
+	nave_mae.acender_hangar(false)
 	_pecas[numero].voltar(vida, nave_mae.position, lugar * ESPACO)
+
+
+func _nave_mae_de(numero: int) -> Peca:
+	return _naves_mae[_leitor.e_do_rival(numero)]
 
 
 func _avisar_nave_mae(numero: int, vida: float) -> void:

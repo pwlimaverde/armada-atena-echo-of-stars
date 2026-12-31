@@ -4,10 +4,13 @@ extends Tela
 
 signal luta_terminou
 
+const SEGUNDOS_DO_AVISO: float = 5.0
+
 var _leitor: LeitorDaLuta
 var _esperando: bool = false
 ## A do pedido desta tela. Resposta de outro pedido não serve.
 var _chave_esperada: String = ""
+var _relogio_do_aviso: Tween
 
 @onready var _servidor: ClienteDoJogo = Servidor
 @onready var _campo: Campo = $Campo
@@ -25,6 +28,7 @@ func _ready() -> void:
 	_servidor.luta_recebida.connect(_ao_receber_luta)
 	_servidor.luta_falhou.connect(_ao_falhar)
 	_campo.vida_da_nave_mae_mudou.connect(_ao_mudar_nave_mae)
+	_campo.nave_mae_exposta.connect(_ao_ficar_exposta)
 	_campo.terminou.connect(_ao_terminar)
 	_lutar.pressed.connect(pedir_luta)
 	_voltar.pressed.connect(pediu_voltar.emit)
@@ -57,6 +61,10 @@ func leitor() -> LeitorDaLuta:
 	return _leitor
 
 
+func vida_no_painel(do_rival: bool) -> float:
+	return (_vida_do_rival if do_rival else _vida_do_jogador).value
+
+
 func _esperar(chave: String) -> void:
 	_esperando = true
 	_chave_esperada = chave
@@ -64,7 +72,7 @@ func _esperar(chave: String) -> void:
 	_campo.parar()
 	_painel.hide()
 	_lutar.hide()
-	_aviso.text = tr("BATALHA_PROCURANDO")
+	_avisar(tr("BATALHA_PROCURANDO"))
 
 
 func _ao_receber_luta(leitor_novo: LeitorDaLuta) -> void:
@@ -76,7 +84,7 @@ func _ao_receber_luta(leitor_novo: LeitorDaLuta) -> void:
 	_nome_do_rival.text = "%s: %s" % [tr("BATALHA_RIVAL"), leitor_novo.apelido_do_rival()]
 	_vida_do_jogador.value = 1.0
 	_vida_do_rival.value = 1.0
-	_aviso.text = ""
+	_avisar("")
 	# A falha atrasada de outro pedido pode ter mostrado o botão.
 	_lutar.hide()
 	_painel.show()
@@ -88,7 +96,7 @@ func _ao_falhar(chave: String, codigo: String, mensagem: String) -> void:
 	# Sem chave, o pedido nem saiu do app.
 	if not _esperando or (not chave.is_empty() and chave != _chave_esperada):
 		return
-	_aviso.text = mensagem if not mensagem.is_empty() else tr("ERRO_" + codigo.to_upper())
+	_avisar(mensagem if not mensagem.is_empty() else tr("ERRO_" + codigo.to_upper()))
 	_mostrar_botao("BATALHA_TENTAR_DE_NOVO")
 
 
@@ -97,10 +105,24 @@ func _ao_mudar_nave_mae(do_rival: bool, fracao: float) -> void:
 	barra.value = fracao
 
 
+func _ao_ficar_exposta(do_rival: bool) -> void:
+	_avisar(tr("BATALHA_RIVAL_EXPOSTA" if do_rival else "BATALHA_VOCE_EXPOSTA"))
+	_relogio_do_aviso = create_tween()
+	_relogio_do_aviso.tween_interval(SEGUNDOS_DO_AVISO)
+	_relogio_do_aviso.tween_callback(_avisar.bind(""))
+
+
 func _ao_terminar() -> void:
-	_aviso.text = tr("RESULTADO_" + String(_leitor.resultado()).to_upper())
+	_avisar(tr("RESULTADO_" + String(_leitor.resultado()).to_upper()))
 	_mostrar_botao("BATALHA_LUTAR_DE_NOVO")
 	luta_terminou.emit()
+
+
+## Fica até o próximo aviso. O que some sozinho ganha um relógio depois.
+func _avisar(texto: String) -> void:
+	if _relogio_do_aviso != null:
+		_relogio_do_aviso.kill()
+	_aviso.text = texto
 
 
 func _mostrar_botao(texto: String) -> void:
