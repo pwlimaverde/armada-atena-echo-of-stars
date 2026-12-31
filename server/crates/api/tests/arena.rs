@@ -410,6 +410,95 @@ async fn duas_lutas_no_mesmo_segundo_so_a_primeira_vale(banco: PgPool) {
     assert_eq!(lutas.fetch_one(&banco).await.unwrap(), 1);
 }
 
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn treino_501_do_dia_e_recusado_sem_mexer_na_arena_nem_na_repeticao(banco: PgPool) {
+    let cenario = Cenario::novo(&banco).await;
+    let chave = Uuid::new_v4();
+    let tipo = Tipo::Treino(Forca::Facil);
+    let primeira = cenario.lutar(tipo, chave, meio_dia()).await.unwrap();
+    sqlx::query!("UPDATE jogador SET sem_premio = 499")
+        .execute(&banco)
+        .await
+        .unwrap();
+    cenario.treino(Forca::Facil, meio_dia()).await.unwrap();
+    let antes = cenario.situacao().await;
+
+    let recusa = cenario.treino(Forca::Facil, meio_dia()).await.unwrap_err();
+
+    assert_eq!(codigo(&recusa), "lutas_do_dia_encerradas");
+    assert_eq!(cenario.situacao().await, antes);
+    let repetida = cenario.lutar(tipo, chave, meio_dia()).await.unwrap();
+    assert_eq!(repetida, primeira);
+    cenario.premio(meio_dia()).await.unwrap();
+
+    let meia_noite = meio_dia() + 12 * HORA;
+    cenario.treino(Forca::Facil, meia_noite).await.unwrap();
+    let hoje = sqlx::query_scalar!("SELECT sem_premio FROM jogador");
+    assert_eq!(hoje.fetch_one(&banco).await.unwrap(), 1);
+}
+
+/// As 100 mais novas sem prêmio ficam, e as que pagaram também, de qualquer idade.
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn luta_sem_premio_antiga_e_apagada_e_a_paga_nunca(banco: PgPool) {
+    let cenario = Cenario::novo(&banco).await;
+    let (velha, paga) = (Uuid::new_v4(), Uuid::new_v4());
+    let ontem = meio_dia() - DIA;
+    let premiada = cenario.lutar(Tipo::Premio, paga, ontem).await.unwrap();
+    let tipo = Tipo::Treino(Forca::Facil);
+    cenario.lutar(tipo, velha, ontem).await.unwrap();
+    // Uma lição que pagou, uma repetida, mais velhas que tudo, e 98 treinos de hoje.
+    sqlx::query!(
+        "INSERT INTO batalha (tipo, chave, atacante_id, etapa, nivel, time_a, time_b, motor,
+                              resultado, passos, xp_ganho, moedas_ganhas, dia, criada_em)
+         SELECT tipo, gen_random_uuid(), $1, etapa, 1, '[]', '[]', 1, 0, 1, ganho, ganho,
+                '2026-12-31', to_timestamp($2) - horas * interval '1 hour'
+         FROM (VALUES ('licao', 1::smallint, 10::smallint, 99, 1), ('licao', 1, 0, 98, 1),
+                      ('treino', NULL, 0, 1, 98)) AS l (tipo, etapa, ganho, horas, vezes),
+              generate_series(1, vezes)",
+        cenario.jogador,
+        api::banco::segundos(meio_dia())
+    )
+    .execute(&banco)
+    .await
+    .unwrap();
+
+    let nova = Uuid::new_v4();
+    let ultima = cenario.lutar(tipo, nova, meio_dia()).await.unwrap();
+
+    // Saiu só a lição repetida: a 101ª sem prêmio.
+    let conta = async || {
+        sqlx::query!(
+            r#"SELECT count(*) FILTER (WHERE xp_ganho = 0) AS "sem!",
+                      count(*) FILTER (WHERE xp_ganho > 0) AS "pagas!",
+                      bool_or(chave = $1) AS "velha!" FROM batalha"#,
+            velha
+        )
+        .fetch_one(&banco)
+        .await
+        .unwrap()
+    };
+    let depois = conta().await;
+    assert_eq!((depois.sem, depois.pagas, depois.velha), (100, 2, true));
+
+    cenario.treino(Forca::Facil, meio_dia()).await.unwrap();
+    let depois = conta().await;
+    assert_eq!((depois.sem, depois.pagas, depois.velha), (100, 2, false));
+
+    // As chaves que restam ainda devolvem a mesma luta, sem pagar.
+    let antes = cenario.situacao().await;
+    let repetida = cenario.lutar(tipo, nova, meio_dia()).await.unwrap();
+    assert_eq!(repetida.id, ultima.id);
+    let repetida = cenario.lutar(tipo, paga, meio_dia()).await.unwrap();
+    assert_eq!(
+        (repetida.id, repetida.ganhou),
+        (premiada.id, premiada.ganhou)
+    );
+    assert_eq!(cenario.situacao().await, antes);
+    // O rival do treino varia pelo total de treinos, e não pelos que restam no banco.
+    let treinos = sqlx::query_scalar!("SELECT treinos FROM jogador");
+    assert_eq!(treinos.fetch_one(&banco).await.unwrap(), 3);
+}
+
 // Repetição
 
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]

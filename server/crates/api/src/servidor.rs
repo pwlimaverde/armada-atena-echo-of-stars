@@ -3,6 +3,7 @@
 use std::future::Future;
 use std::io;
 use std::net::SocketAddr;
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Body;
@@ -26,6 +27,7 @@ use crate::conteudo::Conteudo;
 use crate::erro::Erro;
 use crate::grpc::ServicoJogo;
 use crate::motor_ativo::MotorAtivo;
+use crate::registro::Orcamento;
 use crate::regras::{CONSTANTES, Regras};
 use crate::versao::Versao;
 use crate::{banco, registro};
@@ -96,7 +98,10 @@ fn rotas(banco: PgPool, jogo: ServicoJogo, prazo: Duration) -> Router {
         // Antes de /saude, que tem prazo próprio.
         .layer(middleware::from_fn_with_state(prazo, limitar_prazo))
         .route("/saude", get(saude).with_state(banco))
-        .layer(middleware::from_fn(registro::registrar))
+        .layer(middleware::from_fn_with_state(
+            Arc::new(Orcamento::default()),
+            registro::registrar,
+        ))
 }
 
 async fn limitar_prazo(State(prazo): State<Duration>, pedido: Request, seguinte: Next) -> Response {

@@ -7,13 +7,17 @@ app ──► entrada (Caddy) ──h2c──► servidor ──► banco (Postg
         127.0.0.1:8480           sem porta     sem porta, sem internet
 ```
 
+A entrada repassa só os métodos do jogo; o resto recebe 404. `/saude` responde só na porta local.
+
 Hoje o jogo escuta só na própria máquina. O [HTTPS público](#https-público-desligado) está pronto, mas desligado.
 
 ## Regras
 
-- **A máquina tem outros sistemas em produção.** Use só o `publicar.sh` ou `docker compose -p armada-atena`. Nada de `docker system prune`, reiniciar o Docker ou mexer em proxy, firewall ou contêiner alheio.
+- **A máquina tem outros sistemas em produção.** Use só o `publicar.sh` ou `docker compose -p armada-atena`. Nada de `docker system prune`, reiniciar o Docker ou mexer em proxy, regra de firewall ou contêiner alheio.
 - **Recursos:** o jogo tem teto de 768 MB somados (banco 384, servidor 256, entrada 128). Se faltar memória na máquina, ele é o primeiro a cair (`oom_score_adj` 1000); se faltar processador, cede a vez.
-- **Segredos:** a senha do banco fica só no `.env` da pasta do jogo, com permissão 600. Perder o `.env` é perder o acesso ao banco.
+- **Disco:** com menos de 15 GB livres (`DISCO_MINIMO_GB`), o `publicar.sh` avisa e não copia nem publica.
+- **Segredos:** ficam só no `.env` da pasta do jogo, com permissão 600. Perder o `.env` é perder o acesso ao banco.
+- **Dois usuários no banco:** `armada` administra e só o `publicar.sh` o usa; o servidor entra como `armada_api`, sem superpoder. Cada publicação confere isso, e a primeira converte a instalação antiga.
 
 ## Primeira vez
 
@@ -36,7 +40,9 @@ Precisa de Docker com Compose 2.24 ou mais novo, `curl`, `openssl` e `flock`.
    cd "$JOGO" && ./publicar.sh iniciar
    ```
 
-3. **Publique,** como abaixo, e confira que os outros contêineres continuam iguais.
+3. **Prenda a entrada** com o [firewall do jogo](#firewall-do-jogo): `./firewall.sh instalar`.
+
+4. **Publique,** como abaixo, e confira que os outros contêineres continuam iguais.
 
 ## Publicar uma versão
 
@@ -83,30 +89,63 @@ Só há uma versão anterior registrada. Para ir mais longe, publique o digest a
 | `./publicar.sh estado` | Versão no ar, a anterior e os contêineres |
 | `./publicar.sh registros` | As últimas 100 linhas de cada parte |
 | `./publicar.sh copiar` | Copia o banco agora, em `copias/` |
+| `./publicar.sh manutencao` | Confere disco, certificado e jogo, e renova o certificado se faltar pouco. Sai com erro se algo pedir atenção |
 | `docker compose -p armada-atena stop` | Para o jogo sem apagar nada. `start` o devolve |
+| `docker compose -p armada-atena stop entrada` | Fecha a porta pública na hora |
 
 - As 10 cópias mais novas ficam. **Elas estão na mesma máquina:** a cópia diária fora dela é da R1.
 - **Nunca use `down -v`:** apaga o banco.
 - **Arquivo de `publicacao/` mudou no repositório:** repita o `cp` do passo 2, que não toca no `.env`, e publique o mesmo digest.
 
+## Firewall do jogo
+
+A entrada é a única parte exposta. O `firewall.sh` a impede de abrir conexão com qualquer lugar: a máquina, os outros sistemas e a internet. Ela só responde a quem chega. Na 8443, cada endereço pode ter até 64 conexões abertas.
+
+| Comando (root) | O que faz |
+| --- | --- |
+| `./firewall.sh instalar` | Põe as regras e as repõe quando a máquina ou o Docker reinicia, pela unidade `armada-atena-firewall` |
+| `./firewall.sh conferir` | Diz se todas estão no lugar |
+| `./firewall.sh desinstalar` | Tira a unidade e as regras |
+
+- **São quatro regras, todas da ponte `armada0`,** a rede externa do jogo. Nenhuma outra regra, cadeia ou política muda. Para ver: `iptables -S | grep armada0`.
+- **Ao mudar a máquina,** guarde o estado antes, fora do repositório, e compare depois: `(umask 077; iptables-save > ~/antes.rules)`.
+- **O ufw não fecha a 8443:** as portas do Docker passam por cima dele. Para fechá-la, pare a entrada ou desligue o HTTPS.
+
 ## HTTPS público (desligado)
 
-Abre uma porta na internet. **Só o Paulo autoriza.** O jogo usa a 8443, e o certificado é obtido por DNS, para não depender das portas 80 e 443. Ainda não testado com um domínio real.
+Abre a porta 8443 na internet. **Só o Paulo autoriza.** O certificado é de uma autoridade própria, criada na máquina, e o app só aceita essa. Não usa as portas 80 e 443, o DNS nem serviço de fora.
 
-1. O Paulo cria um nome no [DuckDNS](https://www.duckdns.org), grátis, apontado para a máquina, e libera a porta 8443 no firewall do provedor, se houver.
-2. Ache o digest da entrada com o módulo do DuckDNS, `ghcr.io/pwlimaverde/armada-atena-entrada:develop`, como em "Publicar uma versão".
-3. No `.env`, preencha `DOMINIO`, `DUCKDNS_TOKEN`, `ENDERECO_PUBLICO` (o IP público da máquina) e `IMAGEM_ENTRADA` (nome, `@` e digest).
-4. Publique de novo o digest que está no ar. O primeiro certificado pode levar alguns minutos.
-5. De outra rede: `curl https://<domínio>:8443/saude`.
+1. Instale o [firewall do jogo](#firewall-do-jogo). Sem ele, a porta não abre.
+2. No `.env`, preencha `DOMINIO`, em minúsculas, e `ENDERECO_PUBLICO`, o IPv4 público da máquina. Isto ainda não abre nada. **O domínio não vai para o repositório, issue, PR nem registro do CI.**
+3. Crie a autoridade, uma vez só:
 
-Para desligar, esvazie `DOMINIO` e publique de novo o mesmo digest.
+   ```sh
+   ./certificado.sh ca
+   ```
+
+   `ca/ca.pem` é o que o app embute. `ca/ca.key` **nunca sai da máquina:** quem a tiver pode se passar pelo servidor. Ela só vale para o nome do jogo. Trocar a autoridade deixa de fora todo app já instalado.
+4. No `.env`, troque para `HTTPS_PUBLICO=sim` e publique de novo o digest que está no ar. A conferência passa a incluir a porta pública.
+5. De outra rede, com o `ca.pem`:
+
+   ```sh
+   curl --cacert ca.pem -o /dev/null -w '%{http_code}\n' https://<domínio>:8443/      # 404: só os métodos do jogo respondem
+   ```
+
+6. Agende a manutenção diária. O certificado vale 90 dias e é renovado quando faltam 30; sem isso, ele vence e ninguém joga. No `crontab -e` do root:
+
+   ```
+   17 6 * * * <pasta do jogo>/publicar.sh manutencao > /dev/null || logger -p user.err "armada-atena: a manutenção falhou"
+   ```
+
+Para desligar, ponha `HTTPS_PUBLICO=nao` e publique de novo o mesmo digest.
 
 ## No PC, para testar
 
-Com o Docker Desktop, dentro de `publicacao/` (não testado no Windows). Crie um `.env` com duas linhas:
+Com o Docker Desktop, dentro de `publicacao/` (não testado no Windows). Crie um `.env` com três linhas:
 
 ```
 SENHA_BANCO=<letras e números>
+SENHA_API=<outras letras e números>
 IMAGEM_SERVIDOR=ghcr.io/pwlimaverde/armada-atena-servidor:develop
 ```
 

@@ -32,7 +32,7 @@ Versões conferidas em 30/12/2026. Fixe-as na criação do projeto e atualize s�
 | Cliente, lógica | Rust com gdext 0.5.6 (API 4.7) | O máximo possível em Rust |
 | Cliente, imagem | Godot 4.7.2 | Editor visual e exportação para Windows e Android |
 | Cliente, apresentação | GDScript | Animação, botões e a ponte com o plugin do Google |
-| Entrada do servidor | Caddy | TLS automático e repasse em HTTP/2 (`h2c://`) |
+| Entrada do servidor | Caddy | TLS, filtro dos métodos do jogo e repasse em HTTP/2 (`h2c://`) |
 | Compilação e testes | GitHub Actions | Rust não é compilado no PC nem na VPS ([fluxo](../CONTRIBUTING.md)) |
 | Publicação | Imagem Docker no GHCR | A VPS só baixa a imagem pronta |
 
@@ -54,7 +54,7 @@ server/
   crates/contrato/        .proto e código gerado. Recursos "servidor" e "cliente"
     proto/armada/v1/
   crates/api/             gRPC, regras do servidor, banco, lojas
-    migracoes/            0001_inicial.sql é a 0001.sql da referência. 0002 e 0003: times do computador e nomes deles, geradas. 0004: lição ou missão da luta
+    migracoes/            0001_inicial.sql é a 0001.sql da referência. 0002 e 0003: times do computador e nomes deles, geradas. 0004: lição ou missão da luta. 0005: contagens e índices dos limites que protegem o disco
     testes/               gerador e dados de teste dos times, e conferência de regras.json e da campanha com o protótipo
     dados/                campanha_e_academia.json, cópia do de doc_dev/ embutida no programa
   crates/servidor_minimo/ da P1: entrega uma luta gravada, só nesta máquina. Fora da imagem; será descartado
@@ -121,7 +121,7 @@ A parte 16 de `4_especificacao_tecnica.md` continua valendo em conteúdo: campos
 | — | `FAILED_PRECONDITION` | Ainda fechado: Arena e treino antes da lição 1 (`arena_fechada`), lição ou missão antes da anterior (`licao_fechada`, `missao_fechada`) e missão acima do nível (`nivel_insuficiente`) |
 | — | `FAILED_PRECONDITION` | Luta repetida que o motor novo não refaz igual (`luta_sem_replay`). O prêmio já foi pago |
 | 426 | `FAILED_PRECONDITION` | App antigo demais |
-| 429 | `RESOURCE_EXHAUSTED` | Pedidos demais |
+| 429 | `RESOURCE_EXHAUSTED` | Pedidos demais (`pedidos_demais`, `lutas_demais`, `contas_demais`) e o teto do dia sem prêmio (`lutas_do_dia_encerradas`) |
 
 O código curto (`encaixes_demais`) vai no metadado `erro`, e a frase para o jogador, na mensagem do status. O app decide pelo `erro`, nunca pelo texto.
 
@@ -158,12 +158,17 @@ Só por variável de ambiente.
 | Pedidos por conta | 60 por minuto | Parte 18 |
 | Lutas por conta | 1 por segundo, somados Arena, treino, lições e missões. Repetir a última `chave` é livre, e pedido recusado não ocupa o segundo, a não ser que outro com a mesma `chave` tenha lutado ou esteja em andamento | Parte 18; as exceções são escolha técnica |
 | Contas novas por endereço | 5 por dia de Brasília. Em IPv6, por bloco /64 | Parte 18; o bloco é escolha técnica |
-| Token inválido | Não bloqueia. Aviso no registro, sem o endereço, a cada 30 falhas em um minuto do mesmo endereço | Decisão de 31/12/2026 |
+| Contas novas no servidor inteiro | 1.000 por dia de Brasília, contadas no banco | Escolha técnica |
+| Pedidos sem conta provada, por endereço | 120 por minuto, somados token desconhecido e conta nova, antes de tocar no banco. Token que já valeu não entra na conta. Aviso no registro, sem o endereço, a cada 30 tokens inválidos | Escolha técnica; substitui em parte a decisão de só avisar |
+| Lutas sem prêmio por conta | 500 por dia de Brasília, somados treinos, lições e missões. Protege o disco; não é regra do jogo | Escolha técnica |
+| Lutas sem prêmio guardadas | As 100 mais novas de cada conta. As que pagaram ficam para sempre. Chave de luta apagada não é mais reconhecida, e repeti-la seria outra luta sem prêmio | Escolha técnica |
+| Lutas calculadas ao mesmo tempo | 2, fora das threads da rede | Escolha técnica |
 | Tamanho do pedido | 16 KiB | Escolha técnica |
 | Listas de uma formação | 32 naves e 32 módulos, antes das regras do jogo | Escolha técnica |
-| Prazo do pedido | 10 s, e a transação é desfeita | Escolha técnica |
+| Prazo do pedido | 10 s, e a transação é desfeita. Na entrada: 5 s para os cabeçalhos, 10 s para o corpo, 30 s para a resposta e 2 min parada | Escolha técnica |
+| Registro | 300 linhas de pedido por minuto; o que passar é só contado. Nome de método que não existe vira `desconhecido` | Escolha técnica |
 
-As contagens ficam na memória: o endereço do jogador não vai para o banco, e reiniciar o servidor zera tudo.
+As contagens por minuto e por endereço ficam na memória: o endereço do jogador não vai para o banco, e reiniciar o servidor zera tudo.
 
 ### Pela linha de comando
 
@@ -265,3 +270,6 @@ Na P1, no CI: a biblioteca carregou no Godot 4.7.2 do Linux e do Windows, recebe
 | 31/12/2026 | Na P1, por delegação do Paulo: `Luta` ganha `vidas`, a vida cheia de cada peça, para o app desenhar sem guardar número do jogo; e o servidor mínimo é um crate à parte, com o mesmo método `Lutar`, preso a `127.0.0.1` e fora da imagem publicada |
 | 31/12/2026 | Na P1, por delegação do Paulo: o endereço do servidor fica nas configurações do projeto Godot, trocável por `override.cfg`; o renderizador é o Mobile também no Windows; o TLS do app usa o `ring`; e o pedido com `chave` é repetido sozinho até 3 vezes, com 12 s cada, quando a rede falha |
 | 31/12/2026 | Na G1, por delegação do Paulo: as telas trocam por sinal, em uma cena principal, sem autoload novo; a aparência comum dos controles fica em um tema do Godot; os dados do jogador ficam na pasta própria `Armada Atena`, para o instalador e as versões seguintes acharem; e a tela de início é provisória, até a G7 e a G12 |
+| 31/12/2026 | Na R1, por delegação do Paulo: no lugar do DuckDNS, o HTTPS usa uma autoridade própria, criada na VPS e restrita ao nome do jogo, com certificado de 90 dias, na porta 8443 e só em IPv4. O domínio não entra no repositório nem no registro do CI |
+| 31/12/2026 | Na R1, por delegação do Paulo, tetos técnicos para o jogo não encher o disco que divide com outros sistemas: 500 lutas sem prêmio por conta por dia, 100 delas guardadas, 1.000 contas novas por dia no servidor e 15 GB livres para copiar ou publicar. Pedido sem conta provada passa a ter limite por endereço |
+| 31/12/2026 | Na R1, por delegação do Paulo: o servidor usa o banco sem superpoder (`armada_api`), e a luta é calculada fora das threads da rede. Paulo autorizou regras de firewall só para a rede do jogo: a entrada não abre conexão com ninguém |

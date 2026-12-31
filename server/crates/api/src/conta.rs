@@ -1,10 +1,11 @@
 //! Criar conta e reconhecer o jogador pelo token.
 
 use sha2::{Digest, Sha256};
-use sqlx::PgPool;
+use sqlx::{PgPool, PgTransaction};
 use uuid::Uuid;
 
 use crate::erro::{Erro, Motivo};
+use crate::limites::CONTAS_POR_DIA_NO_SERVIDOR;
 use crate::regras::ContaNova;
 
 /// Nome de comandante, já sem espaço sobrando.
@@ -59,6 +60,9 @@ fn letra_ou_numero(c: char) -> bool {
     c.is_ascii_alphanumeric() || (matches!(c, 'À'..='ÿ') && !matches!(c, '×' | '÷'))
 }
 
+/// O que o banco guarda no lugar do token.
+pub type HashDoToken = [u8; 32];
+
 /// Segredo do aparelho. Sem `Debug`, de propósito: não pode ir para o registro.
 pub struct Token([u8; 32]);
 
@@ -86,7 +90,7 @@ impl Token {
         Some(Self(bytes))
     }
 
-    fn hash(&self) -> [u8; 32] {
+    fn hash(&self) -> HashDoToken {
         Sha256::digest(self.0).into()
     }
 }
@@ -101,6 +105,7 @@ pub async fn criar(
 ) -> Result<Token, Erro> {
     let token = Token::sortear()?;
     let mut transacao = banco.begin().await?;
+    conferir_contas_do_dia(&mut transacao).await?;
 
     let jogador = sqlx::query!(
         "INSERT INTO jogador (apelido) VALUES ($1) RETURNING id, moedas",
@@ -158,9 +163,37 @@ pub async fn criar(
     Ok(token)
 }
 
+/// Teto de contas novas do servidor inteiro, por dia de Brasília. Quem tem muitos
+/// endereços passa do limite por endereço. Conta no banco: reiniciar não o zera.
+async fn conferir_contas_do_dia(transacao: &mut PgTransaction<'_>) -> Result<(), Erro> {
+    // Uma conta nova por vez, até o fim da transação: simultâneas não passam do teto.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('conta nova'))")
+        .execute(&mut **transacao)
+        .await?;
+    let hoje = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "hoje!" FROM jogador
+           WHERE criado_em >= date_trunc('day', now(), 'America/Sao_Paulo')"#
+    )
+    .fetch_one(&mut **transacao)
+    .await?;
+    if hoje >= CONTAS_POR_DIA_NO_SERVIDOR {
+        return Err(Erro::recusa(
+            Motivo::PedidosDemais,
+            "contas_demais",
+            "Muitas contas novas hoje. Tente amanhã.",
+        ));
+    }
+    Ok(())
+}
+
+/// `None` se o texto não tem a forma de um token.
+pub fn hash_do_token(texto: Option<&str>) -> Option<HashDoToken> {
+    Some(Token::ler(texto?)?.hash())
+}
+
 /// Devolve o jogador dono do token. Conta suspensa é recusada em todo método.
 /// Apagar a conta, quando existir, será a exceção.
-pub async fn autenticar(banco: &PgPool, token: Option<&str>) -> Result<Uuid, Erro> {
+pub async fn autenticar(banco: &PgPool, hash: Option<HashDoToken>) -> Result<Uuid, Erro> {
     // A mesma resposta para token ausente, malformado ou desconhecido.
     let recusa = || {
         Erro::recusa(
@@ -169,7 +202,7 @@ pub async fn autenticar(banco: &PgPool, token: Option<&str>) -> Result<Uuid, Err
             "Entre de novo na sua conta.",
         )
     };
-    let hash = token.and_then(Token::ler).ok_or_else(recusa)?.hash();
+    let hash = hash.ok_or_else(recusa)?;
     let sessao = sqlx::query!(
         r#"SELECT s.jogador_id, j.situacao = 'suspenso' AS "suspenso!",
                   s.usada_em < now() - interval '1 hour' AS "parada!"

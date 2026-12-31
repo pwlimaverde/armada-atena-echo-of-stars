@@ -5,7 +5,9 @@
 .env
 .env.*
 
-# O que o publicar.sh gera. A cópia do banco tem dado de jogador
+# O que o publicar.sh e o certificado.sh geram. A cópia do banco tem dado de jogador; ca/ e certificado/, chaves
+/publicacao/ca/
+/publicacao/certificado/
 /publicacao/copias/
 /publicacao/versao.env*
 /publicacao/.trava

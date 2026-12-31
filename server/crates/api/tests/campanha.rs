@@ -314,6 +314,27 @@ async fn licao_abre_na_ordem_e_recusa_o_que_nao_existe(banco: PgPool) {
 }
 
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn licao_e_missao_contam_no_teto_do_dia(banco: PgPool) {
+    let cenario = Cenario::veterano(&banco).await;
+    cenario.licao(1, 1).await.unwrap();
+    cenario.missao_com(Uuid::new_v4(), 1).await.unwrap();
+    let contadas = sqlx::query_scalar!("SELECT sem_premio FROM jogador");
+    assert_eq!(contadas.fetch_one(&banco).await.unwrap(), 2);
+    sqlx::query!("UPDATE jogador SET sem_premio = 500")
+        .execute(&banco)
+        .await
+        .unwrap();
+    let antes = cenario.situacao().await;
+
+    let licao = cenario.licao(2, 1).await;
+    let missao = cenario.missao_com(Uuid::new_v4(), 2).await;
+
+    assert_eq!(codigo(licao), "lutas_do_dia_encerradas");
+    assert_eq!(codigo(missao), "lutas_do_dia_encerradas");
+    assert_eq!(cenario.situacao().await, antes);
+}
+
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
 async fn primeira_licao_abre_a_arena_e_o_treino(banco: PgPool) {
     let cenario = Cenario::novo(&banco).await;
     let antes = cenario.situacao().await;

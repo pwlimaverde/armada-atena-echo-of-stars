@@ -2,9 +2,9 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use sqlx::PgPool;
 use sqlx::migrate::{MigrateError, Migrator};
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use sqlx::{Connection, PgPool};
 
 /// Migrações embutidas no programa. Só se acrescenta: o sqlx recusa iniciar se
 /// uma migração já aplicada mudar.
@@ -14,8 +14,11 @@ pub static MIGRADOR: Migrator = sqlx::migrate!("./migracoes");
 /// inicia, e para esperar uma conexão livre.
 const ESPERA_POR_CONEXAO: Duration = Duration::from_secs(10);
 
+const CONEXOES: u32 = 10;
+
 pub async fn conectar(opcoes: PgConnectOptions) -> Result<PgPool, sqlx::Error> {
     PgPoolOptions::new()
+        .max_connections(CONEXOES)
         .acquire_timeout(ESPERA_POR_CONEXAO)
         .connect_with(opcoes)
         .await
@@ -23,7 +26,15 @@ pub async fn conectar(opcoes: PgConnectOptions) -> Result<PgPool, sqlx::Error> {
 
 /// Aplica o que falta. Repetir não muda nada.
 pub async fn migrar(banco: &PgPool) -> Result<(), MigrateError> {
-    MIGRADOR.run(banco).await
+    // Uma conexão à parte: o prazo por consulta do usuário do banco vale para os
+    // pedidos, e uma migração pode demorar mais.
+    let mut conexao = banco.acquire().await?.detach();
+    sqlx::query("SET statement_timeout = 0")
+        .execute(&mut conexao)
+        .await?;
+    MIGRADOR.run(&mut conexao).await?;
+    conexao.close().await?;
+    Ok(())
 }
 
 /// Instante como o `to_timestamp` do PostgreSQL recebe.

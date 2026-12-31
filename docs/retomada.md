@@ -7,7 +7,7 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 - Na `develop`: M1 a M6 (motor), S1 a S7 (servidor), DEC5, D2 (imagem) e D3 (publicação). O jogo está no ar na VPS, só em `127.0.0.1`, pelo [roteiro](publicacao.md). A S1 (#10) segue aberta: falta o Paulo subir no PC dele ([como](publicacao.md#no-pc-para-testar)).
 - **P1 (#7):** mesclada (PR #94). A issue segue aberta só até alguém ver a luta em um PC com Windows ([como](../app/README.md)).
 - Em andamento: **G1 (#17)**, na branch `feature/17-g1-projeto-godot`: PR #98. Projeto organizado, com troca de telas, e luta assistida pelo CI em uma janela do Windows, sem placa de vídeo. O Android fica para a A1.
-- **Espera o Paulo:** autorizar a porta 8443 e criar o nome no DuckDNS (DEC2, #60). Sem isso, o app não alcança o servidor de fora.
+- **R1 (#29):** servidor endurecido e HTTPS com certificado próprio prontos ([roteiro](publicacao.md#https-público-desligado)). Falta ligar a 8443, depois da revisão, e o app aceitar a autoridade.
 
 ## Pedido do Paulo em vigor
 

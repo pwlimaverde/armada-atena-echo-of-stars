@@ -26,7 +26,10 @@ services:
       POSTGRES_USER: armada
       POSTGRES_DB: armada
       POSTGRES_PASSWORD: ${SENHA_BANCO:?defina SENHA_BANCO no arquivo .env}
-    volumes: ["banco:/var/lib/postgresql/data"]
+      SENHA_API: ${SENHA_API:?defina SENHA_API no arquivo .env}
+    # "armada" administra o banco e não sai daqui. O servidor entra como "armada_api", que
+    # publicacao/banco/ cria.
+    volumes: ["banco:/var/lib/postgresql/data", "./banco:/docker-entrypoint-initdb.d:ro"]
     networks: [interna]
     # O programa inicia como root, acerta o dono da pasta e troca para "postgres".
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
@@ -47,7 +50,7 @@ services:
     <<: *comum
     image: ${IMAGEM_SERVIDOR:?defina IMAGEM_SERVIDOR, com o digest}
     environment:
-      DATABASE_URL: postgres://armada:${SENHA_BANCO:?defina SENHA_BANCO no arquivo .env}@banco:5432/armada
+      DATABASE_URL: postgres://armada_api:${SENHA_API:?defina SENHA_API no arquivo .env}@banco:5432/armada
       ATRAS_DE_PROXY: "sim"
       VERSAO_MINIMA: ${VERSAO_MINIMA:-0.1.0}
       NO_COLOR: "1"
@@ -89,6 +92,9 @@ networks:
   interna:
     internal: true
   externa:
+    driver_opts:
+      # Nome fixo: é por ele que o firewall.sh acha só o tráfego do jogo.
+      com.docker.network.bridge.name: armada0
 
 volumes:
   banco:
