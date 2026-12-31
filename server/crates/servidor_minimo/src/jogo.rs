@@ -1,4 +1,4 @@
-//! O serviço do contrato, só com `Lutar`.
+//! O serviço do contrato, só com `Lutar` e uma conta de mentira, igual para todos.
 
 use contrato::v1;
 use contrato::v1::jogo_server::Jogo;
@@ -10,6 +10,9 @@ use crate::CASO_PADRAO;
 
 /// Chave que escolhe a luta: os 12 últimos dígitos são o número do caso.
 const ESCOLHE_O_CASO: &str = "00000000-0000-4000-8000-";
+
+/// Não protege nada: este servidor só atende a própria máquina.
+const TOKEN: &str = "conta-de-mentira-do-servidor-minimo";
 
 pub struct LutaGravada {
     lutas: Vec<v1::Luta>,
@@ -48,7 +51,9 @@ fn recusa(codigo: &'static str, mensagem: &str) -> Status {
 }
 
 fn so_no_servidor_do_jogo<T>() -> Result<Response<T>, Status> {
-    Err(Status::unimplemented("O servidor mínimo só tem Lutar."))
+    Err(Status::unimplemented(
+        "O servidor mínimo só tem a luta gravada.",
+    ))
 }
 
 #[tonic::async_trait]
@@ -61,11 +66,24 @@ impl Jogo for LutaGravada {
         &self,
         _: Request<v1::CriarContaPedido>,
     ) -> Result<Response<v1::CriarContaResposta>, Status> {
-        so_no_servidor_do_jogo()
+        Ok(Response::new(v1::CriarContaResposta {
+            token: TOKEN.to_owned(),
+        }))
     }
 
-    async fn ver_eu(&self, _: Request<v1::VerEuPedido>) -> Result<Response<v1::Eu>, Status> {
-        so_no_servidor_do_jogo()
+    async fn ver_eu(&self, pedido: Request<v1::VerEuPedido>) -> Result<Response<v1::Eu>, Status> {
+        let autorizacao = pedido.metadata().get("authorization");
+        if autorizacao.is_none_or(|valor| valor != format!("Bearer {TOKEN}").as_str()) {
+            let mut status = Status::unauthenticated("Entre de novo na sua conta.");
+            status
+                .metadata_mut()
+                .insert("erro", MetadataValue::from_static("token_invalido"));
+            return Err(status);
+        }
+        Ok(Response::new(v1::Eu {
+            apelido: "Luta gravada".to_owned(),
+            ..v1::Eu::default()
+        }))
     }
 
     async fn alterar_eu(

@@ -5,10 +5,11 @@ use contrato::v1::jogo_client::JogoClient;
 use tokio::time::{sleep, timeout};
 use tonic::codec::CompressionEncoding;
 use tonic::metadata::{Ascii, MetadataValue};
-use tonic::transport::{Channel, ClientTlsConfig, Endpoint};
+use tonic::transport::{Certificate, Channel, ClientTlsConfig, Endpoint};
 use tonic::{Request, Response, Status};
 use uuid::Uuid;
 
+use crate::conta::Token;
 use crate::erro::Erro;
 use crate::luta::Luta;
 use crate::pedido::{Escolha, PedidoDeLuta};
@@ -30,6 +31,12 @@ pub enum Plataforma {
     Dev,
 }
 
+/// O dono da conta, como o servidor o mostra a ele mesmo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Jogador {
+    pub apelido: String,
+}
+
 /// O canal do app com o servidor: um só, reaproveitado, que reconecta sozinho.
 #[derive(Debug, Clone)]
 pub struct Conexao {
@@ -41,7 +48,10 @@ pub struct Conexao {
 
 impl Conexao {
     /// Não espera a rede: a conexão abre no primeiro pedido. Chame dentro do tokio.
-    pub fn nova(endereco: &str, versao: &str) -> Result<Self, Erro> {
+    ///
+    /// Em `https://`, só vale certificado emitido por `autoridade`, em PEM. As
+    /// autoridades públicas ficam de fora: nenhuma delas pode se passar pelo servidor.
+    pub fn nova(endereco: &str, autoridade: Option<&str>, versao: &str) -> Result<Self, Erro> {
         let invalida = |motivo: String| Erro::Configuracao(format!("{endereco}: {motivo}"));
         let mut ponto = Endpoint::from_shared(endereco.to_owned())
             .map_err(|erro| invalida(erro.to_string()))?
@@ -51,8 +61,13 @@ impl Conexao {
         match ponto.uri().scheme_str() {
             Some("http") => {}
             Some("https") => {
+                // Um PEM sem certificado passaria, e todo pedido falharia como falta de rede.
+                let autoridade = autoridade
+                    .filter(|pem| pem.contains("-----BEGIN CERTIFICATE-----"))
+                    .ok_or_else(|| invalida("falta o certificado da autoridade".to_owned()))?;
+                let tls = ClientTlsConfig::new().ca_certificate(Certificate::from_pem(autoridade));
                 ponto = ponto
-                    .tls_config(ClientTlsConfig::new().with_webpki_roots())
+                    .tls_config(tls)
                     .map_err(|erro| invalida(erro.to_string()))?;
             }
             _ => return Err(invalida("precisa começar com http:// ou https://".into())),
@@ -73,9 +88,9 @@ impl Conexao {
     }
 
     /// O mesmo canal, com os pedidos em nome do dono do token.
-    pub fn com_token(self, token: &str) -> Result<Self, Erro> {
+    pub fn com_token(self, token: &Token) -> Result<Self, Erro> {
         // O motivo não leva o token: ele iria para o registro.
-        let mut autorizacao = MetadataValue::try_from(format!("Bearer {token}"))
+        let mut autorizacao = MetadataValue::try_from(format!("Bearer {}", token.texto()))
             .map_err(|_| Erro::Configuracao("token malformado".to_owned()))?;
         autorizacao.set_sensitive(true);
         Ok(Self {
@@ -86,7 +101,7 @@ impl Conexao {
 
     /// Devolve o token, que o servidor só mostra esta vez. Não se repete sozinho:
     /// sem `chave`, a repetição poderia criar outra conta.
-    pub async fn criar_conta(&self, apelido: &str, plataforma: Plataforma) -> Result<String, Erro> {
+    pub async fn criar_conta(&self, apelido: &str, plataforma: Plataforma) -> Result<Token, Erro> {
         let plataforma = match plataforma {
             Plataforma::Android => v1::Plataforma::Android,
             Plataforma::Steam => v1::Plataforma::Steam,
@@ -98,7 +113,21 @@ impl Conexao {
         });
         let mut cliente = self.cliente.clone();
         let resposta = self.esperar(cliente.criar_conta(pedido)).await?;
-        Ok(resposta.token)
+        Token::ler(&resposta.token)
+            .ok_or_else(|| Erro::RespostaInvalida("token malformado".to_owned()))
+    }
+
+    pub async fn ver_jogador(&self) -> Result<Jogador, Erro> {
+        let eu = self
+            .repetir(|| {
+                let mut cliente = self.cliente.clone();
+                let pedido = self.montar(v1::VerEuPedido {});
+                async move { cliente.ver_eu(pedido).await }
+            })
+            .await?;
+        Ok(Jogador {
+            apelido: eu.apelido,
+        })
     }
 
     /// Repete sozinho quando a rede falha: a `chave` impede pagar duas vezes.

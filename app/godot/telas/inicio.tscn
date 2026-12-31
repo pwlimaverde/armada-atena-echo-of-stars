@@ -37,10 +37,55 @@ text = "INICIO_SUBTITULO"
 horizontal_alignment = 1
 autowrap_mode = 2
 
+[node name="Comandante" type="Label" parent="Margem/Coluna"]
+auto_translate_mode = 2
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
 [node name="Espaco" type="Control" parent="Margem/Coluna"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 mouse_filter = 2
+
+[node name="Aviso" type="Label" parent="Margem/Coluna"]
+auto_translate_mode = 2
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Conta" type="VBoxContainer" parent="Margem/Coluna"]
+visible = false
+layout_mode = 2
+
+[node name="Pergunta" type="Label" parent="Margem/Coluna/Conta"]
+layout_mode = 2
+text = "CONTA_APELIDO"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Apelido" type="LineEdit" parent="Margem/Coluna/Conta"]
+auto_translate_mode = 2
+custom_minimum_size = Vector2(480, 80)
+layout_mode = 2
+size_flags_horizontal = 4
+max_length = 64
+alignment = 1
+
+[node name="Criar" type="Button" parent="Margem/Coluna/Conta"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "CONTA_CRIAR"
+
+[node name="Tentar" type="Button" parent="Margem/Coluna"]
+visible = false
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "BATALHA_TENTAR_DE_NOVO"
 
 [node name="Lutar" type="Button" parent="Margem/Coluna"]
 custom_minimum_size = Vector2(320, 96)

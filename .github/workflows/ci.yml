@@ -259,9 +259,22 @@ jobs:
         with:
           node-version: 24
       - *tabelas
+      # Os mesmos comandos da máquina do jogo, com um nome que não existe na internet.
+      - name: Criar a autoridade e o certificado de teste
+        run: |
+          echo "127.0.0.1 jogo.exemplo.test loja.exemplo.test" | sudo tee -a /etc/hosts > /dev/null
+          for pasta in https outra; do
+            mkdir "$RUNNER_TEMP/$pasta"
+            cp publicacao/certificado.sh "$RUNNER_TEMP/$pasta/"
+            echo "DOMINIO=jogo.exemplo.test" > "$RUNNER_TEMP/$pasta/.env"
+            "$RUNNER_TEMP/$pasta/certificado.sh" ca
+          done
+          "$RUNNER_TEMP/https/certificado.sh" folha
+      # Como na versão do jogador: o endereço e a autoridade entram na biblioteca.
       - name: Compilar a extensão e os dois servidores
         run: |
-          (cd app/rust && cargo build --locked -p cliente_godot)
+          (cd app/rust && ARMADA_ENDERECO_DO_SERVIDOR=https://jogo.exemplo.test:8443 \
+            ARMADA_CERTIFICADO_DA_AUTORIDADE="$(cat "$RUNNER_TEMP/https/ca/ca.pem")" cargo build --locked -p cliente_godot)
           (cd server && cargo build --locked -p servidor_minimo -p api)
           mkdir -p app/godot/bin
           cp app/rust/target/debug/libcliente_godot.so app/godot/bin/
@@ -284,6 +297,8 @@ jobs:
           if grep -E "ERROR|WARNING" "$RUNNER_TEMP/importacao.txt"; then exit 1; fi
       - name: Assistir às lutas e comparar a vida desenhada com a do arquivo
         run: |
+          # A configuração local vale mais que o endereço embutido.
+          printf '[armada]\nservidor/endereco="http://127.0.0.1:50051"\n' > app/godot/override.cfg
           timeout 1200 server/target/debug/servidor_minimo &
           assistir() {
             timeout 600 "$@" 2>&1 | tee "$RUNNER_TEMP/luta.txt"
@@ -298,42 +313,93 @@ jobs:
           assistir godot --headless $conferir --casos=42,7 --pular
           comparar 2
           kill %1
+          rm app/godot/override.cfg
+          # A conta de teste não ocupa o lugar da de verdade.
+          test "$(ls "$HOME/.local/share/Armada Atena" | grep conta)" = conta_de_teste.token
       - *grpcurl
-      # O programa da imagem, com um banco vazio. O servidor mínimo não tem conta, prêmio nem limite.
-      - name: O núcleo e o jogo contra o servidor de verdade
+      # O programa da imagem, com um banco vazio, atrás da entrada publicada, com HTTPS.
+      - name: O núcleo e o jogo contra o servidor de verdade, com HTTPS da autoridade própria
         run: |
           psql "$DATABASE_URL" -c 'CREATE DATABASE jogo'
-          DATABASE_URL=postgres://postgres@127.0.0.1:5432/jogo ENDERECO=127.0.0.1:50051 timeout 900 server/target/debug/api &
-          curl --silent --show-error --fail --max-time 5 --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:50051/saude
-
-          (cd app/rust && SERVIDOR_DO_JOGO=http://127.0.0.1:50051 timeout 600 \
-            cargo test --locked -p cliente_nucleo --test servidor_do_jogo -- --ignored) | tee "$RUNNER_TEMP/nucleo.txt"
-          grep -q "1 passed" "$RUNNER_TEMP/nucleo.txt"
-
-          # O jogo ainda não cria conta (G7): ela vem da linha de comando, com a lição 1 vencida, que abre o treino.
-          pedir() {
-            "$RUNNER_TEMP/grpcurl" -plaintext -max-time 10 -import-path server/crates/contrato/proto -proto armada/v1/jogo.proto \
-              -H 'x-versao: 0.1.0' "${@:2}" 127.0.0.1:50051 "armada.v1.Jogo/$1"
+          DATABASE_URL=postgres://postgres@127.0.0.1:5432/jogo ENDERECO=0.0.0.0:8080 timeout 1500 server/target/debug/api &
+          curl --silent --show-error --fail --max-time 5 --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/saude
+          docker run --detach --name entrada --publish 127.0.0.1:8443:8443 --add-host servidor:host-gateway \
+            --env DOMINIO=jogo.exemplo.test --volume "$PWD/publicacao/caddy:/etc/caddy:ro" \
+            --volume "$PWD/publicacao/caddy-https:/etc/caddy-https:ro" --volume "$RUNNER_TEMP/https/certificado:/certificado:ro" \
+            "$(sed -n 's/^ *image: \(caddy:.*\)/\1/p' publicacao/compose.yaml)"
+          https=https://jogo.exemplo.test:8443
+          no_ar() {
+            curl --silent --show-error --max-time 5 --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null \
+              --cacert "$RUNNER_TEMP/https/ca/ca.pem" "$https/"
           }
-          token=$(pedir CriarConta -d '{"apelido": "Bia Cometa", "plataforma": "PLATAFORMA_DEV"}' | jq -er .token)
-          pedir LutarLicao -H "authorization: Bearer $token" \
-            -d '{"chave": "22222222-2222-4222-8222-222222222222", "licao": 1, "opcao": 1}' | jq -e '.resultado == "RESULTADO_DA_LUTA_VITORIA"'
-          # Uma luta por segundo por conta.
-          sleep 1.1
-          timeout 600 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn -- "--token=$token" \
-            2>&1 | tee "$RUNNER_TEMP/luta.txt"
-          if grep -E "ERROR|WARNING" "$RUNNER_TEMP/luta.txt"; then exit 1; fi
-          grep -q "^CASO servidor " "$RUNNER_TEMP/luta.txt"
-          grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/luta.txt"
+          no_ar
+
+          AUTORIDADE=$(cat "$RUNNER_TEMP/https/ca/ca.pem")
+          OUTRA_AUTORIDADE=$(cat "$RUNNER_TEMP/outra/ca/ca.pem")
+          export AUTORIDADE OUTRA_AUTORIDADE SERVIDOR_HTTPS=$https OUTRO_NOME=https://loja.exemplo.test:8443 SERVIDOR_DO_JOGO=$https
+          (cd app/rust && timeout 600 cargo test --locked -p cliente_nucleo --test servidor_do_jogo --test https -- --ignored) \
+            | tee "$RUNNER_TEMP/nucleo.txt"
+          grep -q "1 passed" "$RUNNER_TEMP/nucleo.txt"
+          grep -q "2 passed" "$RUNNER_TEMP/nucleo.txt"
+
+          # Cada vez é o jogo aberto de novo.
+          abrir() {
+            timeout 600 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn -- "$2" > "$RUNNER_TEMP/$1.txt" 2>&1
+          }
+          conferir() {
+            cat "$RUNNER_TEMP/$1.txt"
+            if grep -E "ERROR|WARNING" "$RUNNER_TEMP/$1.txt"; then exit 1; fi
+            grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/$1.txt"
+          }
+          echo "== criar a conta pela tela"
+          abrir conta_nova "--criar-conta=Bia Cometa" || true
+          conferir conta_nova
+          guardada="$HOME/.local/share/Armada Atena/conta.token"
+          test "$(stat -c %a "$guardada")" = 600
+          token=$(cat "$guardada")
+          test "${#token}" = 64
+
+          # A Academia no app é da G7: a lição 1, que abre o treino, é vencida pela linha de comando, com a conta do app.
+          "$RUNNER_TEMP/grpcurl" -max-time 10 -cacert "$RUNNER_TEMP/https/ca/ca.pem" -import-path server/crates/contrato/proto \
+            -proto armada/v1/jogo.proto -H 'x-versao: 0.1.0' -H "authorization: Bearer $token" \
+            -d '{"chave": "22222222-2222-4222-8222-222222222222", "licao": 1, "opcao": 1}' \
+            jogo.exemplo.test:8443 armada.v1.Jogo/LutarLicao | jq -e '.resultado == "RESULTADO_DA_LUTA_VITORIA"'
+
+          echo "== abrir de novo: a conta continua, e o token vai nos pedidos"
+          abrir treino "--treinar=Bia Cometa" || true
+          conferir treino
+          grep -q "^CASO servidor " "$RUNNER_TEMP/treino.txt"
+
+          echo "== abrir sem servidor, e tentar de novo quando ele volta"
+          docker stop entrada
+          abrir sem_rede "--sem-rede=$RUNNER_TEMP/voltou" &
+          jogo=$!
+          for _ in {1..60}; do if grep -q "^SEM REDE" "$RUNNER_TEMP/sem_rede.txt"; then break; fi; sleep 1; done
+          grep -q "^SEM REDE" "$RUNNER_TEMP/sem_rede.txt" || { cat "$RUNNER_TEMP/sem_rede.txt"; exit 1; }
+          docker start entrada
+          no_ar
+          touch "$RUNNER_TEMP/voltou"
+          wait "$jogo" || true
+          conferir sem_rede
+          grep -q "^MESMA CHAVE" "$RUNNER_TEMP/sem_rede.txt"
+
+          test "$(cat "$guardada")" = "$token"
+          if grep -lF "$token" "$RUNNER_TEMP"/*.txt; then exit 1; fi
+          docker rm --force entrada
           pkill -TERM -x api
           wait
+      - if: failure()
+        run: docker logs --tail 50 entrada || true
       # Sem placa de vídeo: o Mesa desenha por software. Prova a aparência, não o desempenho.
       - name: Capturar as telas da luta, deitada e em pé
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb mesa-vulkan-drivers libgl1 libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon0 > /dev/null
           timeout 1200 server/target/debug/servidor_minimo &
+          printf '[armada]\nservidor/endereco="http://127.0.0.1:50051"\n' > app/godot/override.cfg
           for tela in deitada:1280x720 em_pe:720x1280; do
+            # Sem conta, a primeira tela pede o nome.
+            rm -f "$HOME/.local/share/Armada Atena/conta_de_teste.token"
             pasta="$RUNNER_TEMP/telas/${tela%%:*}"
             mkdir -p "$pasta"
             timeout 900 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
@@ -344,6 +410,7 @@ jobs:
             node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl 2
           done
           kill %1
+          rm app/godot/override.cfg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

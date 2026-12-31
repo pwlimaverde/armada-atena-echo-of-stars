@@ -1,6 +1,6 @@
 # Servidor mínimo da P1
 
-Entrega por gRPC uma luta de `casos_200.jsonl`, para provar o cliente antes do jogo. Não tem conta, banco, prêmio nem motor. Será descartado depois do [protótipo de validação](../../../docs/tarefas.md#protótipo-de-validação).
+Entrega por gRPC uma luta de `casos_200.jsonl`, para provar o cliente antes do jogo. Tem uma conta de mentira, igual para todos, e não tem banco, prêmio nem motor. Será descartado depois do [protótipo de validação](../../../docs/tarefas.md#protótipo-de-validação).
 
 **Fora da produção:** a imagem publicada compila só o crate `api`, que não depende deste. Este programa escuta apenas em `127.0.0.1`, e o endereço não é configurável. As formações são as do arquivo de teste: nenhuma é de jogador.
 
@@ -15,8 +15,8 @@ Entrega por gRPC uma luta de `casos_200.jsonl`, para provar o cliente antes do j
 ## Usar
 
 - **Endereço:** `http://127.0.0.1:50051`, em HTTP/2 sem TLS.
-- **Método:** `armada.v1.Jogo/Lutar`, o mesmo do jogo. Os outros respondem `UNIMPLEMENTED`.
-- **Metadados:** nenhum é exigido. O cliente pode enviar `x-versao` e `authorization`, como no servidor do jogo.
+- **Métodos:** `Lutar`, `CriarConta` e `VerEu`, os mesmos do jogo. `CriarConta` aceita qualquer apelido e entrega sempre o mesmo token. Os outros respondem `UNIMPLEMENTED`.
+- **Metadados:** só `VerEu` exige o token, em `authorization`. O cliente pode enviar `x-versao` e `authorization`, como no servidor do jogo.
 - **Escolher a luta:** `chave` igual a `00000000-0000-4000-8000-` mais o número do caso com 12 dígitos, de 0 a 199. Outro UUID traz o caso 42, com 12 peças em campo e os 8 tipos de evento.
 - **Recusas:** `chave_invalida` e `caso_invalido`, em `INVALID_ARGUMENT`, com o código no metadado `erro`.
 

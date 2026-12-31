@@ -2,7 +2,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use cliente_nucleo::{
-    Conexao, Erro, Escolha, ForcaDoTreino, Leitor, Luta, LutaPendente, PedidoDeLuta,
+    Cofre, Conexao, Destino, Erro, Escolha, ForcaDoTreino, Jogador, Leitor, Luta, LutaPendente,
+    PedidoDeLuta, Plataforma, Token,
 };
 use godot::classes::ProjectSettings;
 use godot::prelude::*;
@@ -11,14 +12,24 @@ use uuid::Uuid;
 
 use crate::leitor::LeitorDaLuta;
 
-/// Em `project.godot`. Um `override.cfg` ao lado do executável troca o valor.
+/// Vazio em `project.godot`. Um `override.cfg` ao lado do executável o preenche, para testes.
 const ENDERECO: &str = "armada/servidor/endereco";
+/// Definidos ao compilar, por secret do GitHub: o repositório é público. Sem o
+/// endereço, o app procura o servidor na própria máquina.
+const ENDERECO_EMBUTIDO: Option<&str> = option_env!("ARMADA_ENDERECO_DO_SERVIDOR");
+const AUTORIDADE_EMBUTIDA: Option<&str> = option_env!("ARMADA_CERTIFICADO_DA_AUTORIDADE");
+const CONTA: &str = "user://conta.token";
+const CONTA_DE_TESTE: &str = "user://conta_de_teste.token";
 const VERSAO: &str = "application/config/version";
 
-/// A chave é a do pedido. Só falta quando ele nem chegou a ter uma.
-struct Resposta {
-    chave: Option<Uuid>,
-    luta: Result<Luta, Erro>,
+enum Resposta {
+    /// A chave é a do pedido. Só falta quando ele nem chegou a ter uma.
+    Luta {
+        chave: Option<Uuid>,
+        luta: Result<Luta, Erro>,
+    },
+    Conta(Result<Token, Erro>),
+    Jogador(Result<Jogador, Erro>),
 }
 
 /// A ligação do app com o servidor: uma só, no autoload `Servidor`.
@@ -28,6 +39,7 @@ struct Resposta {
 #[class(init, base = Node)]
 pub struct ClienteDoJogo {
     rede: Option<Rede>,
+    tem_conta: bool,
     pendente: LutaPendente,
     /// A rede roda em outra thread, e o Godot só pode ser tocado na principal.
     #[init(val = channel())]
@@ -38,6 +50,7 @@ pub struct ClienteDoJogo {
 struct Rede {
     tokio: Runtime,
     conexao: Conexao,
+    cofre: Cofre,
 }
 
 impl Rede {
@@ -48,11 +61,26 @@ impl Rede {
             .enable_all()
             .build()
             .map_err(|erro| Erro::Interno(erro.to_string()))?;
+        let destino = Destino::escolher(&configuracao(ENDERECO)?, ENDERECO_EMBUTIDO)?;
         let conexao = {
             let _dentro = tokio.enter();
-            Conexao::nova(&configuracao(ENDERECO)?, &configuracao(VERSAO)?)?
+            Conexao::nova(
+                &destino.endereco,
+                AUTORIDADE_EMBUTIDA,
+                &configuracao(VERSAO)?,
+            )?
         };
-        Ok(Self { tokio, conexao })
+        let arquivo = if destino.de_teste {
+            CONTA_DE_TESTE
+        } else {
+            CONTA
+        };
+        let arquivo = ProjectSettings::singleton().globalize_path(arquivo);
+        Ok(Self {
+            tokio,
+            conexao,
+            cofre: Cofre::novo(arquivo.to_string()),
+        })
     }
 }
 
@@ -69,30 +97,29 @@ impl INode for ClienteDoJogo {
     fn enter_tree(&mut self) {
         match Rede::abrir() {
             Ok(rede) => self.rede = Some(rede),
-            Err(erro) => godot_error!("{erro}"),
+            Err(erro) => {
+                godot_error!("{erro}");
+                return;
+            }
+        }
+        if let Err(erro) = self.abrir_conta() {
+            // Sai no primeiro quadro, quando a tela já escuta.
+            self.responder(Resposta::Jogador(Err(erro)));
         }
     }
 
     fn process(&mut self, _delta: f64) {
         while let Ok(resposta) = self.respostas.1.try_recv() {
-            if let Some(chave) = resposta.chave {
-                self.pendente.responder(chave, &resposta.luta);
-            }
-            let chave = resposta.chave.map_or_else(GString::new, |chave| {
-                GString::from(chave.to_string().as_str())
-            });
-            match resposta.luta {
-                Ok(luta) => {
-                    let leitor = LeitorDaLuta::novo(Leitor::novo(luta), chave);
-                    self.signals().luta_recebida().emit(&leitor);
+            match resposta {
+                Resposta::Luta { chave, luta } => self.receber_luta(chave, luta),
+                Resposta::Conta(conta) => self.receber_conta(conta),
+                Resposta::Jogador(Ok(jogador)) => {
+                    let apelido = GString::from(jogador.apelido.as_str());
+                    self.signals().jogador_recebido().emit(&apelido);
                 }
-                Err(erro) => {
-                    godot_print!("pedido de luta: {erro}");
-                    let codigo = GString::from(erro.codigo());
-                    let mensagem = GString::from(erro.mensagem().unwrap_or_default());
-                    self.signals()
-                        .luta_falhou()
-                        .emit(&chave, &codigo, &mensagem);
+                Resposta::Jogador(Err(erro)) => {
+                    let (codigo, mensagem) = explicar("jogador", &erro);
+                    self.signals().jogador_falhou().emit(&codigo, &mensagem);
                 }
             }
         }
@@ -116,16 +143,50 @@ impl ClienteDoJogo {
     #[signal]
     pub fn luta_falhou(chave: GString, codigo: GString, mensagem: GString);
 
-    /// Os próximos pedidos são em nome do dono deste token.
+    #[signal]
+    pub fn conta_criada();
+
+    /// `codigo` e `mensagem` são como em `luta_falhou`.
+    #[signal]
+    pub fn conta_falhou(codigo: GString, mensagem: GString);
+
+    #[signal]
+    pub fn jogador_recebido(apelido: GString);
+
+    #[signal]
+    pub fn jogador_falhou(codigo: GString, mensagem: GString);
+
+    /// Verdadeiro se este aparelho guarda uma conta. Quem diz se ela vale é o servidor.
     #[func]
-    fn entrar(&mut self, token: GString) {
-        let Some(rede) = &mut self.rede else {
-            return;
-        };
-        match rede.conexao.clone().com_token(&token.to_string()) {
-            Ok(conexao) => rede.conexao = conexao,
-            Err(erro) => godot_error!("{erro}"),
-        }
+    fn tem_conta(&self) -> bool {
+        self.tem_conta
+    }
+
+    /// Cria a conta e a guarda no aparelho, no lugar da que houver.
+    #[func]
+    fn criar_conta(&self, apelido: GString) {
+        let apelido = apelido.to_string();
+        let cofre = self.rede.as_ref().map(|rede| rede.cofre.clone());
+        self.pedir(
+            move |conexao| async move {
+                let cofre = cofre.ok_or_else(rede_fechada)?;
+                cofre.conferir()?;
+                // Só haverá outra plataforma quando o jogo for para as lojas.
+                let token = conexao.criar_conta(&apelido, Plataforma::Dev).await?;
+                cofre.guardar(&token)?;
+                Ok(token)
+            },
+            Resposta::Conta,
+        );
+    }
+
+    /// Pergunta ao servidor de quem é a conta guardada.
+    #[func]
+    fn ver_jogador(&self) {
+        self.pedir(
+            |conexao| async move { conexao.ver_jogador().await },
+            Resposta::Jogador,
+        );
     }
 
     /// Pede uma luta de treino contra um rival parecido. Depois de falha de rede,
@@ -147,38 +208,116 @@ impl ClienteDoJogo {
                 chave,
                 escolha: Escolha::Treino(ForcaDoTreino::Parecido),
             }),
-            Err(erro) => self.falhar(None, Erro::Configuracao(format!("chave: {erro}"))),
+            Err(erro) => self.responder(Resposta::Luta {
+                chave: None,
+                luta: Err(Erro::Configuracao(format!("chave: {erro}"))),
+            }),
         }
     }
 
-    fn enviar(&mut self, pedido: PedidoDeLuta) {
+    fn enviar(&self, pedido: PedidoDeLuta) {
+        self.pedir(
+            move |conexao| async move { conexao.lutar(pedido).await },
+            move |luta| Resposta::Luta {
+                chave: Some(pedido.chave),
+                luta,
+            },
+        );
+    }
+
+    /// Faz o pedido na thread da rede. A resposta sai no próximo quadro, mesmo sem rede aberta.
+    fn pedir<T, F>(
+        &self,
+        chamar: impl FnOnce(Conexao) -> F,
+        embrulhar: impl FnOnce(Result<T, Erro>) -> Resposta + Send + 'static,
+    ) where
+        T: Send + 'static,
+        F: Future<Output = Result<T, Erro>> + Send + 'static,
+    {
         let Some(rede) = &self.rede else {
-            self.falhar(
-                Some(pedido.chave),
-                Erro::Configuracao("a rede não abriu".to_owned()),
-            );
+            self.responder(embrulhar(Err(rede_fechada())));
             return;
         };
-        let conexao = rede.conexao.clone();
+        let pedido = chamar(rede.conexao.clone());
         let respostas = self.respostas.0.clone();
         rede.tokio.spawn(async move {
             // Em tarefa própria: se ela entrar em pânico, a tela ainda recebe resposta.
-            let luta = tokio::spawn(async move { conexao.lutar(pedido).await })
+            let resultado = tokio::spawn(pedido)
                 .await
                 .unwrap_or_else(|erro| Err(Erro::Interno(erro.to_string())));
             // Só falha se o nó já saiu, e aí não há quem avisar.
-            let _ = respostas.send(Resposta {
-                chave: Some(pedido.chave),
-                luta,
-            });
+            let _ = respostas.send(embrulhar(resultado));
         });
     }
 
     /// Sai no próximo quadro, como as respostas da rede.
-    fn falhar(&self, chave: Option<Uuid>, erro: Erro) {
-        let _ = self.respostas.0.send(Resposta {
-            chave,
-            luta: Err(erro),
-        });
+    fn responder(&self, resposta: Resposta) {
+        let _ = self.respostas.0.send(resposta);
     }
+
+    fn abrir_conta(&mut self) -> Result<(), Erro> {
+        let Some(rede) = &self.rede else {
+            return Ok(());
+        };
+        match rede.cofre.ler()? {
+            Some(token) => self.entrar(&token),
+            None => Ok(()),
+        }
+    }
+
+    /// Os próximos pedidos são em nome do dono deste token.
+    fn entrar(&mut self, token: &Token) -> Result<(), Erro> {
+        let Some(rede) = &mut self.rede else {
+            return Err(rede_fechada());
+        };
+        rede.conexao = rede.conexao.clone().com_token(token)?;
+        self.tem_conta = true;
+        // A chave pendente era da conta anterior.
+        self.pendente = LutaPendente::default();
+        Ok(())
+    }
+
+    fn receber_conta(&mut self, conta: Result<Token, Erro>) {
+        match conta.and_then(|token| self.entrar(&token)) {
+            Ok(()) => self.signals().conta_criada().emit(),
+            Err(erro) => {
+                let (codigo, mensagem) = explicar("conta", &erro);
+                self.signals().conta_falhou().emit(&codigo, &mensagem);
+            }
+        }
+    }
+
+    fn receber_luta(&mut self, chave: Option<Uuid>, luta: Result<Luta, Erro>) {
+        if let Some(chave) = chave {
+            self.pendente.responder(chave, &luta);
+        }
+        let chave = chave.map_or_else(GString::new, |chave| {
+            GString::from(chave.to_string().as_str())
+        });
+        match luta {
+            Ok(luta) => {
+                let leitor = LeitorDaLuta::novo(Leitor::novo(luta), chave);
+                self.signals().luta_recebida().emit(&leitor);
+            }
+            Err(erro) => {
+                let (codigo, mensagem) = explicar("luta", &erro);
+                self.signals()
+                    .luta_falhou()
+                    .emit(&chave, &codigo, &mensagem);
+            }
+        }
+    }
+}
+
+fn rede_fechada() -> Erro {
+    Erro::Configuracao("a rede não abriu".to_owned())
+}
+
+/// Registra a falha e devolve o que a tela usa: o código curto e a frase do servidor.
+fn explicar(pedido: &str, erro: &Erro) -> (GString, GString) {
+    godot_print!("pedido de {pedido}: {erro}");
+    (
+        GString::from(erro.codigo()),
+        GString::from(erro.mensagem().unwrap_or_default()),
+    )
 }

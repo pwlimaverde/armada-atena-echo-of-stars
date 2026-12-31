@@ -115,7 +115,7 @@ func _ao_falhar(chave: String, codigo: String, mensagem: String) -> void:
 	# Sem chave, o pedido nem saiu do app.
 	if not _esperando or (not chave.is_empty() and chave != _chave_esperada):
 		return
-	_avisar(mensagem if not mensagem.is_empty() else tr("ERRO_" + codigo.to_upper()))
+	_avisar(_texto_da_falha(codigo, mensagem))
 	_mostrar_botao("BATALHA_TENTAR_DE_NOVO")
 
 

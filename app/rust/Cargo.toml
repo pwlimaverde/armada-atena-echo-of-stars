@@ -18,8 +18,8 @@ servidor_minimo = { path = "../../server/crates/servidor_minimo" }
 # API 4.7, a do Godot 4.7.2. Atualizar um exige conferir o outro. Licença MPL-2.0.
 godot = { version = "=0.5.6", features = ["api-4-7"] }
 
-# tonic: a mesma versão em server/. TLS com o ring e as raízes embutidas, sem depender do Android.
-tonic = { version = "0.14.11", default-features = false, features = ["channel", "gzip", "tls-ring", "tls-webpki-roots"] }
+# tonic: a mesma versão em server/. TLS com o ring e sem raiz pública: o app só confia na autoridade do jogo.
+tonic = { version = "0.14.11", default-features = false, features = ["channel", "gzip", "tls-ring"] }
 
 serde = { version = "1", features = ["derive"] }
 # Sem float_roundtrip, a leitura pode errar a última casa de um f64.

@@ -1,6 +1,6 @@
 //! Servidor de prova da P1: responde `Lutar` com uma luta de `casos_200.jsonl`.
 //!
-//! Não tem conta, banco, prêmio nem motor, e não entra na imagem publicada.
+//! Tem uma conta de mentira e não tem banco, prêmio nem motor, e não entra na imagem publicada.
 //! Como usar está no `README.md` ao lado.
 
 mod gravadas;

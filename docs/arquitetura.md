@@ -199,9 +199,10 @@ pedir Lutar -H 'authorization: Bearer <token>' \
 - **GDScript:** recebe sinais e anima. Não fala com o servidor nem guarda regra.
 - **Troca de telas:** toda tela herda de `Tela` e pede a troca por sinal; só `Principal` troca, guarda o caminho e atende ao voltar (Esc, botão do Android). A barra de navegação entra em `principal.tscn`, na G12.
 - **Dados no aparelho:** `user://` é a pasta `Armada Atena`, em `%APPDATA%` no Windows. Mudar o nome depois perde o que o jogador guardou.
-- **Endereço do servidor:** `armada/servidor/endereco`, em `project.godot`. Um `override.cfg` ao lado do executável troca o valor.
+- **Endereço do servidor:** embutido na compilação. Um `override.cfg` ao lado do executável o troca, para testes ([como](../app/README.md#servidor-e-conta)).
+- **Conta:** o token fica em um arquivo de `user://`, só do dono, e nunca vai para o registro.
 - **Renderizador:** Mobile também no Windows, para o PC mostrar o mesmo que o celular.
-- **Certificados:** hoje o app embute as raízes públicas (`tls-webpki-roots`), sem depender do Android. O servidor já está pronto para a autoridade própria; falta o app, que passa a fixar o certificado dela ([HTTPS](publicacao.md#https-público-desligado)).
+- **Certificados:** o app só confia na autoridade própria do jogo, embutida na compilação, sem as raízes públicas nem as do sistema ([HTTPS](publicacao.md#https-público-desligado)).
 
 ### Plano B
 
@@ -230,7 +231,9 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 
 Na P1, no CI: a biblioteca carregou no Godot 4.7.2 do Linux e do Windows, recebeu lutas do servidor mínimo e desenhou a vida final do arquivo. Na G1, o mesmo no Windows com janela, em Vulkan por software (Mesa).
 
-**Não testado:** a biblioteca em celular, e o cliente com TLS. Também faltam servidor ARM, lojas e carga.
+Na G13, no CI: o cliente passou pela entrada publicada, com certificado do `certificado.sh`, e recusou outra autoridade e outro nome.
+
+**Não testado:** a biblioteca em celular. Também faltam servidor ARM, lojas e carga.
 
 ## Onde estão os detalhes
 
@@ -276,3 +279,4 @@ Na P1, no CI: a biblioteca carregou no Godot 4.7.2 do Linux e do Windows, recebe
 | 31/12/2026 | Na R1, por delegação do Paulo: no lugar do DuckDNS, o HTTPS usa uma autoridade própria, criada na VPS e restrita ao nome do jogo, com certificado de 90 dias, na porta 8443 e só em IPv4. O domínio não entra no repositório nem no registro do CI |
 | 31/12/2026 | Na R1, por delegação do Paulo, tetos técnicos para o jogo não encher o disco que divide com outros sistemas: 500 lutas sem prêmio por conta por dia, 100 delas guardadas, 1.000 contas novas por dia no servidor e 15 GB livres para copiar ou publicar. Pedido sem conta provada passa a ter limite por endereço |
 | 31/12/2026 | Na R1, por delegação do Paulo: o servidor usa o banco sem superpoder (`armada_api`), e a luta é calculada fora das threads da rede. Paulo autorizou regras de firewall só para a rede do jogo: a entrada não abre conexão com ninguém |
+| 31/12/2026 | Na G13, por delegação do Paulo: em HTTPS, o app só aceita a autoridade embutida, e as raízes públicas saem dele; o endereço local, para testes, vale mais que o embutido e usa outro arquivo de conta; o token fica em arquivo só do dono, em `user://`; e token recusado leva a criar outra conta, sem apagar a antiga antes |
