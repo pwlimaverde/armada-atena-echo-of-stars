@@ -7,7 +7,7 @@ name: Biblioteca do cliente no Windows
 
 on:
   pull_request:
-    paths: ["app/rust/**", "server/crates/contrato/**", "server/crates/servidor_minimo/**", "rust-toolchain.toml", ".github/workflows/cliente-windows.yml"]
+    paths: ["app/rust/**", "app/godot/**", "server/crates/contrato/**", "server/crates/servidor_minimo/**", "rust-toolchain.toml", ".github/workflows/cliente-windows.yml"]
   workflow_dispatch:
 
 permissions:
@@ -65,3 +65,22 @@ jobs:
           path: server/target/release/servidor_minimo.exe
           if-no-files-found: error
           retention-days: 14
+      # A DLL e o programa que foram entregues, sem janela: o executor não tem placa de vídeo.
+      - name: Assistir à luta no Godot do Windows
+        working-directory: .
+        run: |
+          mkdir -p app/godot/bin
+          cp app/rust/target/release/cliente_godot.dll app/godot/bin/
+          curl --silent --show-error --fail --location --max-time 180 --retry 3 -o "$RUNNER_TEMP/godot.zip" \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
+          echo "731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953 *$RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          godot="$RUNNER_TEMP/godot/Godot_v4.7.2-stable_win64_console.exe"
+          timeout 300 "$godot" --headless --path app/godot --import || true
+          timeout 300 "$godot" --headless --path app/godot --import
+          timeout 600 server/target/release/servidor_minimo.exe &
+          timeout 600 "$godot" --headless --path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn -- --casos=42,7 \
+            2>&1 | tee "$RUNNER_TEMP/luta.txt"
+          kill %1
+          if grep -E "ERROR|WARNING" "$RUNNER_TEMP/luta.txt"; then exit 1; fi
+          node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl 2

@@ -1,0 +1,19 @@
+[package]
+name = "cliente_nucleo"
+description = "Lógica do cliente: rede e leitor de eventos. Não conhece o Godot nem o motor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+contrato.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tonic.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true
+servidor_minimo.workspace = true

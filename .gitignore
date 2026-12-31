@@ -19,3 +19,5 @@ target/
 app/godot/bin/
 *.apk
 *.aab
+# Gerado do .csv ao importar
+app/godot/**/*.translation
