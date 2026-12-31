@@ -121,6 +121,12 @@ func _ao_falhar(chave: String, codigo: String, mensagem: String) -> void:
 
 func _ao_pausar() -> void:
 	_campo.pausar(not _campo.pausada())
+	# O aviso que some muda a área, e a câmera saltaria na luta parada.
+	if _relogio_do_aviso != null and _relogio_do_aviso.is_valid():
+		if _campo.pausada():
+			_relogio_do_aviso.pause()
+		else:
+			_relogio_do_aviso.play()
 	_pausar.text = tr("BATALHA_RETOMAR" if _campo.pausada() else "BATALHA_PAUSAR")
 
 

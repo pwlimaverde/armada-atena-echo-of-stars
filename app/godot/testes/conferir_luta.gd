@@ -31,6 +31,7 @@ var _erro: String = ""
 var _quadros: int = 0
 var _quadros_ruins: int = 0
 var _conferiu_controles: bool = false
+var _entrou: bool = false
 
 @onready var _principal: Principal = $Principal
 
@@ -142,8 +143,16 @@ func _entrar_na_luta() -> bool:
 	await get_tree().process_frame
 	if not _capturas.is_empty():
 		await _capturar("inicio")
-		# Outra janela do computador pode ter tomado o foco. Sem janela, o teste confere que ele já vem no botão.
-		(_principal.tela().get_node("Margem/Coluna/Lutar") as Button).grab_focus()
+	var lutar: Button = _principal.tela().get_node("Margem/Coluna/Lutar")
+	# Em uma janela do Windows, a marca do foco já faltou nas capturas, sem causa conhecida.
+	print("FOCO em %s, no botão: %s, com marca: %s" % [get_viewport().gui_get_focus_owner(), lutar.has_focus(true), lutar.has_focus()])
+	if _capturas.is_empty() and not lutar.has_focus(true):
+		_falhar("o botão de lutar abriu sem foco")
+		return false
+	if _entrou:
+		# Na segunda vez, sem foco nenhum: confirmar tem de abrir a luta assim mesmo.
+		get_viewport().gui_release_focus()
+	_entrou = true
 	_apertar(&"ui_accept")
 	if not await _esperar(func() -> bool: return _principal.tela() is TelaDaBatalha, "a tela da batalha"):
 		return false
@@ -194,6 +203,26 @@ func _conferir_controles() -> bool:
 	return true
 
 
+## Na pausa, o aviso fica, e a câmera não sai do lugar.
+func _conferir_aviso_na_pausa() -> bool:
+	if not await _esperar(func() -> bool: return _acabou or not _tela.aviso().is_empty(), "o aviso"):
+		return false
+	# Dois quadros para o aviso tomar o lugar dele na tela.
+	for quadro: int in 2:
+		await get_tree().process_frame
+	var pausar: Button = _botao("Pausar")
+	_apertar_botao(pausar)
+	var aviso: String = _tela.aviso()
+	var camera: Camera3D = _tela.campo().get_node("Camera")
+	var lugar: Transform3D = camera.global_transform
+	await get_tree().create_timer(TelaDaBatalha.SEGUNDOS_DO_AVISO + 1.0).timeout
+	if _acabou or _tela.aviso() != aviso or camera.global_transform != lugar:
+		_falhar("a pausa não segurou o aviso e a câmera")
+		return false
+	_apertar_botao(pausar)
+	return true
+
+
 ## Compara o tempo da luta com o do jogo por 20 quadros.
 func _anda_a(velocidade: float) -> bool:
 	await get_tree().process_frame
@@ -218,8 +247,11 @@ func _assistir(caso: String) -> bool:
 	if _pular:
 		# Pular também tira da pausa.
 		_apertar_botao(_botao("Pausar"))
-	elif _capturas.is_empty() and not await _conferir_controles():
-		return false
+	elif _capturas.is_empty():
+		if not await _conferir_controles():
+			return false
+		if caso == "42" and not await _conferir_aviso_na_pausa():
+			return false
 	for segundos: float in SEGUNDOS_CAPTURADOS:
 		if _capturas.is_empty():
 			break
