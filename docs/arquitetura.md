@@ -168,3 +168,4 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 30/12/2026 | Paulo definiu o monólito com duas pastas, `server/` (Rust, com o motor) e `app/` (Godot 4). `doc_dev/` passa a ser só referência |
 | 30/12/2026 | Paulo fixou servidor único em Rust, o máximo possível em Rust, Steam e Android primeiro, e delegou a escolha da pilha. Definidos: gRPC com tonic, contrato Protobuf compartilhado, e cliente Godot com lógica em Rust (gdext). Caem as recusas de GDExtension e gRPC da parte 10 de `3_desenvolvimento_e_decisoes.md`; Redis e serviço em Python continuam recusados. WebSocket fica fora |
 | 30/12/2026 | O cliente com gdext depende do protótipo P1 a P3. Se reprovar, vale o plano B |
+| 31/12/2026 | Paulo decidiu que os registros do roteador são de cada máquina. Em `.claude/roteador/`, vão para o Git só a configuração e as regras |

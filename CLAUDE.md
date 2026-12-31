@@ -62,7 +62,7 @@ Mudou o contrato: rode nos dois workspaces.
 - Se não estiver claro que a sessão é de coordenação, pergunte ao Paulo.
 
 ## PC e VPS
-`.claude/` é versionada e compartilhada; só os arquivos `.env`, as travas e o cache da máquina ficam fora. O repositório é público: não escreva segredo nem dado de outro projeto em mensagem ou relatório. Rotina de sincronização: `docs/vps.md`.
+`.claude/` é versionada e compartilhada; ficam fora os arquivos `.env` e os registros do roteador (tarefas, decisões, sessões, execuções e relatórios), que são de cada máquina. O repositório é público: não escreva segredo nem dado de outro projeto em mensagem ou relatório. Rotina de sincronização: `docs/vps.md`.
 
 ## Agentes e skills
 Quem faz cada tarefa e com qual roteiro: `docs/agentes.md`. Para começar, `/tarefa-do-jogo M1`.

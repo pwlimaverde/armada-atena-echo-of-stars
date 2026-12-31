@@ -1,6 +1,6 @@
 # Desenvolver na VPS
 
-O PC e a VPS usam o mesmo repositório, inclusive `.claude/` (agentes, skills, tarefas e relatórios do roteador). A chave do roteador não vai para o Git: cada máquina tem a sua.
+O PC e a VPS usam o mesmo repositório, inclusive `.claude/` (agentes, skills, regras e configuração do roteador). Os registros do roteador e a chave dele não vão para o Git: cada máquina tem os seus.
 
 **A VPS atual já está configurada** (30/12/2026): vá direto para a [rotina](#rotina-entre-pc-e-vps). As seções 1 a 4 servem para montar outra máquina. O que ainda não foi executado está marcado "não testado".
 
@@ -125,7 +125,7 @@ A máquina aparece como `VPS` se o nome dela contiver "vps". Senão, defina `ROT
 
 ## Rotina entre PC e VPS
 
-**Uma máquina por vez.** O roteador numera as tarefas por dia em `tarefas/indice.json`. Se as duas trabalharem sem sincronizar, criam tarefas diferentes com o mesmo código.
+Tarefas, decisões, sessões, execuções e relatórios do roteador ficam só na máquina que os criou. O mesmo código (`T-…`) pode existir nas duas, e uma não vê o relatório da outra. O que precisa valer nas duas vai em `docs/` ou no `CLAUDE.md`.
 
 **Ao começar,** antes de abrir o Claude Code:
 
@@ -134,12 +134,12 @@ git checkout develop
 git pull --ff-only
 ```
 
-**Ao terminar,** com o Claude Code fechado, porque ele grava registros até o fim:
+**Ao terminar:**
 
 ```sh
 git status
-git add .claude
-git commit -m "chore: registros do roteador"
+git add <arquivos alterados>
+git commit -m "<o que mudou>"
 git push
 ```
 
@@ -148,11 +148,11 @@ Com uma `feature/*` aberta, envie a branch (`git push -u origin <branch>`) e con
 **Se o `pull` recusar:**
 
 - **Há mudança local:** faça o commit dela e repita.
-- **As duas avançaram:** `git pull --no-rebase`. Os `.jsonl` e o `INDICE.md` se juntam sozinhos. Em conflito num `.json` de tarefa, junte os dois lados e, em `contadores`, fique com o maior número.
+- **As duas avançaram:** `git pull --no-rebase` e resolva os conflitos.
 
 ## Cuidados
 
-- **O repositório é público.** Mensagens, decisões e textos dos subagentes também ficam públicos. O roteador mascara segredos conhecidos, mas não dados pessoais nem assuntos de outros projetos. Confira o `git diff --staged` antes do commit.
+- **O repositório é público.** Não escreva segredo, dado pessoal nem assunto de outro projeto. Confira o `git diff --staged` antes do commit. Os registros do roteador enviados até 31/12/2026 continuam no histórico.
 - **`settings.local.json`:** não é ignorado pelo projeto. Na VPS, está em `.git/info/exclude`. Não guarde chave nele.
-- **Não vão para o Git:** `.env`, travas (`*.lock`), temporários e o cache do roteador (`catalogo_sessao/`, `classificador.json`, `retencao.json`, `status.txt`). Cada máquina recria os seus.
+- **Do roteador, só vão para o Git** `config.json`, `regras.md` e o `.gitignore`. Não force o envio do resto com `git add -f`.
 - **Memória do Claude Code** (`~/.claude/projects/`) não é compartilhada. O que vale nas duas vai no `CLAUDE.md`.

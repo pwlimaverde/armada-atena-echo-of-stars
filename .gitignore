@@ -1,5 +1,5 @@
-# .claude/ é versionada inteira, para o PC e a VPS compartilharem os dados.
-# O que o roteador não compartilha (travas e cache da máquina) está em .claude/roteador/.gitignore.
+# .claude/ é versionada, para o PC e a VPS compartilharem agentes, skills, regras e configuração.
+# Os registros do roteador são de cada máquina: ver .claude/roteador/.gitignore.
 
 # Segredos: nunca versionar, em nenhuma pasta
 .env

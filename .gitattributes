@@ -1,7 +1,2 @@
-# Registros do roteador, escritos no Windows e no Linux: sempre LF.
+# Arquivos escritos no Windows e no Linux: sempre LF.
 .claude/** text eol=lf
-
-# Só recebem linhas novas: na mesclagem, valem as linhas dos dois lados.
-.claude/roteador/**/*.jsonl merge=union
-# Gerado de novo a cada relatório salvo.
-.claude/roteador/relatorios/INDICE.md merge=union
