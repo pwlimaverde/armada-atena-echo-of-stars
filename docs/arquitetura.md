@@ -42,7 +42,7 @@ Versões conferidas em 30/12/2026. Fixe-as na criação do projeto e atualize s�
 
 ## Pastas
 
-Estrutura de destino. Cada parte nasce na sua tarefa; hoje existe só o workspace de `server/`.
+Estrutura de destino. Cada parte nasce na sua tarefa. Em `app/godot/`, faltam `montagem/` e `temas/`.
 
 ```
 server/
@@ -65,7 +65,9 @@ app/
     crates/cliente_godot/    camada fina em gdext
   godot/
     project.godot
+    autoload/             a ligação única com o servidor
     telas/ batalha/ montagem/ temas/ textos/
+    testes/               conferência da luta pelo CI, fora do pacote do jogo
     bin/                  bibliotecas compiladas, fora do Git
 publicacao/             Compose, Caddy e publicar.sh. Sem código do jogo
 ```
@@ -187,6 +189,8 @@ pedir Lutar -H 'authorization: Bearer <token>' \
 - **`cliente_nucleo`:** rede, sessão, repetição com a mesma `chave`, leitor de eventos e estado das telas. Não conhece o Godot e é testado com `cargo test`.
 - **`cliente_godot`:** expõe o núcleo ao Godot com funções e sinais. A rede roda em threads do tokio, e o resultado volta por canal: objeto do Godot só é tocado na thread principal.
 - **GDScript:** recebe sinais e anima. Não fala com o servidor nem guarda regra.
+- **Endereço do servidor:** `armada/servidor/endereco`, em `project.godot`. Um `override.cfg` ao lado do executável troca o valor.
+- **Renderizador:** Mobile também no Windows, para o PC mostrar o mesmo que o celular.
 - **Certificados:** raízes embutidas no app (`tls-webpki-roots`), sem depender do Android.
 
 ### Plano B
@@ -214,7 +218,9 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 - Os dois workspaces separados usaram o mesmo `contrato`, e trocar o nome de um campo quebrou a compilação dos dois.
 - A biblioteca com gdext, tokio, tonic e TLS compilou para Windows e para Android arm64, onde ficou com 9 MB.
 
-**Não testado:** a biblioteca não foi carregada no Godot nem em celular. Também faltam TLS, Caddy, servidor ARM, lojas e carga.
+Na P1, no CI: a biblioteca carregou no Godot 4.7.2 do Linux e do Windows, recebeu lutas do servidor mínimo e desenhou a vida final do arquivo.
+
+**Não testado:** a biblioteca em celular, e o cliente com TLS. Também faltam servidor ARM, lojas e carga.
 
 ## Onde estão os detalhes
 
@@ -252,3 +258,4 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Na D2, por delegação do Paulo: a imagem final é a distroless `cc-debian12`, sem root e sem shell; `.sqlx` é gerada no CI a cada imagem e continua fora do Git; e a imagem é construída em todo PR que mexe em `server/` |
 | 31/12/2026 | Na D3, por delegação do Paulo: os arquivos de publicação ficam em `publicacao/`; o jogo escuta só em `127.0.0.1` até o Paulo autorizar uma porta pública; o certificado será por DNS, com o módulo do DuckDNS no Caddy, sem depender das portas 80 e 443; e o jogo é o primeiro a cair se faltar memória |
 | 31/12/2026 | Na P1, por delegação do Paulo: `Luta` ganha `vidas`, a vida cheia de cada peça, para o app desenhar sem guardar número do jogo; e o servidor mínimo é um crate à parte, com o mesmo método `Lutar`, preso a `127.0.0.1` e fora da imagem publicada |
+| 31/12/2026 | Na P1, por delegação do Paulo: o endereço do servidor fica nas configurações do projeto Godot, trocável por `override.cfg`; o renderizador é o Mobile também no Windows; o TLS do app usa o `ring`; e o pedido com `chave` é repetido sozinho até 3 vezes, com 12 s cada, quando a rede falha |

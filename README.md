@@ -15,7 +15,7 @@ Jogo de estratégia espacial com batalha automática. Você monta uma frota em v
 
 ## Estado do projeto
 
-Existem a documentação, o motor de referência em JavaScript, o protótipo, o esquema do banco, os dados da campanha e o workspace Rust de `server/`, com os crates `motor`, `contrato` e `api`, e o [servidor mínimo](server/crates/servidor_minimo/README.md) do protótipo de validação. **Ainda não há projeto Godot.** O trabalho está organizado em [issues](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues) e [fases](https://github.com/pwlimaverde/armada-atena-echo-of-stars/milestones). A ordem está em [tarefas](docs/tarefas.md).
+Existem a documentação, o motor de referência em JavaScript, o protótipo, o esquema do banco, os dados da campanha e o workspace Rust de `server/`, com os crates `motor`, `contrato` e `api`, e o [servidor mínimo](server/crates/servidor_minimo/README.md) do protótipo de validação. O [cliente](app/README.md) anima uma luta recebida do servidor, em formas simples; ainda não há as outras telas. O trabalho está organizado em [issues](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues) e [fases](https://github.com/pwlimaverde/armada-atena-echo-of-stars/milestones). A ordem está em [tarefas](docs/tarefas.md).
 
 ## Tecnologia
 
@@ -33,7 +33,7 @@ A batalha é calculada só no servidor; o jogo apenas desenha os eventos recebid
 | Pasta | Conteúdo |
 | --- | --- |
 | `server/` | Rust: motor de batalha, contrato, API e banco |
-| `app/` | Cliente para Windows e Android: `rust/` (lógica) e `godot/` (cenas) |
+| [`app/`](app/README.md) | Cliente para Windows e Android: `rust/` (lógica) e `godot/` (cenas) |
 | [`docs/`](docs/) | [Arquitetura](docs/arquitetura.md), [tarefas](docs/tarefas.md), [agentes e skills](docs/agentes.md) e [desenvolvimento na VPS](docs/vps.md) |
 | [`doc_dev/`](doc_dev/planejamento_inicial/) | Especificações iniciais, só para referência |
 

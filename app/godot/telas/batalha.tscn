@@ -3,6 +3,27 @@
 [ext_resource type="Script" path="res://telas/batalha.gd" id="1"]
 [ext_resource type="PackedScene" path="res://batalha/campo.tscn" id="2"]
 
+[sub_resource type="StyleBoxFlat" id="fundo_da_vida"]
+bg_color = Color(0.12, 0.12, 0.18, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="vida_do_jogador"]
+bg_color = Color(0.09, 0.5, 0.31, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="vida_do_rival"]
+bg_color = Color(0.72, 0.16, 0.2, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [node name="Batalha" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -48,6 +69,8 @@ text_overrun_behavior = 3
 [node name="Vida" type="ProgressBar" parent="Margem/Coluna/Painel/Jogador"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
+theme_override_styles/background = SubResource("fundo_da_vida")
+theme_override_styles/fill = SubResource("vida_do_jogador")
 max_value = 1.0
 step = 0.001
 value = 1.0
@@ -72,6 +95,8 @@ text_overrun_behavior = 3
 [node name="Vida" type="ProgressBar" parent="Margem/Coluna/Painel/Rival"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
+theme_override_styles/background = SubResource("fundo_da_vida")
+theme_override_styles/fill = SubResource("vida_do_rival")
 max_value = 1.0
 step = 0.001
 value = 1.0

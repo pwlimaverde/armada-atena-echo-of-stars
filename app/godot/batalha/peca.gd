@@ -61,12 +61,12 @@ func mover(destino: Vector3) -> void:
 
 func sofrer_dano(vida: float) -> void:
 	_mostrar_vida(vida)
-	_piscar(Color.WHITE)
+	_piscar(Color.WHITE, 0.8)
 
 
 func consertar(vida: float) -> void:
 	_mostrar_vida(vida)
-	_piscar(Color("50ff90"))
+	_piscar(Color("50ff90"), 0.2)
 
 
 func mudar_defletor(carga: float) -> void:
@@ -130,11 +130,11 @@ func _aparecer(visivel: bool) -> void:
 	_placa.visible = visivel
 
 
-func _piscar(cor: Color) -> void:
+func _piscar(cor: Color, forca: float) -> void:
 	_parar(_clarao)
 	_material.emission = cor
 	_clarao = create_tween()
-	_clarao.tween_property(_material, "emission_energy_multiplier", 0.0, 0.25).from(1.0)
+	_clarao.tween_property(_material, "emission_energy_multiplier", 0.0, 0.25).from(forca)
 
 
 func _parar(animacao: Tween) -> void:

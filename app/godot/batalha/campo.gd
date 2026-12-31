@@ -8,8 +8,10 @@ signal terminou
 const PECA: PackedScene = preload("res://batalha/peca.tscn")
 ## Entre quadrantes vizinhos. Medida do protótipo 12.
 const ESPACO: float = 6.0
-## Folga em volta das peças, para a barra de vida caber na tela.
-const FOLGA: Vector2 = Vector2(2.3, 3.4)
+## Folga em volta das peças, para o nome e a barra de vida caberem na tela.
+const FOLGA: Vector2 = Vector2(3.4, 4.2)
+## Altura da tela livre do painel de cima e do botão de baixo.
+const ALTURA_LIVRE: float = 0.72
 const DISTANCIA_MINIMA: float = 30.0
 const GIRO_DEITADO: Vector2 = Vector2(0.62, 0.27)
 const GIRO_EM_PE: Vector2 = Vector2(0.3, 0.62)
@@ -69,7 +71,7 @@ func pecas() -> Array[Peca]:
 
 func _process(delta: float) -> void:
 	_leitor.avancar(delta)
-	_enquadrar(1.0 - exp(-3.0 * delta))
+	_enquadrar(1.0 - exp(-6.0 * delta))
 
 
 func _limpar() -> void:
@@ -146,6 +148,7 @@ func _enquadrar(parte: float) -> void:
 	var cima: Vector3 = olhar.cross(direita)
 	var altura: float = tan(deg_to_rad(_camera.fov) / 2.0)
 	var largura: float = altura * tela.x / tela.y
+	altura *= ALTURA_LIVRE
 	var distancia: float = DISTANCIA_MINIMA
 	for lugar: Vector3 in lugares:
 		var ponto: Vector3 = lugar - caixa.get_center()

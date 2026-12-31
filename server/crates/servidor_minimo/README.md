@@ -10,7 +10,7 @@ Entrega por gRPC uma luta de `casos_200.jsonl`, para provar o cliente antes do j
 | --- | --- |
 | Teste do cliente, no CI | `servidor_minimo::servir(ouvinte)` no próprio teste, com porta 0. Em `app/rust`, só como `[dev-dependencies]`, por `path` |
 | CI, como programa | `cargo run --locked -p servidor_minimo`, em `server/`. A porta é 50051, ou a do primeiro argumento |
-| Windows, sem compilar | `gh run download <id> -n servidor-minimo-windows`, do workflow `Biblioteca do cliente no Windows`, e abra `servidor_minimo.exe` |
+| Windows, sem compilar | `gh run download <id> -n servidor-minimo-windows`, do workflow `Biblioteca do cliente no Windows`, e abra `servidor_minimo.exe`. Com o jogo: [passo a passo](../../../app/README.md) |
 
 ## Usar
 

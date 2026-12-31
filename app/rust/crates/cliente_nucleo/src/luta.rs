@@ -339,13 +339,15 @@ pub(crate) mod testes {
         assert_eq!(luta.eventos[0].acao, Acao::Dano { vida: 80.0 });
     }
 
+    type Estrago = fn(&mut v1::Luta);
+
     #[test]
     fn luta_que_nao_da_para_desenhar_e_recusada() {
         let dano = [
             (5, v1::TipoDeEvento::Dano, 1, 9.0),
             (6, v1::TipoDeEvento::Dano, 1, 8.0),
         ];
-        let casos: [(&str, fn(&mut v1::Luta)); 8] = [
+        let casos: [(&str, Estrago); 8] = [
             ("sem resultado", |l| l.resultado = 0),
             ("sem rival", |l| l.rival = None),
             ("sem eventos", |l| l.eventos = None),

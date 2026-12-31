@@ -29,3 +29,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Bibliotecas do jogo
+
+Vão dentro do pacote do Windows e do Android. A lista completa sai do `app/rust/Cargo.lock`; a tela ou o arquivo de créditos é da D5.
+
+| Biblioteca | Licença | Obrigação |
+| --- | --- | --- |
+| Godot 4.7.2 | MIT | Mostrar o aviso de copyright |
+| gdext (`godot`) 0.5.6 | MPL-2.0 | Dizer onde está o código dela. Mudança em arquivo dela precisa ser publicada |
+| `ring` 0.17 | Apache-2.0 e ISC | Incluir os avisos |
+| `webpki-roots` 1 | CDLA-Permissive-2.0 | Incluir a licença |
+| `tonic`, `tokio`, `uuid`, `thiserror` | MIT ou Apache-2.0 | Incluir os avisos |

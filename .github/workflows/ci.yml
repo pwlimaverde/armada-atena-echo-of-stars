@@ -267,10 +267,13 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
           sudo ln -s "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" /usr/local/bin/godot
           godot --version
-      # Na primeira vez a extensão e os textos ainda não estão registrados, e há erros esperados. Vale a segunda.
+      # Na primeira vez os textos ainda não foram gerados, e há erros esperados. Vale a segunda.
+      # Sem a lista, o Godot carrega a extensão no meio da importação e cai ao fechar.
       - name: Importar o projeto sem erro
         run: |
-          timeout 300 godot --headless --path app/godot --import > "$RUNNER_TEMP/primeira.txt" 2>&1 || true
+          mkdir -p app/godot/.godot
+          echo "res://cliente.gdextension" > app/godot/.godot/extension_list.cfg
+          timeout 300 godot --headless --path app/godot --import > "$RUNNER_TEMP/primeira.txt" 2>&1
           timeout 300 godot --headless --path app/godot --import 2>&1 | tee "$RUNNER_TEMP/importacao.txt"
           if grep -E "ERROR|WARNING" "$RUNNER_TEMP/importacao.txt"; then exit 1; fi
       - name: Assistir às lutas e comparar a vida desenhada com a do arquivo
