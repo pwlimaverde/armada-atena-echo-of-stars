@@ -97,6 +97,14 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 - **Ordem das respostas:** o servidor manda a certa primeiro. `cliente_nucleo::Academia` as embaralha uma vez por abertura do jogo, e o pedido leva o número do contrato.
 - **`VerCampanha` só nas telas da Academia e no resultado de uma lição vencida.** Com a missão 18 aberta, a primeira chamada copia a frota do jogador para o Eco. Não chame ao abrir o jogo.
 
+## Outro aparelho
+
+- **Levar:** o botão "Outro aparelho", na primeira tela, cria um código de 8 letras e números, que vale uma vez, por 10 minutos. O outro aparelho o digita em "Já tenho uma conta" ou na mesma tela. Minúscula, espaço e hífen servem.
+- **Os dois seguem conectados.** O servidor dá um token a cada aparelho.
+- **Se já houver conta no aparelho,** a tela pergunta antes de trocá-la, também quando o arquivo dela não abre. A conta daqui só sai depois que o servidor aceita o código; código errado não mexe nela.
+- **Sem repetição sozinha:** se a resposta se perder, o código pode ter sido gasto. A conta daqui continua, e é preciso criar outro código.
+- **Servidor mínimo:** não tem código. Use o do jogo.
+
 ## Montagem da frota
 
 - **Quem decide:** `cliente_nucleo::Oficina` guarda o que está montado e recusa o que não cabe, com o mesmo código do servidor. A tela `frota` só desenha. Vale o que o servidor aceitar ao salvar.
@@ -144,5 +152,7 @@ Contra o servidor de verdade, o CI cria a conta pela abertura, abre o jogo de no
 `testes/conferir_desafio.tscn` luta as 10 com prêmio do dia e pede a 11ª. A conta precisa da lição 1 vencida. No fim, o CI compara os rivais da tela com os do banco.
 
 `testes/conferir_academia.tscn` tem três modos: `--abertura=<apelido>` espera 30 s de leitura, cria a conta e assiste à luta guiada, tudo em menos de 1 minuto no relógio; sem opção, erra e acerta as lições 2 a 6; e `--fechada` vai da recusa da Arena à Academia. No fim, o CI confere no banco que cada lição pagou uma vez.
+
+`testes/conferir_codigo.tscn` tem dois modos: `--gerar` cria o código, e `--entrar=<código> --comandante=<apelido>` erra um, entra com o certo e espera o apelido. Dois aparelhos na mesma máquina são duas pastas `HOME`.
 
 O CI faz isso em todo PR e guarda as telas da luta no artefato `telas-da-luta`. No Windows, o workflow `Biblioteca do cliente no Windows` abre o jogo em uma janela e guarda `telas-da-luta-windows`. Script ou recurso novo gera `.uid` ou `.import`: versione junto. Se faltar algum, o CI falha e os entrega no artefato `arquivos-da-importacao`.

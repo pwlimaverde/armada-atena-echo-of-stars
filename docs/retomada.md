@@ -15,7 +15,8 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 - **G5 (#21):** mesclada (PR #111): tela Evolução ([como](../app/README.md#evolução-das-peças)). `Eu` ganhou `pecas`, com os custos.
 - **G6 (#22):** mesclada (PR #112): Arena, apresentação do rival e resultado com a frase ([como](../app/README.md#arena-e-resultado)). `Luta` ganhou os números, o momento decisivo e o critério do tempo. **Publique o servidor antes do app novo**, ou o resultado abre sem a frase e os números. Todo rival ainda é do computador: jogador real e o prazo de 7 dias são da R2.
 - **G7 (#23):** mesclada (PR #113): abertura com a história, luta guiada e Academia ([como](../app/README.md#abertura-e-academia)). Não muda o servidor. A campanha entra no app na G11 (#27): antes dela, `VerCampanha` precisa mostrar as lições sem antecipar a cópia do Eco.
-- **G8 (#24):** na branch `feature/24-g8-tema-nebulosa-e-sons`: tema Nebulosa, sons e os botões de som e clarões ([como](../app/README.md#tema-nebulosa-e-sons)). O critério é o Paulo aprovar o visual. Ninguém ouviu os sons ainda.
+- **G8 (#24):** mesclada (PR #114): tema Nebulosa, sons e os botões de som e clarões ([como](../app/README.md#tema-nebulosa-e-sons)). O critério é o Paulo aprovar o visual. Ninguém ouviu os sons ainda.
+- **G9 (#25):** na branch `feature/25-g9-conta-em-outro-pc` (PR #115): código de uso único para levar a conta a outro aparelho ([como](../app/README.md#outro-aparelho)). **Publique o servidor antes do app novo.** Falta conferir entre dois PCs reais; o celular fica para a A1.
 
 ## Pedido do Paulo em vigor
 
@@ -26,7 +27,7 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 ## Ordem que falta
 
-D4, D7, R1 → G9 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
+D4, D7, R1 → G10 a G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
 
 O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador manual, sem Steam.
 
@@ -34,6 +35,6 @@ O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador m
 
 ```sh
 git fetch origin
-git switch feature/24-g8-tema-nebulosa-e-sons
+git switch feature/25-g9-conta-em-outro-pc
 gh pr checks
 ```

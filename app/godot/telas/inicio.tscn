@@ -96,11 +96,19 @@ size_flags_horizontal = 4
 max_length = 64
 alignment = 1
 
-[node name="Criar" type="Button" parent="Margem/Coluna/Conta"]
+[node name="Botoes" type="HFlowContainer" parent="Margem/Coluna/Conta"]
+layout_mode = 2
+alignment = 1
+
+[node name="Criar" type="Button" parent="Margem/Coluna/Conta/Botoes"]
 custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
-size_flags_horizontal = 4
 text = "CONTA_CRIAR"
+
+[node name="JaJoga" type="Button" parent="Margem/Coluna/Conta/Botoes"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+text = "CONTA_JA_JOGO"
 
 [node name="Tentar" type="Button" parent="Margem/Coluna"]
 visible = false
@@ -132,6 +140,11 @@ text = "INICIO_FROTA"
 custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
 text = "INICIO_ACADEMIA"
+
+[node name="Aparelho" type="Button" parent="Margem/Coluna/Botoes"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+text = "INICIO_APARELHO"
 
 [node name="Som" type="Button" parent="Margem/Coluna/Botoes"]
 custom_minimum_size = Vector2(320, 96)

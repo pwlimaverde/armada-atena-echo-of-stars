@@ -14,6 +14,7 @@ mod pedido;
 mod placas;
 mod rede;
 mod resumo;
+mod vinculo;
 
 pub use academia::{Academia, Licao, Opcao};
 pub use conta::{Cofre, Token};
@@ -30,3 +31,4 @@ pub use pedido::{Escolha, ForcaDoTreino, LutaPendente, PedidoDeLuta};
 pub use placas::{Area, Corpo, Placa, arrumar};
 pub use rede::{Conexao, Plataforma};
 pub use resumo::{MotivoDoRival, NaveDaFrota, Resumo};
+pub use vinculo::CodigoDeVinculo;

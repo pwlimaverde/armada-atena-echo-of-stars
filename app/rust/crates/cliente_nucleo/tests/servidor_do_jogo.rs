@@ -202,4 +202,22 @@ async fn conta_nova_vence_a_licao_1_e_treina() {
     let mut leitor = Leitor::novo(luta);
     assert!(!leitor.pular().is_empty());
     assert!(leitor.terminou());
+
+    // RF15: o código leva a mesma conta a outro aparelho, uma vez, e este segue conectado.
+    let codigo = conexao.criar_codigo().await.unwrap();
+    assert_eq!(codigo.validade.as_secs(), 600);
+    let digitado = codigo.em_grupos().to_lowercase();
+    let token = conexao
+        .entrar_com_codigo(&digitado, Plataforma::Dev)
+        .await
+        .unwrap();
+    let outro = conexao.clone().com_token(&token).unwrap();
+    assert_eq!(
+        outro.ver_jogador().await.unwrap(),
+        conexao.ver_jogador().await.unwrap()
+    );
+    let de_novo = conexao.entrar_com_codigo(&digitado, Plataforma::Dev).await;
+    assert_eq!(codigo_do_servidor(de_novo), "codigo_invalido");
+    let curto = conexao.entrar_com_codigo("abc", Plataforma::Dev).await;
+    assert_eq!(codigo_do_servidor(curto), "codigo_malformado");
 }

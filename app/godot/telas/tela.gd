@@ -8,10 +8,15 @@ signal pediu_voltar
 signal pediu_troca(nome: Nome)
 
 ## Tela nova entra aqui e em `Principal.CENAS`.
-enum Nome { INICIO, BATALHA, FROTA, EVOLUCAO, DESAFIO, RESULTADO, ACADEMIA, LICAO }
+enum Nome { INICIO, BATALHA, FROTA, EVOLUCAO, DESAFIO, RESULTADO, ACADEMIA, LICAO, CODIGO }
 
 ## 48 dp.
 const LADO_MINIMO: float = 96.0
+
+
+## Falso enquanto a tela espera uma resposta que não pode chegar em outra.
+func pode_sair() -> bool:
+	return true
 
 
 ## A frase do servidor ou, sem ela, a do app para o código.

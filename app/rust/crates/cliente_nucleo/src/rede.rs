@@ -16,6 +16,7 @@ use crate::evolucao::Mudanca;
 use crate::frota::{Formacao, Jogador, Vaga};
 use crate::luta::Luta;
 use crate::pedido::{Escolha, PedidoDeLuta};
+use crate::vinculo::CodigoDeVinculo;
 
 const PRAZO_DA_CONEXAO: Duration = Duration::from_secs(5);
 /// Um pouco mais que o do servidor, que é de 10 s: quem desiste primeiro é ele.
@@ -35,6 +36,16 @@ pub enum Plataforma {
     Steam,
     /// Fora das lojas.
     Dev,
+}
+
+impl From<Plataforma> for v1::Plataforma {
+    fn from(plataforma: Plataforma) -> Self {
+        match plataforma {
+            Plataforma::Android => Self::Android,
+            Plataforma::Steam => Self::Steam,
+            Plataforma::Dev => Self::Dev,
+        }
+    }
 }
 
 /// O canal do app com o servidor: um só, reaproveitado, que reconecta sozinho.
@@ -102,17 +113,47 @@ impl Conexao {
     /// Devolve o token, que o servidor só mostra esta vez. Não se repete sozinho:
     /// sem `chave`, a repetição poderia criar outra conta.
     pub async fn criar_conta(&self, apelido: &str, plataforma: Plataforma) -> Result<Token, Erro> {
-        let plataforma = match plataforma {
-            Plataforma::Android => v1::Plataforma::Android,
-            Plataforma::Steam => v1::Plataforma::Steam,
-            Plataforma::Dev => v1::Plataforma::Dev,
-        };
         let pedido = self.montar(v1::CriarContaPedido {
             apelido: apelido.to_owned(),
-            plataforma: plataforma.into(),
+            plataforma: v1::Plataforma::from(plataforma).into(),
         });
         let mut cliente = self.cliente.clone();
         let resposta = self.esperar(cliente.criar_conta(pedido)).await?;
+        Token::ler(&resposta.token)
+            .ok_or_else(|| Erro::RespostaInvalida("token malformado".to_owned()))
+    }
+
+    /// O código para usar esta conta em outro aparelho. Repetir só troca o anterior.
+    pub async fn criar_codigo(&self) -> Result<CodigoDeVinculo, Erro> {
+        let resposta = self
+            .repetir(|| {
+                let mut cliente = self.cliente.clone();
+                let pedido = self.montar(v1::CriarCodigoPedido {});
+                async move { cliente.criar_codigo(pedido).await }
+            })
+            .await?;
+        CodigoDeVinculo::ler(resposta)
+            .ok_or_else(|| Erro::RespostaInvalida("código malformado".to_owned()))
+    }
+
+    /// Gasta o código e devolve o token deste aparelho. Não se repete sozinho: se só a
+    /// resposta se perdeu, o código já foi gasto.
+    pub async fn entrar_com_codigo(
+        &self,
+        codigo: &str,
+        plataforma: Plataforma,
+    ) -> Result<Token, Erro> {
+        // Quem entra é o dono do código, e não o da conta que está aqui.
+        let sem_token = Self {
+            autorizacao: None,
+            ..self.clone()
+        };
+        let pedido = sem_token.montar(v1::EntrarComCodigoPedido {
+            codigo: codigo.to_owned(),
+            plataforma: v1::Plataforma::from(plataforma).into(),
+        });
+        let mut cliente = self.cliente.clone();
+        let resposta = self.esperar(cliente.entrar_com_codigo(pedido)).await?;
         Token::ler(&resposta.token)
             .ok_or_else(|| Erro::RespostaInvalida("token malformado".to_owned()))
     }

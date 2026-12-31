@@ -60,6 +60,12 @@ impl Cofre {
         }
     }
 
+    /// Verdadeiro também se o arquivo não abre: pode ser a única cópia da conta, e
+    /// guardar outra passa por cima dele.
+    pub fn ocupado(&self) -> bool {
+        !matches!(self.ler(), Ok(None))
+    }
+
     /// Confere se dá para gravar, sem tocar na conta atual. Chame antes de criar a
     /// conta: o servidor não mostra o token de novo.
     pub fn conferir(&self) -> Result<(), Erro> {
@@ -128,12 +134,14 @@ mod testes {
     fn a_conta_continua_ao_abrir_de_novo() {
         let pasta = Pasta::nova();
         assert_eq!(pasta.cofre().ler().unwrap(), None);
+        assert!(!pasta.cofre().ocupado());
         let (antigo, atual) = (Token::ler("a1").unwrap(), Token::ler("b2").unwrap());
 
         pasta.cofre().guardar(&antigo).unwrap();
         pasta.cofre().guardar(&atual).unwrap();
 
         assert_eq!(pasta.cofre().ler().unwrap(), Some(atual));
+        assert!(pasta.cofre().ocupado());
     }
 
     #[test]
@@ -157,6 +165,7 @@ mod testes {
         cofre.guardar(&Token::ler("a1").unwrap()).unwrap();
         fs::write(&cofre.arquivo, "").unwrap();
         assert_eq!(cofre.ler().unwrap_err().codigo(), "conta_nao_lida");
+        assert!(cofre.ocupado());
 
         // Um arquivo no lugar da pasta.
         let preso = Cofre::novo(cofre.arquivo.join("conta.token"));
