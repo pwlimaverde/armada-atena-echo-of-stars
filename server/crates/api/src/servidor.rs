@@ -14,17 +14,18 @@ use axum::routing::get;
 use axum::serve::ListenerExt;
 use axum::{Json, Router, middleware};
 use contrato::v1::jogo_server::JogoServer;
-use motor::Constantes;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio::net::TcpListener;
 use tokio::time::timeout;
 use tonic::Status;
+use tonic::codec::CompressionEncoding;
 use tonic::service::Routes;
 
 use crate::erro::Erro;
 use crate::grpc::ServicoJogo;
-use crate::regras::{Regras, constantes};
+use crate::motor_ativo::MotorAtivo;
+use crate::regras::{CONSTANTES, Regras};
 use crate::versao::Versao;
 use crate::{banco, registro};
 
@@ -70,7 +71,7 @@ pub async fn servir(
     let rotas = rotas(
         banco,
         Regras::embutidas()?,
-        constantes().map_err(io::Error::other)?,
+        MotorAtivo::ler(CONSTANTES).map_err(io::Error::other)?,
         opcoes,
     );
     axum::serve(
@@ -81,9 +82,11 @@ pub async fn servir(
     .await
 }
 
-fn rotas(banco: PgPool, regras: Regras, constantes: Constantes, opcoes: Opcoes) -> Router {
+fn rotas(banco: PgPool, regras: Regras, motor: MotorAtivo, opcoes: Opcoes) -> Router {
     let prazo = opcoes.prazo;
-    let jogo = JogoServer::new(ServicoJogo::novo(banco.clone(), regras, constantes, opcoes))
+    let jogo = JogoServer::new(ServicoJogo::novo(banco.clone(), regras, motor, opcoes))
+        // Só para o app que diz aceitar. A resposta da luta cai a uma fração.
+        .send_compressed(CompressionEncoding::Gzip)
         .max_decoding_message_size(MAIOR_MENSAGEM);
     Routes::new(jogo)
         .into_axum_router()

@@ -7,41 +7,47 @@ use std::time::{Instant, SystemTime};
 use axum::extract::ConnectInfo;
 use contrato::v1;
 use contrato::v1::jogo_server::Jogo;
-use motor::Constantes;
+use motor::batalha::{Disparo, Evento, Fim, TipoDeEvento, Vencedor};
+use motor::constantes::Arma;
+use motor::formacao::Codigo;
 use sqlx::PgPool;
 use tonic::metadata::MetadataMap;
 use tonic::{Extensions, Request, Response, Status};
 use uuid::Uuid;
 
+use crate::arena::{self, Forca, Luta, Pedido, Tipo, TipoGravado};
 use crate::conta::{Apelido, Plataforma};
 use crate::erro::{Erro, Motivo};
 use crate::eu::{Eu, NaveSalva, Troca};
 use crate::formacoes::{self, Montagem, Vaga};
-use crate::limites::{ContasPorDia, FalhasDeToken, PorMinuto};
+use crate::limites::{ContasPorDia, FalhasDeToken, PorMinuto, UmaLutaPorSegundo};
+use crate::motor_ativo::MotorAtivo;
 use crate::pecas::{self, Peca};
 use crate::regras::Regras;
 use crate::servidor::Opcoes;
 use crate::versao::Versao;
-use crate::{banco, conta, eu};
+use crate::{banco, conta, eu, time};
 
 pub struct ServicoJogo {
     banco: PgPool,
     regras: Regras,
-    constantes: Constantes,
+    motor: MotorAtivo,
     opcoes: Opcoes,
     por_minuto: PorMinuto,
+    uma_luta_por_segundo: UmaLutaPorSegundo,
     falhas_de_token: FalhasDeToken,
     contas_por_dia: ContasPorDia,
 }
 
 impl ServicoJogo {
-    pub fn novo(banco: PgPool, regras: Regras, constantes: Constantes, opcoes: Opcoes) -> Self {
+    pub fn novo(banco: PgPool, regras: Regras, motor: MotorAtivo, opcoes: Opcoes) -> Self {
         Self {
             banco,
             regras,
-            constantes,
+            motor,
             opcoes,
             por_minuto: PorMinuto::default(),
+            uma_luta_por_segundo: UmaLutaPorSegundo::default(),
             falhas_de_token: FalhasDeToken::default(),
             contas_por_dia: ContasPorDia::default(),
         }
@@ -248,7 +254,14 @@ impl Jogo for ServicoJogo {
             })
             .collect();
         let montagem = Montagem::ler(naves, mensagem.modulos)?;
-        formacoes::salvar(&self.banco, &self.constantes, jogador, vaga, &montagem).await?;
+        formacoes::salvar(
+            &self.banco,
+            self.motor.constantes(),
+            jogador,
+            vaga,
+            &montagem,
+        )
+        .await?;
         self.eu(jogador).await
     }
 
@@ -261,8 +274,28 @@ impl Jogo for ServicoJogo {
             .await?;
         let mensagem = pedido.into_inner();
         let vaga = Vaga::ler(mensagem.rank, mensagem.vaga)?;
-        formacoes::ativar(&self.banco, &self.constantes, jogador, vaga).await?;
+        formacoes::ativar(&self.banco, self.motor.constantes(), jogador, vaga).await?;
         self.eu(jogador).await
+    }
+
+    async fn lutar(&self, pedido: Request<v1::LutarPedido>) -> Result<Response<v1::Luta>, Status> {
+        let jogador = self
+            .identificar(pedido.metadata(), pedido.extensions())
+            .await?;
+        let pedido = ler_luta(&pedido.into_inner())?;
+        let limite = &self.uma_luta_por_segundo;
+        if !limite.permitir(jogador, pedido.chave, Instant::now()) {
+            return Err(Erro::recusa(
+                Motivo::PedidosDemais,
+                "lutas_demais",
+                "Espere um segundo para lutar de novo.",
+            )
+            .into());
+        }
+        let agora = SystemTime::now();
+        let (motor, regras) = (&self.motor, &self.regras);
+        let luta = arena::lutar(&self.banco, motor, regras, jogador, &pedido, agora).await?;
+        Ok(Response::new(luta.into()))
     }
 }
 
@@ -277,6 +310,144 @@ fn plataforma(recebida: v1::Plataforma) -> Result<Plataforma, Erro> {
             "O jogo não informou a plataforma.",
         )),
     }
+}
+
+fn ler_luta(mensagem: &v1::LutarPedido) -> Result<Pedido, Erro> {
+    let malformado =
+        |codigo, mensagem: &str| Erro::recusa(Motivo::PedidoMalformado, codigo, mensagem);
+    let chave = Uuid::parse_str(&mensagem.chave)
+        .map_err(|_| malformado("chave_invalida", "O jogo não identificou a luta."))?;
+    let tipo = match (mensagem.tipo(), mensagem.forca()) {
+        (v1::TipoDeLuta::Premio, _) => Tipo::Premio,
+        (v1::TipoDeLuta::Treino, v1::ForcaDoTreino::Facil) => Tipo::Treino(Forca::Facil),
+        (v1::TipoDeLuta::Treino, v1::ForcaDoTreino::Parecido) => Tipo::Treino(Forca::Parecido),
+        (v1::TipoDeLuta::Treino, v1::ForcaDoTreino::Dificil) => Tipo::Treino(Forca::Dificil),
+        (v1::TipoDeLuta::Treino, v1::ForcaDoTreino::NaoInformada) => {
+            return Err(malformado("forca_invalida", "Escolha a força do treino."));
+        }
+        (v1::TipoDeLuta::NaoInformado, _) => {
+            return Err(malformado("tipo_invalido", "Escolha o tipo da luta."));
+        }
+    };
+    Ok(Pedido { chave, tipo })
+}
+
+impl From<Luta> for v1::Luta {
+    fn from(luta: Luta) -> Self {
+        let tipo = match luta.tipo {
+            TipoGravado::Premio => v1::TipoDeLuta::Premio,
+            TipoGravado::Treino => v1::TipoDeLuta::Treino,
+        };
+        let resultado = match luta.resultado.vencedor {
+            Vencedor::A => v1::ResultadoDaLuta::Vitoria,
+            Vencedor::B => v1::ResultadoDaLuta::Derrota,
+            Vencedor::Empate => v1::ResultadoDaLuta::Empate,
+        };
+        let como = match luta.resultado.fim {
+            Fim::NaveMaeDestruida => v1::FimDaLuta::NaveMaeDestruida,
+            Fim::Tempo => v1::FimDaLuta::Tempo,
+        };
+        Self {
+            id: luta.id.to_string(),
+            motor: luta.motor,
+            tipo: tipo.into(),
+            rival: Some(v1::Rival {
+                apelido: luta.rival.apelido,
+                nivel: luta.rival.nivel.into(),
+                nivel_medio: luta.rival.nivel_medio,
+                computador: true,
+                motivo: v1::MotivoDoRival::Computador.into(),
+                tema: luta.rival.tema,
+            }),
+            time_a: luta.time_a.iter().map(peca_da_luta).collect(),
+            time_b: luta.time_b.iter().map(peca_da_luta).collect(),
+            resultado: resultado.into(),
+            como: como.into(),
+            passos: luta.resultado.passos,
+            eventos: Some(eventos(&luta.resultado.eventos)),
+            ganhou: Some(v1::Ganho {
+                xp: luta.ganhou.xp.into(),
+                moedas: luta.ganhou.moedas.into(),
+            }),
+            eu: Some(v1::Placar {
+                nivel: luta.eu.nivel.into(),
+                xp: luta.eu.xp,
+                moedas: luta.eu.moedas,
+                lutas_restantes: luta.eu.lutas_restantes,
+            }),
+        }
+    }
+}
+
+fn peca_da_luta(peca: &motor::Peca) -> v1::PecaDaLuta {
+    // O motor usa -1 no setor do módulo, que não ocupa lugar no cubo.
+    let modulo = matches!(peca.codigo, Codigo::Modulo(_));
+    v1::PecaDaLuta {
+        peca: time::codigo(peca.codigo).to_owned(),
+        setor: if modulo { 0 } else { peca.setor.into() },
+        espaco: peca.espaco.into(),
+        nivel: peca.nivel.into(),
+        atributos: time::atributos(peca),
+        defletor: peca.defletor.into(),
+    }
+}
+
+/// Uma linha por evento, em colunas de mesmo tamanho.
+fn eventos(lista: &[Evento]) -> v1::EventosDaLuta {
+    let mut colunas = v1::EventosDaLuta::default();
+    for evento in lista {
+        let (mut alvo, mut celula, mut disparo, mut valor) = (0, 0, v1::Disparo::NaoInformado, 0.0);
+        let tipo = match evento.tipo {
+            TipoDeEvento::Avanco { celula: destino } => {
+                celula = destino;
+                v1::TipoDeEvento::Avanco
+            }
+            TipoDeEvento::Tiro {
+                alvo: atingida,
+                disparo: saiu,
+            } => {
+                alvo = atingida;
+                disparo = match saiu {
+                    Disparo::Arma(Arma::Laser) => v1::Disparo::Laser,
+                    Disparo::Arma(Arma::Missil) => v1::Disparo::Missil,
+                    Disparo::Arma(Arma::Bomba) => v1::Disparo::Bomba,
+                    Disparo::Pulso => v1::Disparo::Pulso,
+                };
+                v1::TipoDeEvento::Tiro
+            }
+            TipoDeEvento::Dano { vida } => {
+                valor = vida;
+                v1::TipoDeEvento::Dano
+            }
+            TipoDeEvento::Conserto { vida } => {
+                valor = vida;
+                v1::TipoDeEvento::Conserto
+            }
+            TipoDeEvento::Defletor { carga } => {
+                valor = carga;
+                v1::TipoDeEvento::Defletor
+            }
+            TipoDeEvento::Queda => v1::TipoDeEvento::Queda,
+            TipoDeEvento::Volta {
+                vida,
+                celula: destino,
+            } => {
+                valor = vida;
+                celula = destino;
+                v1::TipoDeEvento::Volta
+            }
+            TipoDeEvento::Destruicao => v1::TipoDeEvento::Destruicao,
+        };
+        colunas.passos.push(evento.passo);
+        colunas.tipos.push(tipo.into());
+        // Poucas dezenas de peças e de quadrantes: cabem com folga.
+        colunas.pecas.push(evento.peca as u32);
+        colunas.alvos.push(alvo as u32);
+        colunas.celulas.push(celula as u32);
+        colunas.disparos.push(disparo.into());
+        colunas.valores.push(valor);
+    }
+    colunas
 }
 
 impl From<Eu> for v1::Eu {

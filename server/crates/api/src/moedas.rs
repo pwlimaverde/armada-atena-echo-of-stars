@@ -1,4 +1,4 @@
-//! Saldo do jogador. Todo gasto grava o saldo e o `movimento_moedas` juntos.
+//! Saldo do jogador. Todo gasto ou ganho grava o saldo e o `movimento_moedas` juntos.
 
 use sqlx::PgTransaction;
 use uuid::Uuid;
@@ -57,5 +57,37 @@ impl Saldo {
         .execute(&mut **transacao)
         .await?;
         Ok(())
+    }
+
+    /// Prêmio ganho jogando. `motivo` e `referencia` como em [`Self::gastar`].
+    pub async fn receber(
+        self,
+        transacao: &mut PgTransaction<'_>,
+        valor: i32,
+        motivo: &str,
+        referencia: &str,
+    ) -> Result<(), Erro> {
+        sqlx::query!(
+            "UPDATE jogador SET moedas = moedas + $2 WHERE id = $1",
+            self.jogador,
+            valor
+        )
+        .execute(&mut **transacao)
+        .await?;
+        sqlx::query!(
+            "INSERT INTO movimento_moedas (jogador_id, valor, motivo, referencia)
+             VALUES ($1, $2, $3, $4)",
+            self.jogador,
+            valor,
+            motivo,
+            referencia
+        )
+        .execute(&mut **transacao)
+        .await?;
+        Ok(())
+    }
+
+    pub fn jogador(&self) -> Uuid {
+        self.jogador
     }
 }

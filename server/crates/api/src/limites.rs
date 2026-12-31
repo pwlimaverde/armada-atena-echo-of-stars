@@ -14,6 +14,7 @@ use uuid::Uuid;
 const PEDIDOS_POR_MINUTO: usize = 60;
 const FALHAS_PARA_AVISAR: usize = 30;
 const CONTAS_POR_DIA: u32 = 5;
+const ENTRE_LUTAS: Duration = Duration::from_secs(1);
 const MINUTO: Duration = Duration::from_secs(60);
 
 /// Os dados seguem válidos depois de um pânico: cada mudança é uma operação só.
@@ -69,6 +70,19 @@ impl PorMinuto {
         }
         da_conta.push_back(agora);
         true
+    }
+}
+
+/// Uma luta por segundo por conta. Repetir a mesma chave é livre, para o jogo
+/// recuperar logo a resposta que se perdeu.
+#[derive(Default)]
+pub struct UmaLutaPorSegundo(Mutex<HashMap<Uuid, (Instant, Uuid)>>);
+
+impl UmaLutaPorSegundo {
+    pub fn permitir(&self, conta: Uuid, chave: Uuid, agora: Instant) -> bool {
+        let mut lutas = travar(&self.0);
+        lutas.retain(|_, (quando, _)| agora.duration_since(*quando) < ENTRE_LUTAS);
+        lutas.entry(conta).or_insert((agora, chave)).1 == chave
     }
 }
 
@@ -177,6 +191,20 @@ mod testes {
         assert!(limite.permitir(Uuid::from_u128(2), inicio + Duration::from_millis(59_999)));
         assert!(limite.permitir(conta, inicio + MINUTO));
         assert!(!limite.permitir(conta, inicio + MINUTO));
+    }
+
+    #[test]
+    fn segunda_luta_no_segundo_e_recusada_mas_repetir_a_chave_nao() {
+        let limite = UmaLutaPorSegundo::default();
+        let (conta, outra) = (Uuid::from_u128(1), Uuid::from_u128(2));
+        let (chave, nova) = (Uuid::from_u128(3), Uuid::from_u128(4));
+        let inicio = Instant::now();
+
+        assert!(limite.permitir(conta, chave, inicio));
+        assert!(limite.permitir(conta, chave, inicio));
+        assert!(!limite.permitir(conta, nova, inicio + Duration::from_millis(999)));
+        assert!(limite.permitir(outra, nova, inicio));
+        assert!(limite.permitir(conta, nova, inicio + ENTRE_LUTAS));
     }
 
     #[test]

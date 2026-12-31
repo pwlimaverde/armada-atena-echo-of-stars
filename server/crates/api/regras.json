@@ -5,6 +5,19 @@
     "subir_ao_nivel_2": 100,
     "subir_ao_nivel_3": 250
   },
+  "arena": {
+    "vitoria": { "xp": 20, "moedas": 30 },
+    "derrota_ou_empate": { "xp": 10, "moedas": 10 },
+    "diferenca_de_nivel_medio": 0.1,
+    "dias_sem_repetir_rival": 3,
+    "pontuacao": { "inicial": 1000, "por_luta": 25, "peso_no_nivel_9": 32, "escala_no_nivel_9": 400 }
+  },
+  "treino": {
+    "facil": { "posicao": 5, "diferenca_de_nivel_medio": -0.3 },
+    "parecido": { "posicao": 30, "diferenca_de_nivel_medio": 0 },
+    "dificil": { "posicao": 52, "diferenca_de_nivel_medio": 0.3 },
+    "rodizio": { "salto": 7, "posicoes": 11, "recuo": 5 }
+  },
   "conta_nova": {
     "modelos": [
       { "peca": "fc", "atributos": "L" },
