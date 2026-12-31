@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Publica o jogo e volta à versão anterior, só baixando imagens. Roteiro: docs/publicacao.md.
 set -euo pipefail
+# O cron não traz as pastas do root, onde fica o iptables.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 shopt -s inherit_errexit
 umask 077
 cd "$(dirname "$(readlink -f "$0")")"

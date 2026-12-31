@@ -6,6 +6,8 @@ set -euo pipefail
 : "${SENHA_API:?defina SENHA_API}"
 
 psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -qAtX -v ON_ERROR_STOP=1 --single-transaction -f - <<'SQL'
+-- O dono do banco é o usuário do servidor: nada criado por ele pode ser chamado aqui.
+SET search_path = pg_catalog;
 \getenv senha SENHA_API
 SET lock_timeout = '10s';
 SELECT 'CREATE ROLE armada_api' WHERE to_regrole('armada_api') IS NULL \gexec

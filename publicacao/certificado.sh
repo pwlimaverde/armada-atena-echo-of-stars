@@ -5,6 +5,8 @@
 #   ca/ca.pem              certificado da autoridade, que o app embute. Não é segredo, mas traz o domínio
 #   certificado/folha.pem  certificado do endereço e a chave dele. É só isto que a entrada lê
 set -euo pipefail
+# O cron não traz as pastas do root, onde fica o iptables.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 shopt -s inherit_errexit
 umask 077
 cd "$(dirname "$(readlink -f "$0")")"

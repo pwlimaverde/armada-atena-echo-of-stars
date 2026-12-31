@@ -3,6 +3,8 @@
 # a própria máquina, nem com os outros sistemas, nem com a internet. Roteiro: docs/publicacao.md.
 # Toda regra cita a ponte "armada0", só do jogo (compose.yaml). Nenhuma outra é tocada.
 set -euo pipefail
+# O cron não traz as pastas do root, onde fica o iptables.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 cd "$(dirname "$(readlink -f "$0")")"
 
 PONTE=armada0

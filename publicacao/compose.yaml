@@ -73,6 +73,9 @@ services:
     volumes: ["./caddy:/etc/caddy:ro", "entrada:/data"]
     networks: [interna, externa]
     ports: ["127.0.0.1:${PORTA_LOCAL:-8480}:8080"]
+    environment:
+      # O Go recolhe memória antes de bater no teto do contêiner.
+      GOMEMLIMIT: 100MiB
     read_only: true
     # O programa da imagem tem esta permissão gravada e não abre sem ela.
     cap_add: [NET_BIND_SERVICE]
