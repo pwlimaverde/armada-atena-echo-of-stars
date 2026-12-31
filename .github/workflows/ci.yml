@@ -437,6 +437,8 @@ jobs:
           printf 'liberar|bo:1|-30\nliberar|fi:1|-30\nsubir|fi:2|-100\nsubir|br:2|-100\n' | diff - "$RUNNER_TEMP/gastos.txt"
 
           echo "== desafiar pela tela até o fim das lutas do dia: 10 rivais diferentes e do mesmo nível, e a 11ª vira treino"
+          # O servidor aceita 60 pedidos por minuto por conta, e as etapas anteriores já gastaram parte.
+          sleep 60
           # Antes da luta, o que o servidor manda não fala do rival.
           "$RUNNER_TEMP/grpcurl" -max-time 10 -emit-defaults -cacert "$RUNNER_TEMP/https/ca/ca.pem" -import-path server/crates/contrato/proto \
             -proto armada/v1/jogo.proto -H 'x-versao: 0.1.0' -H "authorization: Bearer $token" \
