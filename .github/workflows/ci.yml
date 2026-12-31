@@ -30,6 +30,7 @@ jobs:
     outputs:
       servidor: ${{ steps.pastas.outputs.servidor }}
       cliente: ${{ steps.pastas.outputs.cliente }}
+      jogo: ${{ steps.pastas.outputs.jogo }}
       aceite: ${{ steps.pastas.outputs.aceite }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,6 +41,7 @@ jobs:
           existe() { if "${@:2}"; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"; }
           existe servidor test -f server/Cargo.toml
           existe cliente test -f app/rust/Cargo.toml
+          existe jogo test -f app/godot/project.godot
           # O teste nasce na M4. Sem esta busca, o cargo passaria com zero testes.
           existe aceite grep -rqs "fn motor_igual_ao_javascript" server/crates/motor
 
@@ -83,6 +85,8 @@ jobs:
           node $gerar frotas | cmp - server/crates/api/testes/frotas_do_computador.jsonl
       - name: Campanha e Academia iguais às de doc_dev
         run: tr -d '\r' < doc_dev/planejamento_inicial/servidor/dados/campanha_e_academia.json | cmp - server/crates/api/dados/campanha_e_academia.json
+      - name: Vidas das lutas do servidor mínimo iguais às geradas
+        run: node server/crates/servidor_minimo/testes/gerar_vidas.js | cmp - server/crates/servidor_minimo/testes/vidas.jsonl
       - name: Números da Arena e do treino, lições e missões iguais aos do protótipo
         run: node server/crates/api/testes/conferir_regras.js
 
@@ -159,6 +163,29 @@ jobs:
           jq -e '.rival.computador and (.timeB | length) > 2 and .ganhou.xp >= 10 and .eu.lutasRestantes == 9' "$RUNNER_TEMP/luta.json"
           pkill -TERM -x api
           wait "$servidor"
+      # O programa da P1, que não entra na imagem: sem banco, e a luta padrão termina com as vidas do arquivo.
+      - name: Servidor mínimo entrega a luta gravada, com a vida final do arquivo
+        run: |
+          timeout 60 target/debug/servidor_minimo &
+          servidor=$!
+          for _ in {1..30}; do
+            if (: < /dev/tcp/127.0.0.1/50051) 2> /dev/null; then break; fi
+            sleep 1
+          done
+          "$RUNNER_TEMP/grpcurl" -plaintext -max-time 10 -import-path crates/contrato/proto -proto armada/v1/jogo.proto \
+            -d '{"chave": "00000000-0000-4000-8000-000000000042"}' 127.0.0.1:50051 armada.v1.Jogo/Lutar > "$RUNNER_TEMP/gravada.json"
+          jq -c '
+            .vidas as $cheias
+            | reduce ([.eventos.tipos, .eventos.pecas, .eventos.valores] | transpose[]
+                      | select(.[0] | IN("TIPO_DE_EVENTO_DANO", "TIPO_DE_EVENTO_CONSERTO", "TIPO_DE_EVENTO_VOLTA")))
+                as [$tipo, $peca, $vida] ($cheias; .[$peca] = $vida)
+          ' "$RUNNER_TEMP/gravada.json" | tee "$RUNNER_TEMP/finais.json"
+          jq -e --slurpfile obtidas "$RUNNER_TEMP/finais.json" \
+            'select(.id == 42) | (.finais | length) == 12 and .finais == $obtidas[0]' \
+            crates/servidor_minimo/testes/vidas.jsonl
+          kill "$servidor"
+      - name: Campo mudado no contrato quebra a compilação do servidor
+        run: ../.github/scripts/contrato_quebra.sh server api
 
   aceite:
     name: aceite do motor (5.000 casos)
@@ -200,11 +227,117 @@ jobs:
       - *fmt
       - *clippy
       - *testes
+      - name: Campo mudado no contrato quebra a compilação do app
+        run: ../../.github/scripts/contrato_quebra.sh app/rust cliente_nucleo
+      # Sem o motor, não há como calcular resultado no app.
+      - name: O app não depende do motor
+        run: |
+          cargo tree --locked --edges normal,build > "$RUNNER_TEMP/arvore.txt"
+          grep -q "contrato v" "$RUNNER_TEMP/arvore.txt"
+          if grep -E "(motor|servidor_minimo) v" "$RUNNER_TEMP/arvore.txt"; then exit 1; fi
+
+  jogo:
+    name: jogo no Godot (importação, luta e telas)
+    needs: detectar
+    if: needs.detectar.outputs.jogo == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - *checkout
+      - *rust
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            app/rust
+            server
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Compilar a extensão e o servidor mínimo
+        run: |
+          (cd app/rust && cargo build --locked -p cliente_godot)
+          (cd server && cargo build --locked -p servidor_minimo)
+          mkdir -p app/godot/bin
+          cp app/rust/target/debug/libcliente_godot.so app/godot/bin/
+      - name: Instalar o Godot 4.7.2
+        run: |
+          curl --silent --show-error --fail --location --max-time 180 --retry 3 -o "$RUNNER_TEMP/godot.zip" \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          sudo ln -s "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      # Na primeira vez os textos ainda não foram gerados, e há erros esperados. Vale a segunda.
+      # Sem a lista, o Godot carrega a extensão no meio da importação e cai ao fechar.
+      - name: Importar o projeto sem erro
+        run: |
+          mkdir -p app/godot/.godot
+          echo "res://cliente.gdextension" > app/godot/.godot/extension_list.cfg
+          timeout 300 godot --headless --path app/godot --import > "$RUNNER_TEMP/primeira.txt" 2>&1
+          timeout 300 godot --headless --path app/godot --import 2>&1 | tee "$RUNNER_TEMP/importacao.txt"
+          if grep -E "ERROR|WARNING" "$RUNNER_TEMP/importacao.txt"; then exit 1; fi
+      - name: Assistir às lutas e comparar a vida desenhada com a do arquivo
+        run: |
+          timeout 1200 server/target/debug/servidor_minimo &
+          assistir() {
+            timeout 600 "$@" 2>&1 | tee "$RUNNER_TEMP/luta.txt"
+            if grep -E "ERROR|WARNING" "$RUNNER_TEMP/luta.txt"; then exit 1; fi
+            grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/luta.txt"
+          }
+          comparar() { node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl "$1"; }
+          conferir="--path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn --"
+          # shellcheck disable=SC2086
+          assistir godot --headless $conferir --casos=42,0,7,41,120,199
+          comparar 6
+          assistir godot --headless $conferir --casos=42,7 --pular
+          comparar 2
+          kill %1
+      # Sem placa de vídeo: o Mesa desenha por software. Prova a aparência, não o desempenho.
+      - name: Capturar as telas da luta, deitada e em pé
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb mesa-vulkan-drivers libgl1 libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon0 > /dev/null
+          timeout 1200 server/target/debug/servidor_minimo &
+          for tela in deitada:1280x720 em_pe:720x1280; do
+            pasta="$RUNNER_TEMP/telas/${tela%%:*}"
+            mkdir -p "$pasta"
+            timeout 900 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
+              --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_luta.tscn -- --casos=42 "--capturas=$pasta" \
+              2>&1 | tee "$RUNNER_TEMP/luta.txt"
+            grep -q "Vulkan" "$RUNNER_TEMP/luta.txt"
+            if grep "SCRIPT ERROR" "$RUNNER_TEMP/luta.txt"; then exit 1; fi
+            node app/godot/testes/conferir_vidas.js "$RUNNER_TEMP/luta.txt" server/crates/servidor_minimo/testes/vidas.jsonl 1
+          done
+          kill %1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: telas-da-luta
+          path: ${{ runner.temp }}/telas
+          if-no-files-found: warn
+          retention-days: 14
+      # O Godot cria .import e .uid ao importar, e eles são versionados.
+      - name: A importação não deixou arquivo sem commit
+        run: |
+          git status --porcelain -uall app/godot | tee "$RUNNER_TEMP/novos.txt"
+          if [ -s "$RUNNER_TEMP/novos.txt" ]; then
+            sed 's/^...//' "$RUNNER_TEMP/novos.txt" | tar -czf "$RUNNER_TEMP/novos.tar.gz" -T -
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: arquivos-da-importacao
+          path: |
+            ${{ runner.temp }}/novos.tar.gz
+            ${{ runner.temp }}/*.txt
+          if-no-files-found: ignore
+          retention-days: 3
 
   verificacao:
     name: verificacao
     if: always()
-    needs: [detectar, referencia, servidor, aceite, cliente]
+    needs: [detectar, referencia, servidor, aceite, cliente, jogo]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

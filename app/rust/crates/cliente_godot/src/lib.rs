@@ -1,0 +1,12 @@
+//! Extensão do Godot. Só converte e repassa: a lógica está em `cliente_nucleo`.
+
+mod cliente;
+mod leitor;
+
+use godot::prelude::*;
+
+struct ClienteGodot;
+
+// SAFETY: é o ponto de entrada que o gdext exige, sem código próprio na carga.
+#[gdextension]
+unsafe impl ExtensionLibrary for ClienteGodot {}

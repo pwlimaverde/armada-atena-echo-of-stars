@@ -42,7 +42,7 @@ Versões conferidas em 30/12/2026. Fixe-as na criação do projeto e atualize s�
 
 ## Pastas
 
-Estrutura de destino. Cada parte nasce na sua tarefa; hoje existe só o workspace de `server/`.
+Estrutura de destino. Cada parte nasce na sua tarefa. Em `app/godot/`, faltam `montagem/` e `temas/`.
 
 ```
 server/
@@ -57,6 +57,7 @@ server/
     migracoes/            0001_inicial.sql é a 0001.sql da referência. 0002 e 0003: times do computador e nomes deles, geradas. 0004: lição ou missão da luta
     testes/               gerador e dados de teste dos times, e conferência de regras.json e da campanha com o protótipo
     dados/                campanha_e_academia.json, cópia do de doc_dev/ embutida no programa
+  crates/servidor_minimo/ da P1: entrega uma luta gravada, só nesta máquina. Fora da imagem; será descartado
 app/
   rust/
     Cargo.toml            workspace do cliente, separado do servidor
@@ -64,7 +65,9 @@ app/
     crates/cliente_godot/    camada fina em gdext
   godot/
     project.godot
+    autoload/             a ligação única com o servidor
     telas/ batalha/ montagem/ temas/ textos/
+    testes/               conferência da luta pelo CI, fora do pacote do jogo
     bin/                  bibliotecas compiladas, fora do Git
 publicacao/             Compose, Caddy e publicar.sh. Sem código do jogo
 ```
@@ -93,6 +96,7 @@ publicacao/             Compose, Caddy e publicar.sh. Sem código do jogo
 - **Pacote `armada.v1`.** Só se acrescentam campos: número de campo não muda nem é reaproveitado. O servidor aceita o app antigo por pelo menos 14 dias.
 - **Eventos da luta em colunas:** um `repeated` por campo, e não uma mensagem por evento. Comprimidos, ficam em cerca de 2,9 KB, contra 3,3 KB em JSON e 4,0 KB com uma mensagem por evento (mediana de 200 lutas, em simulação). A ordem dos eventos se preserva.
 - **Vida e carga em `double`.** A maioria desses valores é quebrada, e `float` os arredondaria para economizar cerca de 0,9 KB por luta.
+- **Vida cheia na `Luta`:** a lista `vidas` segue a numeração dos eventos e usa os números da versão do motor da luta. Os eventos só trazem a vida depois de cada mudança.
 - **Compressão gzip** na resposta da luta.
 - **Identificação:** metadado `authorization: Bearer <token>`, em tudo, menos criar conta e usar código. **Versão do app:** metadado `x-versao`.
 - **`chave` por luta:** repetir o pedido devolve a mesma luta, sem pagar de novo. Vale entre `Lutar`, `LutarLicao` e `LutarMissao`: chave já usada devolve a luta dela.
@@ -185,6 +189,8 @@ pedir Lutar -H 'authorization: Bearer <token>' \
 - **`cliente_nucleo`:** rede, sessão, repetição com a mesma `chave`, leitor de eventos e estado das telas. Não conhece o Godot e é testado com `cargo test`.
 - **`cliente_godot`:** expõe o núcleo ao Godot com funções e sinais. A rede roda em threads do tokio, e o resultado volta por canal: objeto do Godot só é tocado na thread principal.
 - **GDScript:** recebe sinais e anima. Não fala com o servidor nem guarda regra.
+- **Endereço do servidor:** `armada/servidor/endereco`, em `project.godot`. Um `override.cfg` ao lado do executável troca o valor.
+- **Renderizador:** Mobile também no Windows, para o PC mostrar o mesmo que o celular.
 - **Certificados:** raízes embutidas no app (`tls-webpki-roots`), sem depender do Android.
 
 ### Plano B
@@ -212,7 +218,9 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 - Os dois workspaces separados usaram o mesmo `contrato`, e trocar o nome de um campo quebrou a compilação dos dois.
 - A biblioteca com gdext, tokio, tonic e TLS compilou para Windows e para Android arm64, onde ficou com 9 MB.
 
-**Não testado:** a biblioteca não foi carregada no Godot nem em celular. Também faltam TLS, Caddy, servidor ARM, lojas e carga.
+Na P1, no CI: a biblioteca carregou no Godot 4.7.2 do Linux e do Windows, recebeu lutas do servidor mínimo e desenhou a vida final do arquivo.
+
+**Não testado:** a biblioteca em celular, e o cliente com TLS. Também faltam servidor ARM, lojas e carga.
 
 ## Onde estão os detalhes
 
@@ -249,3 +257,5 @@ Em 30/12/2026, em um projeto descartável fora do repositório, com Rust 1.96 no
 | 31/12/2026 | Na S7, por delegação do Paulo: `Luta` ganha `estrelas`; nome e tema do rival das lições e missões vêm do protótipo 12, e o nível dele é o mínimo da missão, ou 1 na lição; e a campanha é embutida no programa, com a resposta certa sempre em primeiro lugar, para o app embaralhar |
 | 31/12/2026 | Na D2, por delegação do Paulo: a imagem final é a distroless `cc-debian12`, sem root e sem shell; `.sqlx` é gerada no CI a cada imagem e continua fora do Git; e a imagem é construída em todo PR que mexe em `server/` |
 | 31/12/2026 | Na D3, por delegação do Paulo: os arquivos de publicação ficam em `publicacao/`; o jogo escuta só em `127.0.0.1` até o Paulo autorizar uma porta pública; o certificado será por DNS, com o módulo do DuckDNS no Caddy, sem depender das portas 80 e 443; e o jogo é o primeiro a cair se faltar memória |
+| 31/12/2026 | Na P1, por delegação do Paulo: `Luta` ganha `vidas`, a vida cheia de cada peça, para o app desenhar sem guardar número do jogo; e o servidor mínimo é um crate à parte, com o mesmo método `Lutar`, preso a `127.0.0.1` e fora da imagem publicada |
+| 31/12/2026 | Na P1, por delegação do Paulo: o endereço do servidor fica nas configurações do projeto Godot, trocável por `override.cfg`; o renderizador é o Mobile também no Windows; o TLS do app usa o `ring`; e o pedido com `chave` é repetido sozinho até 3 vezes, com 12 s cada, quando a rede falha |

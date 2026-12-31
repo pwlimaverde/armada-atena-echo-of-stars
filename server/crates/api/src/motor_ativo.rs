@@ -1,5 +1,6 @@
 //! O motor com os números deste programa, e a versão deles em `motor_versao`.
 
+use motor::formacao::Codigo;
 use motor::{Constantes, ErroConstantes, Mapa, Peca, Resultado};
 use sqlx::{PgPool, PgTransaction};
 use tokio::sync::OnceCell;
@@ -40,16 +41,22 @@ impl MotorAtivo {
         self.com(&self.constantes, a, b)
     }
 
-    /// Refaz uma luta com os números da versão dela.
+    /// Vida cheia de cada peça da luta, na numeração dos eventos.
+    pub fn vidas(&self, a: &[Peca], b: &[Peca]) -> Vec<f64> {
+        vidas(&self.constantes, a, b)
+    }
+
+    /// Refaz uma luta com os números da versão dela. Devolve também as vidas, como
+    /// em [`Self::vidas`].
     pub async fn refazer(
         &self,
         transacao: &mut PgTransaction<'_>,
         versao: i32,
         a: &[Peca],
         b: &[Peca],
-    ) -> Result<Resultado, Erro> {
+    ) -> Result<(Resultado, Vec<f64>), Erro> {
         if self.versao.get() == Some(&versao) {
-            return self.simular(a, b);
+            return Ok((self.simular(a, b)?, self.vidas(a, b)));
         }
         let texto = sqlx::query_scalar!(
             r#"SELECT constantes::text AS "constantes!" FROM motor_versao WHERE versao = $1"#,
@@ -58,12 +65,26 @@ impl MotorAtivo {
         .fetch_one(&mut **transacao)
         .await?;
         let antigas = Constantes::ler(&texto).map_err(|erro| Erro::Interno(erro.to_string()))?;
-        self.com(&antigas, a, b)
+        Ok((self.com(&antigas, a, b)?, vidas(&antigas, a, b)))
     }
 
     fn com(&self, k: &Constantes, a: &[Peca], b: &[Peca]) -> Result<Resultado, Erro> {
         motor::simular(k, &self.mapa, a, b).map_err(|erro| Erro::Interno(erro.to_string()))
     }
+}
+
+fn vidas(k: &Constantes, a: &[Peca], b: &[Peca]) -> Vec<f64> {
+    a.iter()
+        .chain(b)
+        .filter_map(|peca| match peca.codigo {
+            Codigo::NaveMae => {
+                let nivel = usize::from(peca.nivel).checked_sub(1)?;
+                k.batalha.nave_mae.vida.get(nivel).copied()
+            }
+            Codigo::Nave(nave) => Some(k.naves.da(nave).vida),
+            Codigo::Modulo(_) => None,
+        })
+        .collect()
 }
 
 async fn registrar(banco: &PgPool, texto: &str) -> Result<i32, Erro> {

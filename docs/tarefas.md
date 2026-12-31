@@ -64,7 +64,7 @@ Confirma o cliente com Rust dentro do Godot antes de o resto depender dele. Uma 
 - **4:** reduza o pacote e meça de novo.
 - **7:** teste o GodotSteam. Não muda a escolha do cliente.
 
-**O que se aproveita:** contrato, `cliente_nucleo`, `cliente_godot` e projeto Godot continuam. O servidor mínimo é descartado.
+**O que se aproveita:** contrato, `cliente_nucleo`, `cliente_godot` e projeto Godot continuam. O servidor mínimo é descartado: até lá, [como subir e usar](../server/crates/servidor_minimo/README.md).
 
 ## O que muda nas outras tarefas
 

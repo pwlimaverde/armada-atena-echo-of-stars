@@ -1,0 +1,15 @@
+//! Lógica do cliente, sem Godot: conversa com o servidor e lê a luta recebida.
+//!
+//! Nada aqui calcula dano, vencedor ou prêmio: isso chega pronto do servidor.
+
+mod erro;
+mod leitor;
+mod luta;
+mod pedido;
+mod rede;
+
+pub use erro::Erro;
+pub use leitor::Leitor;
+pub use luta::{Acao, Celula, Disparo, Evento, Lado, Luta, LutaInvalida, Peca, Resultado, Rival};
+pub use pedido::{Escolha, ForcaDoTreino, LutaPendente, PedidoDeLuta};
+pub use rede::Conexao;

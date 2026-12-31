@@ -62,6 +62,8 @@ pub struct Luta {
     pub time_a: Vec<Peca>,
     pub time_b: Vec<Peca>,
     pub resultado: Resultado,
+    /// Vida cheia de cada peça, na numeração dos eventos.
+    pub vidas: Vec<f64>,
     pub ganhou: Premio,
     /// Desta luta, de 1 a 3. Zero fora da campanha e sem vitória.
     pub estrelas: i16,
@@ -98,6 +100,7 @@ pub(crate) struct Nova {
     pub time_a: Vec<Peca>,
     pub time_b: Vec<Peca>,
     pub resultado: Resultado,
+    pub vidas: Vec<f64>,
     pub ganhou: Premio,
 }
 
@@ -112,6 +115,7 @@ impl Nova {
             time_a: self.time_a,
             time_b: self.time_b,
             resultado: self.resultado,
+            vidas: self.vidas,
             ganhou: self.ganhou,
             eu,
         }
@@ -234,7 +238,7 @@ pub(crate) async fn repetir(
     };
 
     let (time_a, time_b) = (guardada.time_a.0, guardada.time_b.0);
-    let resultado = recursos
+    let (resultado, vidas) = recursos
         .motor
         .refazer(transacao, guardada.motor, &time_a, &time_b)
         .await?;
@@ -262,6 +266,7 @@ pub(crate) async fn repetir(
         time_a,
         time_b,
         resultado,
+        vidas,
         ganhou: Premio {
             xp: guardada.xp_ganho,
             moedas: guardada.moedas_ganhas,

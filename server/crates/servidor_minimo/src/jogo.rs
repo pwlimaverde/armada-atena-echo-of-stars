@@ -1,0 +1,133 @@
+//! O serviço do contrato, só com `Lutar`.
+
+use contrato::v1;
+use contrato::v1::jogo_server::Jogo;
+use tonic::metadata::MetadataValue;
+use tonic::{Request, Response, Status};
+use uuid::Uuid;
+
+use crate::CASO_PADRAO;
+
+/// Chave que escolhe a luta: os 12 últimos dígitos são o número do caso.
+const ESCOLHE_O_CASO: &str = "00000000-0000-4000-8000-";
+
+pub struct LutaGravada {
+    lutas: Vec<v1::Luta>,
+}
+
+impl LutaGravada {
+    pub fn nova(lutas: Vec<v1::Luta>) -> Self {
+        Self { lutas }
+    }
+
+    fn luta(&self, chave: &str) -> Result<v1::Luta, Status> {
+        let chave = Uuid::parse_str(chave)
+            .map_err(|_| recusa("chave_invalida", "O jogo não identificou a luta."))?
+            .to_string();
+        let caso = match chave.strip_prefix(ESCOLHE_O_CASO) {
+            Some(numero) => numero.parse().ok(),
+            None => Some(CASO_PADRAO),
+        };
+        let gravada = caso
+            .and_then(|caso: usize| self.lutas.get(caso))
+            .ok_or_else(|| recusa("caso_invalido", "Esta luta gravada não existe."))?;
+        Ok(v1::Luta {
+            id: chave,
+            ..gravada.clone()
+        })
+    }
+}
+
+/// Como no servidor do jogo: o código curto vai no metadado `erro`.
+fn recusa(codigo: &'static str, mensagem: &str) -> Status {
+    let mut status = Status::invalid_argument(mensagem);
+    status
+        .metadata_mut()
+        .insert("erro", MetadataValue::from_static(codigo));
+    status
+}
+
+fn so_no_servidor_do_jogo<T>() -> Result<Response<T>, Status> {
+    Err(Status::unimplemented("O servidor mínimo só tem Lutar."))
+}
+
+#[tonic::async_trait]
+impl Jogo for LutaGravada {
+    async fn lutar(&self, pedido: Request<v1::LutarPedido>) -> Result<Response<v1::Luta>, Status> {
+        self.luta(&pedido.into_inner().chave).map(Response::new)
+    }
+
+    async fn criar_conta(
+        &self,
+        _: Request<v1::CriarContaPedido>,
+    ) -> Result<Response<v1::CriarContaResposta>, Status> {
+        so_no_servidor_do_jogo()
+    }
+
+    async fn ver_eu(&self, _: Request<v1::VerEuPedido>) -> Result<Response<v1::Eu>, Status> {
+        so_no_servidor_do_jogo()
+    }
+
+    async fn alterar_eu(
+        &self,
+        _: Request<v1::AlterarEuPedido>,
+    ) -> Result<Response<v1::Eu>, Status> {
+        so_no_servidor_do_jogo()
+    }
+
+    async fn liberar_modelo(
+        &self,
+        _: Request<v1::LiberarModeloPedido>,
+    ) -> Result<Response<v1::Eu>, Status> {
+        so_no_servidor_do_jogo()
+    }
+
+    async fn subir_modelo(
+        &self,
+        _: Request<v1::SubirModeloPedido>,
+    ) -> Result<Response<v1::Eu>, Status> {
+        so_no_servidor_do_jogo()
+    }
+
+    async fn trocar_atributos(
+        &self,
+        _: Request<v1::TrocarAtributosPedido>,
+    ) -> Result<Response<v1::Eu>, Status> {
+        so_no_servidor_do_jogo()
+    }
+
+    async fn salvar_formacao(
+        &self,
+        _: Request<v1::SalvarFormacaoPedido>,
+    ) -> Result<Response<v1::Eu>, Status> {
+        so_no_servidor_do_jogo()
+    }
+
+    async fn ativar_formacao(
+        &self,
+        _: Request<v1::AtivarFormacaoPedido>,
+    ) -> Result<Response<v1::Eu>, Status> {
+        so_no_servidor_do_jogo()
+    }
+
+    async fn ver_campanha(
+        &self,
+        _: Request<v1::VerCampanhaPedido>,
+    ) -> Result<Response<v1::Campanha>, Status> {
+        so_no_servidor_do_jogo()
+    }
+
+    async fn lutar_licao(
+        &self,
+        _: Request<v1::LutarLicaoPedido>,
+    ) -> Result<Response<v1::Luta>, Status> {
+        so_no_servidor_do_jogo()
+    }
+
+    async fn lutar_missao(
+        &self,
+        _: Request<v1::LutarMissaoPedido>,
+    ) -> Result<Response<v1::Luta>, Status> {
+        so_no_servidor_do_jogo()
+    }
+}

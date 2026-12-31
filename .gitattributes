@@ -4,3 +4,5 @@
 *.sh text eol=lf
 # O sqlx confere a migração byte a byte.
 server/crates/api/migracoes/*.sql text eol=lf
+# O Godot grava com LF nos dois sistemas.
+app/godot/** text=auto eol=lf

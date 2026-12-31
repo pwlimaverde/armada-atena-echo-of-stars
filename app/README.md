@@ -1,0 +1,45 @@
+# Cliente
+
+O jogo para Windows e Android. A lógica fica em `rust/`; as cenas, em `godot/`. O porquê de cada divisão está em [arquitetura](../docs/arquitetura.md#cliente).
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `rust/crates/cliente_nucleo` | Rede gRPC, `chave` da luta e leitor de eventos. Não conhece o Godot nem o motor |
+| `rust/crates/cliente_godot` | Extensão: `ClienteDoJogo` (rede, no autoload `Servidor`) e `LeitorDaLuta` (sinais de uma luta) |
+| `godot/telas` | Uma cena por tela. `batalha.tscn` é a principal, por enquanto |
+| `godot/batalha` | O campo em 3D, as peças e os tiros, em formas simples |
+| `godot/textos` | `pt_BR.csv`: todo texto de tela |
+| `godot/testes` | Conferência da luta pelo CI. Não entra no pacote do jogo (D5) |
+
+## Abrir no Windows, sem compilar
+
+Precisa do [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/), a versão sem .NET. `<id>` é uma execução verde do workflow `Biblioteca do cliente no Windows`:
+
+```sh
+gh run list --workflow cliente-windows.yml --status success --limit 3
+gh run download <id> -n cliente-windows -D app/godot/bin
+gh run download <id> -n servidor-minimo-windows -D servidor-minimo
+```
+
+1. Abra `servidor-minimo/servidor_minimo.exe` e deixe a janela aberta.
+2. No Godot, importe `app/godot/project.godot`. **Baixe a DLL antes:** sem ela, as cenas não abrem. Na primeira vez, erros sobre `pt_BR.translation` são esperados, porque ele ainda não foi gerado. Se o Godot fechar sozinho, abra de novo.
+3. Rode com F5. A luta tem 12 peças e termina em derrota, só com a nave-mãe rival viva, com 644 de vida na tela (643,44 no arquivo).
+
+**Outro servidor:** o endereço é `armada/servidor/endereco`, em `project.godot`. No jogo exportado, um `override.cfg` ao lado do executável troca o valor:
+
+```ini
+[armada]
+servidor/endereco="https://endereco.do.servidor"
+```
+
+## Conferir sem janela
+
+Com o servidor mínimo no ar, na raiz do repositório:
+
+```sh
+godot --headless --path app/godot --import
+godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn -- --casos=42,7 > luta.txt
+node app/godot/testes/conferir_vidas.js luta.txt server/crates/servidor_minimo/testes/vidas.jsonl 2
+```
+
+O CI faz isso em todo PR e guarda as telas da luta no artefato `telas-da-luta`. Script ou recurso novo gera `.uid` ou `.import`: versione junto. Se faltar algum, o CI falha e os entrega no artefato `arquivos-da-importacao`.

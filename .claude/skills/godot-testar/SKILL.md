@@ -5,7 +5,7 @@ description: Verifica o cliente em app/ por linha de comando e na tela, com test
 
 # Testar o jogo
 
-O executável do Godot pode não estar no `PATH`. Se `godot --version` falhar, pergunte o caminho ao Paulo; não instale. A versão é a 4.7.2. Os comandos dependem do projeto criado na P1.
+O executável do Godot pode não estar no `PATH`. Se `godot --version` falhar, pergunte o caminho ao Paulo; não instale. A versão é a 4.7.2. Na VPS, sem Godot, a prova é o job `jogo no Godot` do CI: veja as telas no artefato `telas-da-luta`.
 
 ## 1. Núcleo em Rust
 
@@ -15,12 +15,12 @@ O teste principal do app é o leitor de eventos: 20 lutas gravadas, conferindo s
 
 ## 2. Sem janela
 
-Baixe a biblioteca do workflow `Biblioteca do cliente no Windows` e rode, na raiz (a conferir na P1):
+Baixe a biblioteca do workflow `Biblioteca do cliente no Windows` e rode, na raiz:
 
 ```sh
 gh run download <id> -n cliente-windows -D app/godot/bin
 godot --headless --path app/godot --import
-godot --headless --path app/godot --check-only --script res://<caminho>.gd
+godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn -- --casos=42   # com o servidor mínimo no ar
 ```
 
 Leia a saída inteira: procure `ERROR` e `SCRIPT ERROR`, sem confiar só no código de saída. Classe Rust "não encontrada" costuma ser biblioteca antiga ou ausente em `bin/`.

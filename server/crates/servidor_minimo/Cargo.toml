@@ -1,0 +1,21 @@
+[package]
+name = "servidor_minimo"
+description = "Servidor de prova da P1: entrega uma luta gravada por gRPC. Fora da imagem publicada"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum.workspace = true
+contrato = { workspace = true, features = ["servidor"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tonic = { workspace = true, features = ["codegen", "gzip", "router"] }
+uuid.workspace = true
+
+[dev-dependencies]
+contrato = { workspace = true, features = ["cliente"] }
+tonic = { workspace = true, features = ["channel"] }

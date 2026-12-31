@@ -507,10 +507,13 @@ async fn luta_antiga_e_refeita_com_os_numeros_da_versao_dela(banco: PgPool) {
         motor: Arc::new(MotorAtivo::ler(texto.leak()).unwrap()),
         ..cenario.clone()
     };
-    assert_eq!(novo.premio(meio_dia()).await.unwrap().motor, 2);
+    let nova = novo.premio(meio_dia()).await.unwrap();
+    assert_eq!((nova.motor, nova.vidas[0]), (2, 65.0));
     let repetida = novo.lutar(Tipo::Premio, chave, meio_dia()).await.unwrap();
     assert_eq!(repetida.motor, 1);
     assert_eq!(repetida.resultado, antiga.resultado);
+    assert_eq!(antiga.vidas[0], 650.0);
+    assert_eq!(repetida.vidas, antiga.vidas);
 
     // Voltar aos números antigos reativa a versão, sem criar outra.
     let volta = Cenario {
@@ -641,6 +644,8 @@ async fn resposta_da_luta_traz_rival_identificado_times_e_eventos(banco: PgPool)
     );
     assert_eq!(luta.time_a[2].atributos, "B");
     assert_eq!(pecas(&luta.time_b)[0], peca("t", 1, 7, 0));
+    // "t", "fc" e "sa" do jogador, sem os módulos; depois, a nave-mãe do rival.
+    assert_eq!(luta.vidas[..4], [650.0, 760.0, 450.0, 650.0]);
 
     let eventos = luta.eventos.unwrap();
     let total = eventos.passos.len();

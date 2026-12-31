@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://batalha/peca.gd" id="1"]
+
+[sub_resource type="SphereMesh" id="esfera"]
+radius = 1.7
+height = 3.4
+
+[sub_resource type="SphereMesh" id="explosao"]
+radius = 1.0
+height = 2.0
+
+[sub_resource type="QuadMesh" id="fundo"]
+size = Vector2(3.1, 0.42)
+
+[sub_resource type="StandardMaterial3D" id="cor_do_fundo"]
+shading_mode = 0
+albedo_color = Color(0.1, 0.1, 0.16, 1)
+
+[sub_resource type="QuadMesh" id="barra"]
+size = Vector2(3, 0.32)
+center_offset = Vector3(1.5, 0, 0)
+
+[node name="Peca" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Corpo" type="MeshInstance3D" parent="."]
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9, 0)
+
+[node name="Bolha" type="MeshInstance3D" parent="."]
+mesh = SubResource("esfera")
+
+[node name="Explosao" type="MeshInstance3D" parent="."]
+mesh = SubResource("explosao")
+
+[node name="Placa" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+
+[node name="Fundo" type="MeshInstance3D" parent="Placa"]
+mesh = SubResource("fundo")
+surface_material_override/0 = SubResource("cor_do_fundo")
+
+[node name="Barra" type="MeshInstance3D" parent="Placa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 0.02)
+mesh = SubResource("barra")
+
+[node name="Numero" type="Label3D" parent="Placa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0.02)
+pixel_size = 0.015
+font_size = 48
+outline_size = 14
+
+[node name="Nome" type="Label3D" parent="Placa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0.02)
+pixel_size = 0.012
+font_size = 48
+outline_size = 14
