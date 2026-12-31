@@ -142,6 +142,8 @@ func _entrar_na_luta() -> bool:
 	await get_tree().process_frame
 	if not _capturas.is_empty():
 		await _capturar("inicio")
+		# Outra janela do computador pode ter tomado o foco. Sem janela, o teste confere que ele já vem no botão.
+		(_principal.tela().get_node("Margem/Coluna/Lutar") as Button).grab_focus()
 	_apertar(&"ui_accept")
 	if not await _esperar(func() -> bool: return _principal.tela() is TelaDaBatalha, "a tela da batalha"):
 		return false
