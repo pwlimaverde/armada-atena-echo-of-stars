@@ -74,6 +74,8 @@ func _ao_receber_luta(leitor_novo: LeitorDaLuta) -> void:
 	_vida_do_jogador.value = 1.0
 	_vida_do_rival.value = 1.0
 	_aviso.text = ""
+	# A falha atrasada de outro pedido pode ter mostrado o botão.
+	_lutar.hide()
 	_painel.show()
 	_campo.assistir(leitor_novo)
 	set_process(true)
