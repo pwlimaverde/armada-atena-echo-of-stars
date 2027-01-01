@@ -93,8 +93,8 @@ pub async fn ver(recursos: Recursos<'_>, jogador: Uuid) -> Result<Progresso, Err
     Ok(progresso)
 }
 
-/// Só para a Academia: abrir uma lição não é chegar à última missão.
-pub async fn ver_academia(recursos: Recursos<'_>, jogador: Uuid) -> Result<Progresso, Erro> {
+/// Para a Academia e a Base: nenhuma das duas é chegar à última missão.
+pub async fn ver_sem_copiar(recursos: Recursos<'_>, jogador: Uuid) -> Result<Progresso, Erro> {
     let mut transacao = recursos.banco.begin().await?;
     let progresso = progresso_do(&mut transacao, jogador).await?;
     transacao.commit().await?;

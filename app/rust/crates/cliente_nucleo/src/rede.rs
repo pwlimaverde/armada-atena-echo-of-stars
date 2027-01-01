@@ -175,7 +175,10 @@ impl Conexao {
         let campanha = self
             .repetir(|| {
                 let mut cliente = self.cliente.clone();
-                let pedido = self.montar(v1::VerCampanhaPedido { so_academia: true });
+                let pedido = self.montar(v1::VerCampanhaPedido {
+                    so_academia: true,
+                    ..Default::default()
+                });
                 async move { cliente.ver_campanha(pedido).await }
             })
             .await?;
@@ -188,7 +191,10 @@ impl Conexao {
         let campanha = self
             .repetir(|| {
                 let mut cliente = self.cliente.clone();
-                let pedido = self.montar(v1::VerCampanhaPedido { so_academia: false });
+                let pedido = self.montar(v1::VerCampanhaPedido {
+                    so_academia: false,
+                    ..Default::default()
+                });
                 async move { cliente.ver_campanha(pedido).await }
             })
             .await?;
