@@ -219,7 +219,7 @@ jobs:
             $registro | Set-Content "$telas/$nome.txt"
             Write-Host $registro
             # Sem placa de som, o Godot avisa e segue mudo.
-            if ($registro -split "`n" | Select-String 'ERROR' | Select-String -NotMatch 'WASAPI') { throw "${nome}: erro no registro" }
+            if ($registro -match 'ERROR:[^\n]*\n\s+at: (?![^\n]*wasapi)') { throw "${nome}: erro no registro" }
             $registro
           }
 
