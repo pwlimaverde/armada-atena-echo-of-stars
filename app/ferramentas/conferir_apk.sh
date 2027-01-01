@@ -48,4 +48,13 @@ foto 1_primeira_vez
 adb logcat -d | grep -E "Vulkan|OpenGL" | head -3
 guardar_registro 1_primeira_vez
 if grep -E "SCRIPT ERROR|FATAL|signal [0-9]+ \(SIG" "$telas/1_primeira_vez.txt"; then falhar "erro ao abrir"; fi
+
+# O campo do nome, tocado com o dedo: o teclado abre, e o campo sobe para não ficar coberto.
+if teclado; then falhar "o teclado abriu sozinho"; fi
+adb shell input tap 360 1000; sleep 4; foto 2_toque
+teclado && echo "teclado aberto" || echo "TECLADO NAO ABRIU"
+adb shell input text Nova; sleep 3; foto 3_teclado
+adb shell input keyevent KEYCODE_BACK; sleep 3; foto 4_voltar
+vivo && echo "vivo depois de voltar" || echo "fechou ao voltar"
+adb emu rotate; sleep 6; foto 5_deitada
 echo "CONFERIDO ${0##*/}"

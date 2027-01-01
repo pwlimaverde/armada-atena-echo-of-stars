@@ -211,8 +211,10 @@ jobs:
           imagem="system-images;android-36;google_apis;x86_64"
           yes | "$ferramentas/sdkmanager" --licenses > /dev/null || true
           "$ferramentas/sdkmanager" --install emulator "$imagem" > /dev/null
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ferramentas/avdmanager" create avd --name celular --package "$imagem" --device pixel_7_pro
-          printf 'hw.keyboard=no\nhw.ramSize=6144\ndisk.dataPartition.size=6G\n' >> "$HOME/.android/avd/celular.avd/config.ini"
+          printf 'hw.keyboard=no\nhw.ramSize=6144\ndisk.dataPartition.size=6G\n' >> "$ANDROID_AVD_HOME/celular.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd celular -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
             -gpu swiftshader_indirect -cores 4 > "$RUNNER_TEMP/emulador.txt" 2>&1 &
           timeout 600 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
