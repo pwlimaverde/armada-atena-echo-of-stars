@@ -57,6 +57,11 @@ adb shell settings put secure show_ime_with_hard_keyboard 1
 sleep 30
 
 adb install -r "$apk"
+# Logo depois da primeira instalação, o Android ainda refaz as telas abertas.
+sleep 20
+adb shell am get-config | head -1
+adb shell dumpsys input | grep -iE "^ +[0-9]+: |KeyboardType|Classes|IsExternal" | head -60 || true
+cat "$RUNNER_TEMP"/avd/celular.avd/hardware-qemu.ini | grep -i keyboard
 abrir
 esperar "Vulkan .* Forward Mobile" 60 || falhar "não abriu com o renderizador do projeto"
 sleep 20; vivo || falhar "fechou"
@@ -81,7 +86,7 @@ if teclado; then echo "O TECLADO ABRIU SOZINHO"; fi
 adb shell input tap 360 968; sleep 5; foto 4_teclado
 teclado && echo "teclado aberto" || echo "TECLADO NAO ABRIU"
 adb shell input text Nova; sleep 3; foto 5_nome
-adb shell input keyevent KEYCODE_BACK; sleep 4; foto 6_teclado_fechado
+if teclado; then adb shell input keyevent KEYCODE_BACK; fi; sleep 4; foto 6_teclado_fechado
 vivo && echo "vivo depois de fechar o teclado" || echo "FECHOU"
 adb shell input tap 190 1072; sleep 12; foto 7_conta
 for i in 1 2 3; do sleep 8; foto "8_depois_$i"; done
