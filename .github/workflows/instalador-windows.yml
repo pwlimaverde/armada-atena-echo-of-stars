@@ -99,7 +99,7 @@ jobs:
           timeout 600 "$godot" --headless --path app/godot --export-release Windows "$(cygpath -m "$pacote")/Armada Atena.exe" 2>&1 \
             | tee "$RUNNER_TEMP/exportacao.txt"
           if grep -E "ERROR|WARNING" "$RUNNER_TEMP/exportacao.txt"; then exit 1; fi
-          node app/ferramentas/juntar_licencas.js "$(cygpath -m "$RUNNER_TEMP/LICENSE.txt")" "$(cygpath -m "$RUNNER_TEMP/COPYRIGHT.txt")" \
+          node app/ferramentas/juntar_licencas.js x86_64-pc-windows-msvc "$(cygpath -m "$RUNNER_TEMP/LICENSE.txt")" "$(cygpath -m "$RUNNER_TEMP/COPYRIGHT.txt")" \
             > "$pacote/Licenças de terceiros.txt"
           ls -l "$pacote"
           test -s "$pacote/Armada Atena.exe"

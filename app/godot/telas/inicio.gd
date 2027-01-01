@@ -72,7 +72,7 @@ func _mostrar_conta(tem: bool) -> void:
 	_tentar.hide()
 	mudou_a_barra.emit()
 	if not tem:
-		_apelido.grab_focus()
+		_focar_campo(_apelido)
 
 
 func _criar_conta() -> void:
@@ -114,7 +114,7 @@ func _sair_do_formulario() -> void:
 func _ao_falhar_conta(codigo: String, mensagem: String) -> void:
 	_ocupar(false)
 	_avisar(_texto_da_falha(codigo, mensagem))
-	_apelido.grab_focus()
+	_focar_campo(_apelido)
 
 
 func _ao_receber_jogador() -> void:

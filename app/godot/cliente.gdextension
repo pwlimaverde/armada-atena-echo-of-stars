@@ -8,5 +8,7 @@ reloadable = true
 
 windows.debug.x86_64 = "res://bin/cliente_godot.dll"
 windows.release.x86_64 = "res://bin/cliente_godot.dll"
+android.debug.arm64 = "res://bin/android/libcliente_godot.so"
+android.release.arm64 = "res://bin/android/libcliente_godot.so"
 linux.debug.x86_64 = "res://bin/libcliente_godot.so"
 linux.release.x86_64 = "res://bin/libcliente_godot.so"

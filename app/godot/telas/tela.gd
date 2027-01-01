@@ -46,6 +46,12 @@ func _novo_botao(pai: Node, minimo: Vector2, ao_apertar: Callable) -> Button:
 	return botao
 
 
+## No celular, quem abre o teclado é o toque: com o foco já no campo, o toque não o abriria.
+func _focar_campo(campo: LineEdit) -> void:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		campo.grab_focus()
+
+
 ## Sem isto, arrastar o dedo por cima de um botão não rola a tela.
 func _deixar_rolar(no: Control) -> void:
 	for filho: Node in no.get_children():
