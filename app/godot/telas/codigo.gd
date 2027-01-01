@@ -39,7 +39,7 @@ func _ready() -> void:
 	if _levar.visible:
 		_criar.grab_focus()
 	else:
-		_campo.grab_focus()
+		_focar_campo(_campo)
 
 
 ## A conta nova precisa chegar nesta tela: em outra, o jogador veria os dados da antiga.
@@ -101,7 +101,7 @@ func _conferir_entrada() -> void:
 		return
 	if _campo.text.strip_edges().is_empty():
 		_avisar(tr("CODIGO_VAZIO"))
-		_campo.grab_focus()
+		_focar_campo(_campo)
 	elif _servidor.guarda_conta():
 		_avisar("")
 		_perguntar(true)
@@ -117,7 +117,7 @@ func _perguntar(perguntar: bool) -> void:
 	if perguntar:
 		_manter.grab_focus()
 	else:
-		_campo.grab_focus()
+		_focar_campo(_campo)
 
 
 func _entrar_na_conta() -> void:

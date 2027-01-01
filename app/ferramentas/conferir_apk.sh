@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Instala o APK no emulador ligado, abre, toca na tela e confere. Uso: conferir_apk.sh <apk> <pasta das fotos>
+# Instala o APK no emulador ligado, abre, toca na tela e confere. Uso: conferir_apk.sh <apk> <apk de teste> <pasta das fotos>
 # ENDERECO e SEM_SECRETS vêm do workflow apk-android.yml. Nada aqui mostra o endereço.
 set -euo pipefail
 
 apk=$1
-telas=$2
+teste=$2
+telas=$3
 app=com.armadaatena.eco
 mkdir -p "$telas"
-extras=()
 
 falhar() { echo "FALHOU: $1"; exit 1; }
 foto() { adb exec-out screencap -p > "$telas/$1.png"; }
@@ -25,39 +25,67 @@ guardar_registro() {
 }
 trap 'foto ao_sair || true; guardar_registro ao_sair || true' EXIT
 
-abrir() {
-  adb logcat -c
-  adb shell am start -W -n "$(adb shell cmd package resolve-activity --brief "$app" | tail -1)" "${extras[@]}" > /dev/null
-  # O Godot escreve a versão ao começar a desenhar.
-  for _ in $(seq 60); do
-    if adb logcat -d | grep -qE "(Vulkan|OpenGL).*(Forward Mobile|Compatibility)"; then break; fi
+# Espera um texto do jogo no registro.
+esperar() {
+  for _ in $(seq "$2"); do
+    if adb logcat -d -s godot:V | grep -qE "$1"; then return 0; fi
     sleep 1
   done
-  sleep 10
-  vivo || falhar "o jogo fechou ao abrir"
+  return 1
 }
 
-# No primeiro uso da tela cheia, o Android mostra um aviso por cima.
+abrir() {
+  adb logcat -c
+  adb shell am start -W -n "$app/com.godot.game.GodotAppLauncher" > /dev/null
+}
+
+# O root abre a atividade interna, que aceita opções do Godot. O OpenGL é mais leve sem placa de vídeo.
+abrir_em_opengl() {
+  adb logcat -c
+  adb shell am start -W -n "$app/com.godot.game.GodotApp" --esa command_line_params "--rendering-method,gl_compatibility" > /dev/null
+  esperar "OpenGL API" 90 || falhar "não desenhou"
+  sleep 20
+}
+
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb root > /dev/null; sleep 3; adb wait-for-device
-adb install -r "$apk"
-
+# A proporção do Galaxy S24 Ultra, em uma tela menor.
 adb shell wm size 720x1560
 adb shell wm density 280
 adb shell settings put secure show_ime_with_hard_keyboard 1
+
+adb install -r "$apk"
 abrir
-sleep 15; foto 0_vulkan; adb logcat -d | grep -c "present to Vulkan" || true
-adb logcat -d | grep -iE " godot  *:|lavapipe|llvmpipe" | head -12 || true
+esperar "Vulkan .* Forward Mobile" 60 || falhar "não abriu com o renderizador do projeto"
+sleep 20; vivo || falhar "fechou"
+foto 1_vulkan; adb logcat -d | grep -c "present to Vulkan" || true
 adb shell am force-stop $app
-# O root abre a atividade interna, que aceita opções do Godot.
-adb shell am start -W -n $app/com.godot.game.GodotApp --esa command_line_params "--rendering-method,gl_compatibility" || true
-sleep 40; foto 1_opengl
-adb logcat -d | grep -iE " godot  *:" | tail -12 || true
-if teclado; then echo "o teclado abriu sozinho"; fi
-adb shell input tap 360 1000; sleep 5; foto 2_toque
+
+if [ "${SEM_SECRETS:-}" != true ]; then
+  dono=$(adb shell stat -c %U /data/data/$app/files)
+  adb shell "printf conta-que-nao-existe > /data/data/$app/files/conta.token; chown $dono:$dono /data/data/$app/files/conta.token"
+  abrir_em_opengl
+  foto 2_servidor_do_jogo
+  esperar token_invalido 20 && echo "o servidor respondeu" || echo "SEM RESPOSTA"
+  adb logcat -d -s godot:V | tail -5
+  adb shell am force-stop $app
+  adb shell rm /data/data/$app/files/conta.token
+fi
+
+adb install -r "$teste"
+abrir_em_opengl
+foto 3_abertura
+if teclado; then echo "O TECLADO ABRIU SOZINHO"; fi
+adb shell input tap 360 968; sleep 5; foto 4_teclado
 teclado && echo "teclado aberto" || echo "TECLADO NAO ABRIU"
-adb shell input text Nova; sleep 4; foto 3_teclado
-adb shell input keyevent KEYCODE_BACK; sleep 4; foto 4_voltar
-vivo && echo "vivo depois de voltar" || echo "fechou ao voltar"
-adb emu rotate; sleep 8; foto 5_deitada
+adb shell input text Nova; sleep 3; foto 5_nome
+adb shell input keyevent KEYCODE_BACK; sleep 4; foto 6_teclado_fechado
+vivo && echo "vivo depois de fechar o teclado" || echo "FECHOU"
+adb shell input tap 190 1072; sleep 12; foto 7_conta
+for i in 1 2 3; do sleep 8; foto "8_depois_$i"; done
+adb emu rotate; sleep 6; foto 9_deitada
+adb emu rotate; adb emu rotate; adb emu rotate; sleep 6
+adb shell input keyevent KEYCODE_BACK; sleep 6; foto 9_voltar
+adb shell input keyevent KEYCODE_BACK; sleep 6; foto 9_voltar2
+adb logcat -d -s godot:V | tail -30
 echo "CONFERIDO ${0##*/}"
