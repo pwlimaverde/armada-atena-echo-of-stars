@@ -436,6 +436,8 @@ jobs:
             WHERE j.apelido = 'Bia Cometa' AND valor < 0 ORDER BY m.id" | tee "$RUNNER_TEMP/gastos.txt"
           printf 'liberar|bo:1|-30\nliberar|fi:1|-30\nsubir|fi:2|-100\nsubir|br:2|-100\n' | diff - "$RUNNER_TEMP/gastos.txt"
 
+          # O servidor aceita 60 pedidos por minuto por conta, e cada volta à Base faz dois.
+          sleep 60
           echo "== treinar nas três forças e no campo de provas: só os treinos ficam no banco, e nada paga"
           rastro() {
             psql "$jogo" -At -c "SELECT count(*), count(*) FILTER (WHERE tipo = 'treino'), (SELECT count(*) FROM movimento_moedas),
