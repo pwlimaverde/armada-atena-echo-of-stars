@@ -6,7 +6,7 @@ pasta=$(mktemp -d)
 trap 'rm -rf "$pasta"' EXIT
 mkdir "$pasta/bin"
 export PATH="$pasta/bin:$PATH" PASTA=$pasta GITHUB_OUTPUT=$pasta/saida TENTATIVAS=3 ESPERA=0
-export GH_REPO=dono/jogo GITHUB_REPOSITORY_OWNER=dono EXECUCAO=https://exemplo.test/1 RAMO=develop
+export GH_REPO=dono/jogo GITHUB_REPOSITORY_OWNER=dono EXECUCAO=https://exemplo.test/1
 
 cat > "$pasta/bin/curl" <<'FIM'
 #!/usr/bin/env bash
@@ -25,8 +25,6 @@ cat > "$pasta/bin/gh" <<'FIM'
 #!/usr/bin/env bash
 case "$*" in
   *issues\?*) cat "$PASTA/issues" ;;
-  *environments*) cat "$PASTA/espera" ;;
-  *status=pending*) cat "$PASTA/fila" ;;
   *) printf '%s\n' "$*" >> "$PASTA/feito" ;;
 esac
 FIM
@@ -74,14 +72,3 @@ conferir_aviso "issue de outra pessoa não cala o aviso" nao "$de_outro" "^issue
 conferir_aviso "a volta fecha a issue" sim "$aberta" "^issue close 7 "
 conferir_aviso "no ar, nada a fazer" sim '[]' ""
 conferir_aviso "a volta não mexe em issue de outra pessoa" sim "$de_outro" ""
-
-# conferir_seguinte <nome> <espera> <fila> <chama?>
-conferir_seguinte() {
-  echo "$2" > "$pasta/espera"; echo "$3" > "$pasta/fila"; : > "$pasta/feito"
-  ./vigia.sh chamar-a-seguinte > "$pasta/registro" 2>&1 || [ "$4" = nao ] || erro "$1: saiu com erro"
-  if [ "$4" = sim ]; then grep -q "^workflow run vigia.yml --ref develop" "$pasta/feito" || erro "$1"; else [ ! -s "$pasta/feito" ] || erro "$1"; fi
-  echo "ok: $1"
-}
-conferir_seguinte "chama a seguinte" 4 0 sim
-conferir_seguinte "com uma na fila, não chama outra" 4 1 nao
-conferir_seguinte "sem a espera, não entra em laço" 0 0 nao

@@ -116,22 +116,8 @@ FIM
     --label "tipo: defeito" --label "área: devops" --label "prioridade: alta"
 }
 
-# A agenda do GitHub chega a atrasar horas. Por isso cada consulta chama a seguinte, e quem
-# conta o tempo é a espera do ambiente, sem ocupar executor.
-chamar_a_seguinte() {
-  local espera na_fila
-  espera=$(gh api "repos/$GH_REPO/environments/vigia" \
-    --jq '[.protection_rules[] | select(.type == "wait_timer") | .wait_timer][0] // 0') || espera=0
-  [ "$espera" -ge 4 ] 2>/dev/null \
-    || { echo "::error::o ambiente vigia está sem a espera de 4 minutos; não chamo a seguinte"; return 1; }
-  na_fila=$(gh api "repos/$GH_REPO/actions/workflows/vigia.yml/runs?status=pending&branch=$RAMO" --jq .total_count)
-  [ "$na_fila" = 0 ] || { echo "já há uma consulta na fila"; return 0; }
-  gh workflow run vigia.yml --ref "$RAMO"
-}
-
 case ${1:-} in
   consultar) consultar ;;
   avisar) avisar ;;
-  chamar-a-seguinte) chamar_a_seguinte ;;
-  *) echo "uso: vigia.sh consultar | avisar | chamar-a-seguinte" >&2; exit 2 ;;
+  *) echo "uso: vigia.sh consultar | avisar" >&2; exit 2 ;;
 esac

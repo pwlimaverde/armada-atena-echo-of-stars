@@ -1,11 +1,11 @@
-# Consulta o servidor que está no ar a cada 5 minutos, mais ou menos, e avisa por issue se ele cair.
-# Como funciona e como parar: docs/publicacao.md, "Aviso de queda".
+# Rede de segurança: consulta de hora em hora o servidor que está no ar e avisa por issue se ele cair.
+# A consulta a cada 5 minutos é de um monitor externo: docs/publicacao.md, "Aviso de queda".
 name: Aviso de queda
 
 on:
-  # Só recomeça a corrente se ela parar: a agenda do GitHub atrasa horas.
+  # Fora do minuto 0, o mais disputado. O GitHub pode atrasar horas.
   schedule:
-    - cron: "2-57/5 * * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
     inputs:
       ensaio:
@@ -18,7 +18,7 @@ on:
 permissions:
   contents: read
 
-# Uma corrente só. A consulta em andamento termina sempre.
+# Uma consulta por vez. A que está em andamento termina sempre.
 concurrency:
   group: vigia-${{ github.ref }}
   cancel-in-progress: false
@@ -44,10 +44,6 @@ jobs:
     name: consultar o servidor
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    # A espera de 4 minutos é do ambiente e não ocupa executor.
-    environment:
-      name: vigia
-      deployment: false
     outputs: &saidas
       no_ar: ${{ steps.consulta.outputs.no_ar }}
       motivo: ${{ steps.consulta.outputs.motivo }}
@@ -73,7 +69,7 @@ jobs:
     steps: *consulta
 
   avisar:
-    name: avisar e chamar a seguinte
+    name: avisar
     needs: [consultar, confirmar]
     if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/develop' }}
     runs-on: ubuntu-24.04
@@ -81,7 +77,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-      actions: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -97,8 +92,3 @@ jobs:
           ENSAIO: ${{ inputs.ensaio && 'sim' || '' }}
           EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: .github/scripts/vigia.sh avisar
-      - name: Chamar a seguinte
-        if: ${{ !cancelled() }}
-        env:
-          RAMO: ${{ github.ref_name }}
-        run: .github/scripts/vigia.sh chamar-a-seguinte

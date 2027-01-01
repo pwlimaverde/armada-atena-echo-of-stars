@@ -164,23 +164,38 @@ Ele restaura em um banco à parte, confere contas, lutas e saldos contra os movi
 
 ## Aviso de queda
 
-O [`vigia.yml`](../.github/workflows/vigia.yml), no GitHub Actions, consulta o servidor de fora, pela porta pública, a cada 5 minutos, mais ou menos. Não roda nada na máquina do jogo nem exige conta ou gasto.
+São duas consultas de fora, pela porta pública. Nenhuma tem custo nem roda na máquina do jogo.
+
+| Quem consulta | Intervalo | O que prova | Aviso |
+| --- | --- | --- | --- |
+| UptimeRobot, **falta o Paulo criar a conta** | 5 minutos | A máquina e a entrada aceitam conexão | E-mail |
+| [`vigia.yml`](../.github/workflows/vigia.yml), no GitHub Actions | 1 hora, e o GitHub pode atrasar várias | Entrada, certificado, servidor e banco | Issue |
+
+### UptimeRobot
+
+O plano gratuito aceita uso comercial, consulta portas a cada 5 minutos e avisa por e-mail, sem cartão ([preços](https://uptimerobot.com/pricing/) e [termos](https://uptimerobot.com/terms/), lidos em 01/01/2027).
+
+1. Crie a conta gratuita em <https://uptimerobot.com> e confirme o e-mail.
+2. Crie um monitor do tipo **Port**. No endereço, ponha o nome do servidor, sem `https://`; na porta, 8443; no intervalo, 5 minutos.
+3. Marque o aviso por e-mail e salve. O monitor deve ficar "Up".
+4. Não crie página pública de estado: ela pode mostrar o endereço. Ele também não vai para o repositório, issue nem PR.
+5. Para provar o aviso sem parar o jogo, crie outro monitor igual, com uma porta fechada, como 8444. Quando o e-mail chegar, apague-o.
+
+Ele só vê se a porta abre. Se o servidor ou o banco cair com a entrada de pé, quem percebe é o `vigia.yml`.
+
+### GitHub Actions
 
 - **O que confere:** pede `VerEu` com um token que não existe. Para recusar, o servidor consulta o banco. Assim, a resposta prova o mesmo que `/saude`, que é só local, e mais a entrada e o certificado.
 - **Quando avisa:** se cinco tentativas falharem e outras cinco, em outro executor, também.
-- **Como avisa:** abre a issue "Servidor do jogo fora do ar", atribuída ao Paulo, com o motivo e a região dos executores. O GitHub manda o e-mail, se as notificações da conta estiverem ligadas. É uma issue por queda, e ela fecha sozinha na volta.
-- **Como se repete:** cada consulta chama a seguinte, e a espera de 4 minutos é do ambiente `vigia` do repositório. A agenda do GitHub só recomeça a corrente se ela parar, porque atrasa horas.
+- **Como avisa:** abre a issue "Servidor do jogo fora do ar", atribuída ao Paulo, com o motivo e a região dos executores. É uma issue por queda, e a primeira consulta com resposta a fecha.
 
 | Para | Comando |
 | --- | --- |
-| Ver as consultas | `gh run list -w vigia.yml` |
-| Provar o aviso, sem parar o jogo | `gh workflow run vigia.yml -f ensaio=true` |
-| Parar | `gh workflow disable vigia.yml` |
-| Voltar | `gh workflow enable vigia.yml` e `gh workflow run vigia.yml` |
+| Consultar agora | `gh workflow run vigia.yml` |
+| Provar o aviso, sem parar o jogo | `gh workflow run vigia.yml -f ensaio=true`; depois, consulte de novo para fechar a issue |
+| Parar e voltar | `gh workflow disable vigia.yml` e `gh workflow enable vigia.yml` |
 
-**Limites:** só funciona com o arquivo na `develop`. Sem atividade no repositório por 60 dias, o GitHub desliga a agenda, e é preciso ligar de novo. Com o próprio GitHub Actions fora do ar, não há aviso. Ao parar o jogo de propósito, pare antes o aviso.
-
-Em repositório novo, crie o ambiente: `gh api -X PUT repos/<dono>/<repositório>/environments/vigia -F wait_timer=4`. Sem ele, a corrente não continua.
+Só funciona com o arquivo na `develop`. Sem atividade no repositório por 60 dias, o GitHub desliga a agenda, e é preciso ligar de novo. Ao parar o jogo de propósito, pare antes os dois avisos.
 
 ## No PC, para testar
 
