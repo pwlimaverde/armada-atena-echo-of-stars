@@ -1,0 +1,104 @@
+# Consulta o servidor que está no ar a cada 5 minutos, mais ou menos, e avisa por issue se ele cair.
+# Como funciona e como parar: docs/publicacao.md, "Aviso de queda".
+name: Aviso de queda
+
+on:
+  # Só recomeça a corrente se ela parar: a agenda do GitHub atrasa horas.
+  schedule:
+    - cron: "2-57/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      ensaio:
+        description: Finge uma queda, para provar o aviso. A consulta seguinte fecha a issue
+        type: boolean
+        default: false
+  pull_request:
+    paths: [".github/workflows/vigia.yml", ".github/scripts/*vigia.sh"]
+
+permissions:
+  contents: read
+
+# Uma corrente só. A consulta em andamento termina sempre.
+concurrency:
+  group: vigia-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  testes:
+    name: testes do aviso de queda
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck .github/scripts/*vigia.sh
+      - run: .github/scripts/testar_vigia.sh
+
+  consultar:
+    name: consultar o servidor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # A espera de 4 minutos é do ambiente e não ocupa executor.
+    environment:
+      name: vigia
+      deployment: false
+    outputs: &saidas
+      no_ar: ${{ steps.consulta.outputs.no_ar }}
+      motivo: ${{ steps.consulta.outputs.motivo }}
+    steps: &consulta
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: consulta
+        env:
+          # No ensaio, um endereço que não existe.
+          ENDERECO: ${{ inputs.ensaio && 'https://ensaio.invalid:8443' || secrets.ENDERECO_DO_SERVIDOR }}
+          AUTORIDADE: ${{ secrets.CERTIFICADO_DA_AUTORIDADE }}
+        run: .github/scripts/vigia.sh consultar
+
+  # Às vezes um executor não alcança o servidor e os outros alcançam.
+  confirmar:
+    name: confirmar em outro executor
+    needs: consultar
+    if: ${{ !cancelled() && needs.consultar.outputs.no_ar != 'sim' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: *saidas
+    steps: *consulta
+
+  avisar:
+    name: avisar e chamar a seguinte
+    needs: [consultar, confirmar]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/develop' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Avisar
+        env:
+          NO_AR: ${{ (needs.consultar.outputs.no_ar == 'sim' || needs.confirmar.outputs.no_ar == 'sim') && 'sim' || 'nao' }}
+          MOTIVO_1: ${{ needs.consultar.outputs.motivo }}
+          MOTIVO_2: ${{ needs.confirmar.outputs.motivo }}
+          ENSAIO: ${{ inputs.ensaio && 'sim' || '' }}
+          EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/vigia.sh avisar
+      - name: Chamar a seguinte
+        if: ${{ !cancelled() }}
+        env:
+          RAMO: ${{ github.ref_name }}
+        run: .github/scripts/vigia.sh chamar-a-seguinte

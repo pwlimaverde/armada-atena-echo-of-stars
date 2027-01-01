@@ -162,6 +162,26 @@ Para desligar, ponha `HTTPS_PUBLICO=nao` e publique de novo o mesmo digest.
 
 Ele restaura em um banco à parte, confere contas, lutas e saldos contra os movimentos de moedas e apaga o banco de teste. O jogo segue no ar, e o banco dele não muda. Termina com `RESTAURAÇÃO DE TESTE OK`.
 
+## Aviso de queda
+
+O [`vigia.yml`](../.github/workflows/vigia.yml), no GitHub Actions, consulta o servidor de fora, pela porta pública, a cada 5 minutos, mais ou menos. Não roda nada na máquina do jogo nem exige conta ou gasto.
+
+- **O que confere:** pede `VerEu` com um token que não existe. Para recusar, o servidor consulta o banco. Assim, a resposta prova o mesmo que `/saude`, que é só local, e mais a entrada e o certificado.
+- **Quando avisa:** se cinco tentativas falharem e outras cinco, em outro executor, também.
+- **Como avisa:** abre a issue "Servidor do jogo fora do ar", atribuída ao Paulo, com o motivo e a região dos executores. O GitHub manda o e-mail, se as notificações da conta estiverem ligadas. É uma issue por queda, e ela fecha sozinha na volta.
+- **Como se repete:** cada consulta chama a seguinte, e a espera de 4 minutos é do ambiente `vigia` do repositório. A agenda do GitHub só recomeça a corrente se ela parar, porque atrasa horas.
+
+| Para | Comando |
+| --- | --- |
+| Ver as consultas | `gh run list -w vigia.yml` |
+| Provar o aviso, sem parar o jogo | `gh workflow run vigia.yml -f ensaio=true` |
+| Parar | `gh workflow disable vigia.yml` |
+| Voltar | `gh workflow enable vigia.yml` e `gh workflow run vigia.yml` |
+
+**Limites:** só funciona com o arquivo na `develop`. Sem atividade no repositório por 60 dias, o GitHub desliga a agenda, e é preciso ligar de novo. Com o próprio GitHub Actions fora do ar, não há aviso. Ao parar o jogo de propósito, pare antes o aviso.
+
+Em repositório novo, crie o ambiente: `gh api -X PUT repos/<dono>/<repositório>/environments/vigia -F wait_timer=4`. Sem ele, a corrente não continua.
+
 ## No PC, para testar
 
 Com o Docker Desktop, dentro de `publicacao/` (não testado no Windows). Crie um `.env` com três linhas:
