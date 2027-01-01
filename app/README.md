@@ -6,7 +6,7 @@ O jogo para Windows e Android. A lógica fica em `rust/`; as cenas, em `godot/`.
 | --- | --- |
 | `rust/crates/cliente_nucleo` | Rede gRPC, conta do aparelho, `chave` da luta e leitor de eventos. Não conhece o Godot nem o motor |
 | `rust/crates/cliente_godot` | Extensão: `ClienteDoJogo` (rede, no autoload `Servidor`) e `LeitorDaLuta` (sinais de uma luta) |
-| `godot/telas` | Uma cena por tela. `principal.tscn` abre o jogo e troca as telas; `inicio.tscn` traz a abertura e é provisória até a G12 |
+| `godot/telas` | Uma cena por tela. `principal.tscn` abre o jogo, troca as telas e traz o topo e as abas; `inicio.tscn` traz a abertura ou, com conta, a Base (`base.tscn`) |
 | `godot/autoload` | `Servidor` (rede), `Ajustes` (som e clarões, em `user://ajustes.cfg`) e `Sons` |
 | `godot/batalha` | O campo em 3D, os cascos, os escudos e os tiros |
 | `godot/temas` | `interface.tres`: letra, margens e cores dos controles. Vale no jogo inteiro. `nebulosa/`: o céu e os materiais do tema |
@@ -100,17 +100,26 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 
 - **Abertura:** sem conta, a primeira tela conta a história em três frases e pede o nome. Confirmado o nome, a lição 1 começa sem outro toque.
 - **Luta guiada:** na lição 1, os avisos são "Destrua as naves", do começo à queda da última nave rival; "A nave-mãe ficou exposta", daí ao fim; e "Você venceu".
-- **Até vencer a lição 1,** o botão da primeira tela é "Primeira luta". O app sabe disso por `VerEu`: conta de nível 1 sem experiência.
+- **Até vencer a lição 1,** o próximo passo da Base é "Primeira luta". O app sabe disso por `VerEu`: conta de nível 1 sem experiência.
 - **Academia:** a lista vem do servidor, com o que está concluído e o que abre cada lição. Errar volta à mesma pergunta; acertar mostra a explicação e abre a seguinte.
 - **Ordem das respostas:** o servidor manda a certa primeiro. `cliente_nucleo::Academia` as embaralha uma vez por abertura do jogo, e o pedido leva o número do contrato.
-- **`VerCampanha` com `so_academia` na Academia.** Sem ele, com a missão 18 aberta, a primeira chamada copia a frota do jogador para o Eco: só a tela da campanha chama assim.
+- **`VerCampanha` com `so_academia` na Academia.** Sem ele, com a missão 18 aberta, a primeira chamada copia a frota do jogador para o Eco: só a tela da campanha chama assim. A Base usa `sem_copiar`.
+
+## Base e abas
+
+- **Próximo passo:** um só, na ordem da parte 23, escolhido por `cliente_nucleo::Passo` com o que o servidor diz que está aberto e feito. Um toque abre a lição, a missão, a Arena ou o treino; voltar passa pela lista de onde a tela sai. Com as 18 missões vencidas, o passo é a Arena.
+- **Abas:** Base, Frota, Campanha, Treinar e Perfil. Deitada, ficam à esquerda; em pé, embaixo. Somem na luta e enquanto não há conta. A Academia fica em Treinar; som, clarões e "Outro aparelho", em Perfil.
+- **Topo:** nome, rank, nível, experiência e moedas. A faixa do nível vem do servidor. Depois de luta que paga, o app busca o jogador de novo.
+- **Frota em 3D:** a que está em uso no rank mais alto, parada, desenhada só quando muda.
+- **Ainda não há:** relatório de defesa (R2), classificação e últimas lutas no Perfil (fase R) e temas (fase L).
+- **Servidor mínimo:** não tem lições nem missões. A Base avisa, e o treino abre pela aba.
 
 ## Campanha
 
 - **Lista:** capítulos, Faróis, missões e estrelas vêm do servidor. Missão fechada diz como abre: o nível, a missão anterior ou os dois.
 - **Missão:** mostra a história, a dica, a frota inimiga e a melhor marca. O servidor usa a formação em uso no rank do capítulo, e "Preparar a frota" já abre a montagem nesse rank.
 - **Resultado:** as estrelas da luta e o prêmio são os que o servidor disse. Vencida, o botão volta à campanha, que busca o que abriu.
-- **O Eco copia na chegada.** Só as telas da campanha chamam `VerCampanha` sem `so_academia`; o resultado não chama. Sem formação do Ouro em uso, a missão 18 avisa e só deixa preparar a frota.
+- **O Eco copia na chegada.** Só as telas da campanha chamam `VerCampanha` sem `so_academia` nem `sem_copiar`; o resultado não chama. Sem formação do Ouro em uso, a missão 18 avisa e só deixa preparar a frota.
 - **Tema:** todas as missões usam o Nebulosa até a L5.
 - **Servidor mínimo:** não tem campanha. Use o do jogo.
 
@@ -171,6 +180,8 @@ Contra o servidor de verdade, o CI cria a conta pela abertura, abre o jogo de no
 `testes/conferir_treino.tscn` treina nas três forças, copia uma frota para a vaga vazia e a põe no campo de provas, dos dois lados. Roda depois de `conferir_frota`. No fim, o CI confere no banco que só os três treinos ficaram, sem prêmio.
 
 `testes/conferir_academia.tscn` tem três modos: `--abertura=<apelido>` espera 30 s de leitura, cria a conta e assiste à luta guiada, tudo em menos de 1 minuto no relógio; sem opção, erra e acerta as lições 2 a 6; e `--fechada` vai da recusa da Arena à Academia. No fim, o CI confere no banco que cada lição pagou uma vez.
+
+`testes/conferir_base.tscn -- --passo=<destino>:<número>` confere o próximo passo, o toque que leva a ele, as abas e o salvamento da frota com troca de tela e de vaga. O CI o roda com `licao:2`, `missao:1`, `arena`, `treino` e `missao:18`.
 
 `testes/conferir_campanha.tscn` tem três modos: sem opção, da missão 1 fechando as outras ao Farol 1 aceso, com derrota, vitória, marca melhor e marca pior; `--sem-ouro`, a missão 18 sem o que copiar; e `--eco`, a cópia que não muda e as frotas de cada rank. `testes/campanha_de_teste.sql` prepara a conta, em banco de teste. No fim, o CI confere no banco as marcas, os prêmios e a cópia.
 

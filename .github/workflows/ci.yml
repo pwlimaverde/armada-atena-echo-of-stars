@@ -486,6 +486,13 @@ jobs:
             timeout 300 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_campanha.tscn -- "${@:2}" > "$RUNNER_TEMP/$1.txt" 2>&1 || true
             conferir "$1"
           }
+          base() {
+            timeout 300 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_base.tscn -- "--passo=$2" > "$RUNNER_TEMP/$1.txt" 2>&1 || true
+            conferir "$1"
+          }
+          preparar_a_campanha false
+          # A Base mexe nas frotas: a campanha começa com elas como eram.
+          base base_missao missao:1
           preparar_a_campanha false
           campanha campanha
           psql "$jogo" -At -c "SELECT 'marca', missao, estrelas FROM missao_feita m JOIN jogador j ON j.id = m.jogador_id
@@ -495,7 +502,13 @@ jobs:
           psql "$jogo" -At -c "SELECT 'xp', xp FROM jogador WHERE apelido = 'Bia Cometa'" | tee -a "$RUNNER_TEMP/marcas.txt"
           printf 'marca|1|3\nmarca|2|2\n1|20\n2|20\nxp|30\n' | diff - "$RUNNER_TEMP/marcas.txt"
 
-          echo "== o Eco: a Academia não copia, a campanha copia a frota da chegada, e a cópia não muda"
+          echo "== a Base: um só próximo passo, que muda com o progresso. Sem nível e sem lutas com prêmio, é o treino"
+          base base_treino treino
+          sleep 60
+
+          echo "== o Eco: a Academia e a Base não copiam, a campanha copia a frota da chegada, e a cópia não muda"
+          preparar_a_campanha true
+          base base_eco missao:18
           preparar_a_campanha true
           campanha sem_ouro --sem-ouro
           test "$(psql "$jogo" -At -c "SELECT eco IS NULL FROM jogador WHERE apelido = 'Bia Cometa'")" = t
@@ -515,7 +528,7 @@ jobs:
       - if: failure()
         run: docker logs --tail 50 entrada || true
       # Sem placa de vídeo: o Mesa desenha por software. Prova a aparência, não o desempenho.
-      - name: Capturar as telas da luta, da abertura, da frota, da evolução, da Arena, da Academia e da campanha, deitada e em pé
+      - name: Capturar as telas da luta, da abertura, da Base, da frota, da evolução, da Arena, da Academia e da campanha, deitada e em pé
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb mesa-vulkan-drivers libgl1 libgl1-mesa-dri libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon0 > /dev/null
@@ -572,9 +585,17 @@ jobs:
             if grep "SCRIPT ERROR" "$RUNNER_TEMP/campanha_na_tela.txt"; then exit 1; fi
             grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/campanha_na_tela.txt"
           }
+          base_na_tela() {
+            timeout 400 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
+              --fixed-fps 20 --resolution "${1#*:}" res://testes/conferir_base.tscn -- "--passo=$2" \
+              "--capturas=$RUNNER_TEMP/telas/${1%%:*}" 2>&1 | tee "$RUNNER_TEMP/base_na_tela.txt"
+            if grep "SCRIPT ERROR" "$RUNNER_TEMP/base_na_tela.txt"; then exit 1; fi
+            grep -q "^FIM DA CONFERENCIA" "$RUNNER_TEMP/base_na_tela.txt"
+          }
           for tela in deitada:1280x720 em_pe:720x1280; do
             rm -f "$HOME/.local/share/Armada Atena/conta_de_teste.token"
             academia_na_tela "$tela" "--abertura=Tela ${tela%%:*}"
+            base_na_tela "$tela" licao:2
             timeout 400 xvfb-run -a -s "-screen 0 1280x1280x24" godot --path app/godot --audio-driver Dummy \
               --fixed-fps 20 --resolution "${tela#*:}" res://testes/conferir_frota.tscn -- \
               "--capturas=$RUNNER_TEMP/telas/${tela%%:*}" 2>&1 | tee "$RUNNER_TEMP/frota_na_tela.txt"
@@ -604,6 +625,9 @@ jobs:
             sleep 60
             preparar_a_campanha "Tela ${tela%%:*}" false
             campanha_na_tela "$tela"
+            # Falta nível para a missão 3, e ainda há lutas com prêmio.
+            base_na_tela "$tela" arena
+            sleep 60
             preparar_a_campanha "Tela ${tela%%:*}" true
             campanha_na_tela "$tela" --sem-ouro
             psql postgres://postgres@127.0.0.1:5432/telas -v ON_ERROR_STOP=1 -c "UPDATE formacao SET ativa = true WHERE rank = 2 AND vaga = 2"

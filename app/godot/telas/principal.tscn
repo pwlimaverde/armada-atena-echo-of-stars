@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://telas/principal.gd" id="1"]
 [ext_resource type="Environment" path="res://temas/nebulosa/ambiente.tres" id="2"]
+[ext_resource type="Script" path="res://telas/topo.gd" id="3"]
+[ext_resource type="Script" path="res://telas/barra.gd" id="4"]
 
 [node name="Principal" type="Control"]
 layout_mode = 3
@@ -20,3 +22,80 @@ environment = ExtResource("2")
 transform = Transform3D(0.32, -0.28, 0.91, 0, 0.96, 0.3, -0.95, -0.09, 0.3, 0, 0, 0)
 current = true
 fov = 40.0
+
+[node name="Moldura" type="BoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Corpo" type="VBoxContainer" parent="Moldura"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Topo" type="MarginContainer" parent="Moldura/Corpo"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 24
+script = ExtResource("3")
+
+[node name="Linha" type="HBoxContainer" parent="Moldura/Corpo/Topo"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Comandante" type="Label" parent="Moldura/Corpo/Topo/Linha"]
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Nivel" type="Label" parent="Moldura/Corpo/Topo/Linha"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Experiencia" type="ProgressBar" parent="Moldura/Corpo/Topo/Linha"]
+custom_minimum_size = Vector2(110, 16)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"VidaDoJogador"
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="Moedas" type="Label" parent="Moldura/Corpo/Topo/Linha"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Telas" type="Control" parent="Moldura/Corpo"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Barra" type="MarginContainer" parent="Moldura"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+script = ExtResource("4")
+
+[node name="Abas" type="BoxContainer" parent="Moldura/Barra"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1

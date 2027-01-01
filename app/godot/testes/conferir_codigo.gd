@@ -39,7 +39,10 @@ func _etapas() -> Array[Callable]:
 
 func _abrir_a_tela() -> void:
 	_tinha_conta = _servidor.tem_conta()
-	var caminho: String = "Margem/Coluna/Botoes/Aparelho" if _tinha_conta else "Margem/Coluna/Conta/Botoes/JaJoga"
+	var caminho: String = "Margem/Coluna/Conta/Botoes/JaJoga"
+	if _tinha_conta:
+		_apertar(_principal.aba(Tela.Nome.PERFIL))
+		caminho = "Margem/Coluna/Botoes/Aparelho"
 	_apertar(_principal.tela().get_node(caminho))
 	await _na_tela()
 	if _falhou:
@@ -99,11 +102,11 @@ func _entrar() -> void:
 	await _esperar(func() -> bool: return _principal.tela() is TelaDeInicio, "a volta à primeira tela")
 	if _falhou:
 		return
-	var inicio: TelaDeInicio = _principal.tela()
+	var topo: Topo = _principal.topo()
 	var esperado: String = tr("INICIO_COMANDANTE") % _comandante
-	await _esperar(func() -> bool: return inicio.comandante() == esperado, "o apelido da conta do código")
+	await _esperar(func() -> bool: return topo.comandante() == esperado, "o apelido da conta do código")
 	_exigir(_servidor.tem_conta() and _guardado() != antes, "a conta nova não ficou guardada")
-	print("ENTROU %s" % inicio.comandante())
+	print("ENTROU %s" % topo.comandante())
 
 
 func _codigo_gasto() -> void:

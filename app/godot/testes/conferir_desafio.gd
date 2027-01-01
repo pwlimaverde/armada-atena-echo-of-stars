@@ -25,7 +25,7 @@ func _etapas() -> Array[Callable]:
 
 
 func _abrir_a_arena() -> void:
-	var arena: Button = _principal.tela().get_node("Margem/Coluna/Botoes/Arena")
+	var arena: Button = (_principal.tela() as TelaDeInicio).base().get_node("Conteudo/Blocos/Progresso/Arena")
 	await _esperar(arena.is_visible_in_tree, "o botão da Arena")
 	if _falhou:
 		return

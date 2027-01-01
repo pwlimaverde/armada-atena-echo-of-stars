@@ -20,6 +20,10 @@ impl AcademiaDoJogador {
         self.academia.atualizar(nova);
     }
 
+    pub fn academia(&self) -> &Academia {
+        &self.academia
+    }
+
     fn texto(&self, numero: i32, ler: impl FnOnce(&Licao) -> &str) -> GString {
         let licao = self.academia.licao(numero);
         licao.map_or_else(GString::new, |licao| GString::from(ler(licao)))

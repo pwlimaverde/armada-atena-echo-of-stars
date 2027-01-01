@@ -11,6 +11,7 @@ mod evolucao;
 mod frota;
 mod leitor;
 mod luta;
+mod passo;
 mod pedido;
 mod placas;
 mod rede;
@@ -31,6 +32,7 @@ pub use leitor::Leitor;
 pub use luta::{
     Acao, Celula, Disparo, Evento, Lado, Luta, LutaInvalida, Peca, Provas, Resultado, Rival,
 };
+pub use passo::Passo;
 pub use pedido::{Escolha, ForcaDoTreino, LutaPendente, PedidoDeLuta};
 pub use placas::{Area, Corpo, Placa, arrumar};
 pub use rede::{Conexao, Plataforma};

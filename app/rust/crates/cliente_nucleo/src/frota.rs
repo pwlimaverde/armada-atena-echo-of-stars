@@ -6,11 +6,13 @@ use std::collections::HashMap;
 use contrato::v1;
 
 use crate::evolucao::{Modelo, PecaDoJogo};
+use crate::resumo::Textos;
 
 /// Código do Defletor no contrato.
 const DEFLETOR: &str = "m";
 /// O quadrante central de trás, reservado pelo servidor.
 const DA_NAVE_MAE: &str = "C2T";
+const NAVE_MAE: &str = "t";
 
 /// O dono da conta, como o servidor o mostra a ele mesmo.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,6 +21,13 @@ pub struct Jogador {
     /// Conta nova, que ainda não venceu a primeira lição. Sem ela, a Arena e o treino estão
     /// fechados, e nada dá experiência. Falso se o servidor não informa o nível.
     pub primeira_luta: bool,
+    /// Zero se o servidor não informa.
+    pub nivel: i32,
+    pub xp: i32,
+    /// Onde o nível atual começa.
+    pub xp_do_nivel: i32,
+    /// Onde o próximo começa. Zero no último nível.
+    pub xp_do_proximo_nivel: i32,
     /// Códigos das naves liberadas.
     pub naves: Vec<String>,
     pub tem_defletor: bool,
@@ -34,6 +43,49 @@ pub struct Jogador {
     pub modelos: Vec<Modelo>,
     /// Todas as que existem. Vazio se o servidor é anterior a este campo.
     pub pecas: Vec<PecaDoJogo>,
+}
+
+impl Jogador {
+    /// A formação em uso no rank mais alto.
+    pub fn frota_em_uso(&self) -> Option<&Formacao> {
+        let rank = self.limites.last()?.rank;
+        guardada(self, vaga_inicial(self, rank)).filter(|_| ativa(self, rank).is_some())
+    }
+
+    /// De 0 a 1, quanto do nível já passou. `None` se o servidor não informa a faixa.
+    pub fn fracao_do_nivel(&self) -> Option<f64> {
+        match (self.xp_do_nivel, self.xp_do_proximo_nivel) {
+            (0, 0) => None,
+            (_, 0) => Some(1.0),
+            (de, ate) if ate > de => {
+                let fracao = f64::from(self.xp - de) / f64::from(ate - de);
+                Some(fracao.clamp(0.0, 1.0))
+            }
+            _ => None,
+        }
+    }
+
+    /// Rank e nível. Vazio se o servidor não os informa.
+    pub fn texto_do_nivel(&self, texto: Textos) -> String {
+        let rank = self.limites.last().map(|limites| limites.rank);
+        match rank {
+            Some(rank) if self.nivel > 0 => texto("NIVEL_DO_JOGADOR")
+                .replace("{rank}", &texto(&format!("RANK_{rank}")))
+                .replace("{nivel}", &self.nivel.to_string()),
+            _ => String::new(),
+        }
+    }
+
+    /// Quanto falta para o próximo nível. Vazio se o servidor não informa a faixa.
+    pub fn texto_do_que_falta(&self, texto: Textos) -> String {
+        match (self.xp_do_nivel, self.xp_do_proximo_nivel) {
+            (0, 0) => String::new(),
+            (_, 0) => texto("NIVEL_MAXIMO"),
+            (_, ate) => texto("NIVEL_FALTA")
+                .replace("{xp}", &(ate - self.xp).to_string())
+                .replace("{nivel}", &(self.nivel + 1).to_string()),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,7 +141,42 @@ pub struct NaveMontada {
     pub defletor: bool,
 }
 
+impl NaveMontada {
+    /// Coluna, altura e linha, a partir do centro do cubo. A frente é -1.
+    pub fn lugar(&self) -> [i8; 3] {
+        lugar(&self.quadrante)
+    }
+}
+
+/// Como `NaveMontada::lugar`. Letra que não existe fica no centro.
+fn lugar(quadrante: &str) -> [i8; 3] {
+    let mut letras = quadrante.chars();
+    let altura = match letras.next() {
+        Some('S') => 1,
+        Some('I') => -1,
+        _ => 0,
+    };
+    let coluna = match letras.next() {
+        Some('1') => -1,
+        Some('3') => 1,
+        _ => 0,
+    };
+    let linha = match letras.next() {
+        Some('F') => -1,
+        Some('T') => 1,
+        _ => 0,
+    };
+    [coluna, altura, linha]
+}
+
 impl Formacao {
+    /// Código e lugar de cada nave, com a nave-mãe na frente da lista.
+    pub fn no_cubo(&self) -> Vec<(&str, [i8; 3])> {
+        let naves = self.naves.iter().map(|x| (x.peca.as_str(), x.lugar()));
+        let nave_mae = (NAVE_MAE, lugar(DA_NAVE_MAE));
+        std::iter::once(nave_mae).chain(naves).collect()
+    }
+
     fn nave(&self, peca: &str) -> Option<&NaveMontada> {
         self.naves.iter().find(|nave| nave.peca == peca)
     }
@@ -508,6 +595,10 @@ impl From<v1::Eu> for Jogador {
             modulos,
             apelido: eu.apelido,
             primeira_luta: eu.nivel == 1 && eu.xp == 0,
+            nivel: eu.nivel,
+            xp: eu.xp,
+            xp_do_nivel: eu.xp_do_nivel,
+            xp_do_proximo_nivel: eu.xp_do_proximo_nivel,
             formacoes: eu.formacoes.into_iter().map(Into::into).collect(),
             limites: eu.limites.into_iter().map(Into::into).collect(),
             moedas: eu.moedas,
@@ -557,6 +648,7 @@ pub(crate) fn quantidade(valor: i32) -> usize {
 #[cfg(test)]
 mod testes {
     use super::*;
+    use crate::resumo::testes::texto;
 
     const TEXTOS: &str = include_str!("../../../../godot/textos/pt_BR.csv");
 
@@ -876,6 +968,59 @@ mod testes {
             let com_numeros = frase.contains("{limite}") && frase.contains("{usadas}");
             assert_eq!(com_numeros, erro.numeros().is_some(), "{frase}");
         }
+    }
+
+    #[test]
+    fn barra_do_nivel_usa_a_faixa_do_servidor() {
+        let com = |nivel, xp, xp_do_nivel, xp_do_proximo_nivel| {
+            let eu = v1::Eu {
+                nivel,
+                xp,
+                xp_do_nivel,
+                xp_do_proximo_nivel,
+                ..eu()
+            };
+            Jogador::from(eu)
+        };
+        let meio = com(2, 70, 40, 100);
+        assert_eq!(meio.fracao_do_nivel(), Some(0.5));
+        assert_eq!(meio.texto_do_nivel(&texto), "Bronze, nível 2");
+        assert_eq!(
+            meio.texto_do_que_falta(&texto),
+            "Faltam 30 de experiência para o nível 3."
+        );
+        let ultimo = com(9, 2000, 1400, 0);
+        assert_eq!(ultimo.fracao_do_nivel(), Some(1.0));
+        assert_eq!(ultimo.texto_do_que_falta(&texto), texto("NIVEL_MAXIMO"));
+        // O servidor mínimo não informa nada disso.
+        let sem = com(0, 0, 0, 0);
+        assert_eq!(sem.fracao_do_nivel(), None);
+        assert!(sem.texto_do_nivel(&texto).is_empty() && sem.texto_do_que_falta(&texto).is_empty());
+    }
+
+    #[test]
+    fn a_frota_em_uso_e_a_ativa_do_rank_mais_alto() {
+        let naves = |jogador: &Jogador| {
+            let frota = jogador.frota_em_uso();
+            frota.map(|frota| {
+                let no_cubo = frota.no_cubo().into_iter();
+                no_cubo
+                    .map(|(peca, lugar)| (peca.to_owned(), lugar))
+                    .collect::<Vec<_>>()
+            })
+        };
+        let mut recebido = eu();
+        // C1T e I3T: coluna, altura e, para trás, a linha.
+        assert_eq!(
+            naves(&recebido.clone().into()),
+            Some(vec![
+                ("t".to_owned(), [0, 0, 1]),
+                ("fc".to_owned(), [-1, 0, 1]),
+                ("sa".to_owned(), [1, -1, 1]),
+            ])
+        );
+        recebido.formacoes[0].ativa = false;
+        assert_eq!(naves(&recebido.into()), None);
     }
 
     #[test]

@@ -18,7 +18,8 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 - **G8 (#24):** mesclada (PR #114): tema Nebulosa, sons e os botões de som e clarões ([como](../app/README.md#tema-nebulosa-e-sons)). O critério é o Paulo aprovar o visual. Ninguém ouviu os sons ainda.
 - **G9 (#25):** mesclada (PR #115): código de uso único para levar a conta a outro aparelho ([como](../app/README.md#outro-aparelho)). **Publique o servidor antes do app novo.** Falta conferir entre dois PCs reais; o celular fica para a A1.
 - **G10 (#26):** mesclada (PR #118): treino nas três forças e campo de provas ([como](../app/README.md)).
-- **G11 (#27):** na branch `feature/27-g11-campanha` (PR #119): tela da campanha, missões, estrelas e o Eco ([como](../app/README.md#campanha)). **Publique o servidor antes do app novo:** `so_academia` evita a cópia antecipada do Eco. Falta alguém ver em um PC com Windows.
+- **G11 (#27):** mesclada (PR #119): tela da campanha, missões, estrelas e o Eco ([como](../app/README.md#campanha)). **Publique o servidor antes do app novo:** `so_academia` evita a cópia antecipada do Eco. Falta alguém ver em um PC com Windows.
+- **G12 (#28):** na branch `feature/28-g12-base` (PR #120): Base com um só próximo passo, topo, abas e Perfil ([como](../app/README.md#base-e-abas)). **Publique o servidor antes do app novo:** sem `sem_copiar`, abrir a Base copia a frota para o Eco. Falta alguém ver em um PC com Windows.
 
 ## Pedido do Paulo em vigor
 
@@ -31,7 +32,7 @@ Nota de passagem entre máquinas. Apague quando a W1 for entregue.
 
 Os três testes seguem a [#101](https://github.com/pwlimaverde/armada-atena-echo-of-stars/issues/101): teste 1 em página web (#95), teste 2 em APK (#96) e teste 3 no Windows (#97).
 
-D4, D7, R1 → G12, D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
+D4, D7, R1 → D5 → W1. A R1 e a D4 dependem do que o Paulo precisa liberar.
 
 O teste de diversão (F1, F2) foi adiado por essa ordem. A W1 é um instalador manual, sem Steam.
 

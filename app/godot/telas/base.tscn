@@ -1,0 +1,124 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://telas/base.gd" id="1"]
+[ext_resource type="Script" path="res://telas/vitrine.gd" id="2"]
+
+[sub_resource type="Environment" id="luz"]
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.58, 0.85, 1)
+ambient_light_energy = 0.7
+
+[node name="Base" type="ScrollContainer"]
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+script = ExtResource("1")
+
+[node name="Conteudo" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+
+[node name="Titulo" type="Label" parent="Conteudo"]
+layout_mode = 2
+text = "BASE_PASSO"
+horizontal_alignment = 1
+
+[node name="Frase" type="Label" parent="Conteudo"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Aviso"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Passo" type="Button" parent="Conteudo"]
+auto_translate_mode = 2
+visible = false
+custom_minimum_size = Vector2(400, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 1
+theme_type_variation = &"Destaque"
+
+[node name="Blocos" type="GridContainer" parent="Conteudo"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/h_separation = 32
+theme_override_constants/v_separation = 24
+columns = 2
+
+[node name="Frota" type="VBoxContainer" parent="Conteudo/Blocos"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+
+[node name="Titulo" type="Label" parent="Conteudo/Blocos/Frota"]
+layout_mode = 2
+text = "BASE_FROTA"
+horizontal_alignment = 1
+
+[node name="Vitrine" type="SubViewportContainer" parent="Conteudo/Blocos/Frota"]
+custom_minimum_size = Vector2(0, 300)
+layout_mode = 2
+mouse_filter = 2
+stretch = true
+script = ExtResource("2")
+
+[node name="Tela" type="SubViewport" parent="Conteudo/Blocos/Frota/Vitrine"]
+own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
+render_target_update_mode = 0
+
+[node name="Camera" type="Camera3D" parent="Conteudo/Blocos/Frota/Vitrine/Tela"]
+environment = SubResource("luz")
+current = true
+fov = 40.0
+
+[node name="Sol" type="DirectionalLight3D" parent="Conteudo/Blocos/Frota/Vitrine/Tela"]
+transform = Transform3D(-0.8, 0.35, -0.48, 0, 0.81, 0.59, 0.6, 0.47, -0.65, 0, 0, 0)
+light_energy = 1.3
+
+[node name="Naves" type="Node3D" parent="Conteudo/Blocos/Frota/Vitrine/Tela"]
+
+[node name="Naves" type="Label" parent="Conteudo/Blocos/Frota"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Progresso" type="VBoxContainer" parent="Conteudo/Blocos"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+
+[node name="TituloDosFarois" type="Label" parent="Conteudo/Blocos/Progresso"]
+layout_mode = 2
+text = "BASE_FAROIS"
+horizontal_alignment = 1
+
+[node name="Falta" type="Label" parent="Conteudo/Blocos/Progresso"]
+auto_translate_mode = 2
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Farois" type="Label" parent="Conteudo/Blocos/Progresso"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Lutas" type="Label" parent="Conteudo/Blocos/Progresso"]
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Arena" type="Button" parent="Conteudo/Blocos/Progresso"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 1
+text = "BASE_ARENA"

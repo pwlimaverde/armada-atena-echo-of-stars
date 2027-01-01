@@ -47,6 +47,10 @@ func pode_sair() -> bool:
 	return not _entrando
 
 
+func com_barra() -> bool:
+	return _servidor.tem_conta()
+
+
 func aviso() -> String:
 	return _aviso.text
 
@@ -134,7 +138,7 @@ func _ocupar(ocupado: bool) -> void:
 ## A primeira tela busca o dono da conta nova.
 func _ao_trocar_conta() -> void:
 	_ocupar(false)
-	pediu_voltar.emit()
+	pediu_aba.emit(Nome.INICIO)
 
 
 func _ao_falhar_entrada(codigo: String, mensagem: String) -> void:

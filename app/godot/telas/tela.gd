@@ -6,9 +6,13 @@ signal pediu_tela(nome: Nome)
 signal pediu_voltar
 ## Como `pediu_tela`, mas voltar não passa mais por esta.
 signal pediu_troca(nome: Nome)
+## Como tocar na aba: o caminho de volta recomeça.
+signal pediu_aba(nome: Nome)
+## A resposta de `com_barra` mudou.
+signal mudou_a_barra
 
 ## Tela nova entra aqui e em `Principal.CENAS`.
-enum Nome { INICIO, BATALHA, FROTA, EVOLUCAO, DESAFIO, RESULTADO, ACADEMIA, LICAO, CODIGO, TREINO, PROVAS, CAMPANHA, MISSAO }
+enum Nome { INICIO, BATALHA, FROTA, EVOLUCAO, DESAFIO, RESULTADO, ACADEMIA, LICAO, CODIGO, TREINO, PROVAS, CAMPANHA, MISSAO, PERFIL }
 
 ## 48 dp.
 const LADO_MINIMO: float = 96.0
@@ -16,6 +20,11 @@ const LADO_MINIMO: float = 96.0
 
 ## Falso enquanto a tela espera uma resposta que não pode chegar em outra.
 func pode_sair() -> bool:
+	return true
+
+
+## Falso na luta e enquanto não há conta: o topo e as abas somem.
+func com_barra() -> bool:
 	return true
 
 

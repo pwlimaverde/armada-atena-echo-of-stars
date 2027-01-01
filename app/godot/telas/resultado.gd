@@ -114,8 +114,6 @@ func _mostrar_missao(venceu: bool) -> void:
 	_escrever(_restam, "\n".join(linhas))
 	_voltar.hide()
 	_mostrar_botao("RESULTADO_CAMPANHA", pediu_voltar.emit)
-	# A vitória pode ter aberto um nível, e com ele a frota de outro rank.
-	_servidor.ver_jogador()
 
 
 func _repetir_missao() -> void:
