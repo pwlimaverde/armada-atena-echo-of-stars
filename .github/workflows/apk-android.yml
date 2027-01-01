@@ -183,6 +183,10 @@ jobs:
   # O mesmo APK, em um Android emulado: o sistema traduz o arm64. Prova que abre, não o desempenho.
   abrir:
     needs: gerar
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: ["swiftshader_indirect", "lavapipe", "swangle_indirect"]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -216,7 +220,7 @@ jobs:
           echo no | "$ferramentas/avdmanager" create avd --name celular --package "$imagem" --device pixel_7_pro
           printf 'hw.keyboard=no\nhw.ramSize=6144\ndisk.dataPartition.size=6G\n' >> "$ANDROID_AVD_HOME/celular.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd celular -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
-            -gpu swiftshader_indirect -cores 4 > "$RUNNER_TEMP/emulador.txt" 2>&1 &
+            -gpu ${{ matrix.gpu }} -cores 4 > "$RUNNER_TEMP/emulador.txt" 2>&1 &
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           timeout 600 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
@@ -230,7 +234,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.abrir.outcome != 'skipped'
         with:
-          name: telas-do-apk-android
+          name: telas-do-apk-android-${{ matrix.gpu }}
           path: ${{ runner.temp }}/telas
           if-no-files-found: warn
           retention-days: 14
