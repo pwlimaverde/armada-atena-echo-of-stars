@@ -37,7 +37,7 @@ func _ler_a_historia() -> void:
 	for frase: int in [1, 2, 3]:
 		var rotulo: Label = tela.get_node("Margem/Coluna/Historia/Frase%d" % frase)
 		_exigir(rotulo.is_visible_in_tree() and tr(rotulo.text) != rotulo.text, "falta a frase %d da história" % frase)
-	_exigir(not _do_inicio("Lutar").is_visible_in_tree(), "sem conta, a primeira tela já deixa lutar")
+	_exigir(not _passo().is_visible_in_tree() and not _principal.aba(Tela.Nome.TREINO).is_visible_in_tree(), "sem conta, a primeira tela já deixa lutar")
 	await _capturar("abertura_1_historia")
 	if _capturas.is_empty():
 		await get_tree().create_timer(SEGUNDOS_DE_LEITURA).timeout
@@ -58,12 +58,12 @@ func _nome_recusado() -> void:
 
 ## Do nome direto para a luta: nenhum outro toque.
 func _assumir_o_comando() -> void:
-	var lutar: Button = _do_inicio("Lutar")
+	var lutar: Button = _passo()
 	_servidor.conta_criada.connect(func() -> void:
 		_exigir(not lutar.is_visible_in_tree(), "dá para treinar antes da lição 1")
 		# Se `VerEu` falhar logo depois de criar a conta, o botão já é o da lição 1.
 		_servidor.jogador_falhou.emit("sem_conexao", "")
-		_exigir(lutar.is_visible_in_tree() and lutar.text == "INICIO_PRIMEIRA_LUTA", "conta criada e sem rede, o botão é: %s" % lutar.text))
+		_exigir(lutar.is_visible_in_tree() and lutar.text == tr("INICIO_PRIMEIRA_LUTA"), "conta criada e sem rede, o botão é: %s" % lutar.text))
 	_escrever(_nome_novo)
 	await _lutando()
 
@@ -100,15 +100,15 @@ func _resultado_da_primeira() -> void:
 	await _capturar("abertura_5_resultado")
 	_principal.voltar()
 	await _no_inicio()
-	_exigir(_do_inicio("Lutar").text == "INICIO_LUTAR", "depois da vitória, o botão é: %s" % _do_inicio("Lutar").text)
+	_exigir(_passo().text == tr("PASSO_IR_LICAO") and _servidor.numero_do_passo() == 2, "depois da vitória, o botão é: %s" % _passo().text)
 
 
 func _arena_fechada() -> void:
 	await _no_inicio()
-	_exigir(_do_inicio("Lutar").text == "INICIO_PRIMEIRA_LUTA", "sem a lição 1, o botão é: %s" % _do_inicio("Lutar").text)
+	_exigir(_passo().text == tr("INICIO_PRIMEIRA_LUTA"), "sem a lição 1, o botão é: %s" % _passo().text)
 	if _falhou:
 		return
-	_apertar(_do_inicio("Arena"))
+	_apertar((_principal.tela() as TelaDeInicio).base().get_node("Conteudo/Blocos/Progresso/Arena") as Button)
 	await _desafiar()
 	await _esperar(func() -> bool: return _grande().is_visible_in_tree(), "a recusa da Arena")
 	if _falhou:
@@ -162,23 +162,26 @@ func _arena_aberta() -> void:
 ## Cada botão muda o texto, o jogo e o arquivo do aparelho. No fim, tudo volta ao padrão.
 func _trocar_os_ajustes() -> void:
 	await _no_inicio()
+	_apertar(_principal.aba(Tela.Nome.PERFIL))
 	for ligado: bool in [false, true]:
 		if _falhou:
 			return
-		_apertar(_do_inicio("Som"))
-		_apertar(_do_inicio("Claroes"))
+		_apertar(_do_perfil("Som"))
+		_apertar(_do_perfil("Claroes"))
 		var guardado: ConfigFile = ConfigFile.new()
 		_exigir(guardado.load(Ajustes.ARQUIVO) == OK, "os ajustes não foram guardados")
-		_exigir(_do_inicio("Som").text == ("AJUSTE_SOM_LIGADO" if ligado else "AJUSTE_SOM_DESLIGADO"), "o botão de som mostra: %s" % _do_inicio("Som").text)
+		_exigir(_do_perfil("Som").text == ("AJUSTE_SOM_LIGADO" if ligado else "AJUSTE_SOM_DESLIGADO"), "o botão de som mostra: %s" % _do_perfil("Som").text)
 		_exigir(AudioServer.is_bus_mute(0) != ligado and guardado.get_value("jogo", "com_som") == ligado, "o som não seguiu o botão")
 		_exigir(Ajustes.reduzir_claroes != ligado and guardado.get_value("jogo", "reduzir_claroes") != ligado, "os clarões não seguiram o botão")
 
 
 func _abrir_a_academia() -> void:
+	_principal.voltar()
 	await _no_inicio()
 	if _falhou:
 		return
-	_apertar(_do_inicio("Academia"))
+	_apertar(_principal.aba(Tela.Nome.TREINO))
+	_apertar(_principal.tela().get_node(CONTEUDO + "Academia") as Button)
 	await _na_academia(1)
 	await _capturar("academia_1_licoes")
 
@@ -277,10 +280,10 @@ func _lutando() -> void:
 	await _esperar(func() -> bool: return _batalha.leitor() != null, "a luta da lição")
 
 
-## Com o nome na tela, o servidor já disse se falta a lição 1.
+## Com o próximo passo na tela, o servidor já disse se falta a lição 1.
 func _no_inicio() -> void:
 	await _esperar(func() -> bool: return _principal.tela() is TelaDeInicio, "a primeira tela")
-	await _esperar(func() -> bool: return not (_principal.tela() as TelaDeInicio).comandante().is_empty(), "o nome na tela")
+	await _esperar(func() -> bool: return (_principal.tela() as TelaDeInicio).base().passo().is_visible_in_tree(), "o próximo passo")
 
 
 func _na_academia(feitas: int) -> void:
@@ -319,8 +322,12 @@ func _escrever(apelido: String) -> void:
 	campo.text_submitted.emit(apelido)
 
 
-func _do_inicio(nome: String) -> Button:
+func _do_perfil(nome: String) -> Button:
 	return _principal.tela().get_node("Margem/Coluna/Botoes/" + nome)
+
+
+func _passo() -> Button:
+	return (_principal.tela() as TelaDeInicio).base().passo()
 
 
 func _texto(nome: String) -> String:

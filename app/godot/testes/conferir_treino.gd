@@ -22,7 +22,7 @@ func _etapas() -> Array[Callable]:
 
 
 func _abrir_o_treino() -> void:
-	var treinar: Button = _principal.tela().get_node("Margem/Coluna/Botoes/Lutar")
+	var treinar: Button = _principal.aba(Tela.Nome.TREINO)
 	await _esperar(func() -> bool: return treinar.is_visible_in_tree() and _servidor.lutas_restantes() >= 0, "o jogador")
 	if _falhou:
 		return
@@ -34,7 +34,7 @@ func _abrir_o_treino() -> void:
 
 func _treinar_nas_tres_forcas() -> void:
 	for forca: String in ["Facil", "Parecido", "Dificil"]:
-		_apertar(_principal.tela().get_node("Margem/Coluna/" + forca))
+		_apertar(_principal.tela().get_node(CONTEUDO + forca))
 		await _ate_o_rival()
 		if _falhou:
 			return
@@ -70,7 +70,7 @@ func _copiar_para_a_vazia() -> void:
 	var frota: TelaDaFrota = _principal.tela()
 	_apertar(frota.get_node(CONTEUDO + "Modulos").find_child("Tirar_al", true, false))
 	_apertar(frota.get_node("Margem/Coluna/Barra/Salvar"))
-	await _esperar(func() -> bool: return frota.aviso() == tr("FROTA_GUARDADA"), "a cópia salva")
+	await _esperar(func() -> bool: return frota.aviso() == tr("FROTA_GUARDADA") % 3, "a cópia salva")
 	_principal.voltar()
 	await _esperar(func() -> bool: return _principal.tela() is TelaDeProvas, "a volta às provas")
 
@@ -127,7 +127,7 @@ func _nada_foi_gasto() -> void:
 func _abrir_as_provas() -> void:
 	if _falhou:
 		return
-	_apertar(_principal.tela().get_node("Margem/Coluna/Provas"))
+	_apertar(_principal.tela().get_node(CONTEUDO + "Provas"))
 	await _esperar(func() -> bool: return _principal.tela() is TelaDeProvas, "o campo de provas")
 
 

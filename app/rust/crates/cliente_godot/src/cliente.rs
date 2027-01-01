@@ -3,8 +3,8 @@ use std::time::Duration;
 
 use cliente_nucleo::{
     Academia, Campanha, CodigoDeVinculo, Cofre, Conexao, Destino, Erro, ErroDeEvolucao, Escolha,
-    Evolucao, ForcaDoTreino, Jogador, Leitor, Luta, LutaPendente, Mudanca, Oficina, PedidoDeLuta,
-    Plataforma, Resultado, Token,
+    Evolucao, ForcaDoTreino, Jogador, Leitor, Luta, LutaPendente, Mudanca, Oficina, Passo,
+    PedidoDeLuta, Plataforma, Resultado, Token,
 };
 use godot::classes::ProjectSettings;
 use godot::prelude::*;
@@ -49,6 +49,11 @@ enum Resposta {
         ordem: u64,
         campanha: Result<Campanha, Erro>,
     },
+    /// As lições e as missões, para achar o próximo passo.
+    Base {
+        ordem: u64,
+        base: Result<(Academia, Campanha), Erro>,
+    },
     /// O jogador como ficou depois de salvar ou ativar.
     Formacao {
         ordem: u64,
@@ -78,6 +83,8 @@ pub struct ClienteDoJogo {
     forca: ForcaDoTreino,
     /// Com prêmio, hoje. Falta até o servidor dizer.
     lutas_restantes: Option<i32>,
+    /// Como veio na última resposta.
+    jogador: Option<Jogador>,
     /// Conta que ainda não venceu a lição 1.
     primeira_luta: bool,
     /// Fica entre uma tela e outra, com a lição escolhida.
@@ -94,6 +101,8 @@ pub struct ClienteDoJogo {
     luta_vista: Option<Gd<LeitorDaLuta>>,
     /// Fica entre uma tela e outra, com o que ainda não foi salvo.
     oficina: Option<Gd<OficinaDaFrota>>,
+    /// Entre o toque em salvar ou ativar e a resposta, mesmo se a tela mudar.
+    guardando: bool,
     evolucao: Option<Gd<EvolucaoDasPecas>>,
     /// Uma mudança de peça por vez: o segundo toque não vira pedido.
     evoluindo: bool,
@@ -211,16 +220,20 @@ impl INode for ClienteDoJogo {
                 }
                 Resposta::Academia { ordem, academia } => self.receber_academia(ordem, academia),
                 Resposta::Campanha { ordem, campanha } => self.receber_campanha(ordem, campanha),
+                Resposta::Base { ordem, base } => self.receber_base(ordem, base),
+                Resposta::Formacao { ordem, .. } if ordem < self.ordem_da_conta => {}
                 Resposta::Formacao {
                     ordem,
                     jogador: Ok(jogador),
                 } => {
+                    self.guardando = false;
                     self.guardar_jogador(ordem, jogador);
                     self.signals().formacao_guardada().emit();
                 }
                 Resposta::Formacao {
                     jogador: Err(erro), ..
                 } => {
+                    self.guardando = false;
                     let (codigo, mensagem) = explicar("formação", &erro);
                     self.signals().formacao_falhou().emit(&codigo, &mensagem);
                 }
@@ -298,6 +311,13 @@ impl ClienteDoJogo {
 
     #[signal]
     pub fn campanha_falhou(codigo: GString, mensagem: GString);
+
+    /// O próximo passo já pode ser mostrado.
+    #[signal]
+    pub fn base_recebida();
+
+    #[signal]
+    pub fn base_falhou(codigo: GString, mensagem: GString);
 
     /// O servidor salvou ou ativou, e a oficina já mostra o que ele guardou.
     #[signal]
@@ -421,6 +441,116 @@ impl ClienteDoJogo {
         self.campanha.clone()
     }
 
+    /// Busca as lições e as missões para a Base, sem copiar a frota para o Eco.
+    #[func]
+    fn ver_base(&mut self) {
+        let ordem = self.proxima_ordem();
+        self.ordem_da_academia = ordem;
+        self.ordem_da_campanha = ordem;
+        self.pedir(
+            |conexao| async move { conexao.ver_base().await },
+            move |base| Resposta::Base { ordem, base },
+        );
+    }
+
+    fn passo(&self) -> Option<Passo> {
+        if self.primeira_luta {
+            return Some(Passo::Licao(1));
+        }
+        // Só o jogador diz se falta a lição 1 e quantas lutas restam.
+        self.jogador.as_ref()?;
+        let (academia, campanha) = (self.academia.as_ref()?, self.campanha.as_ref()?);
+        let arena_aberta =
+            self.lutas_restantes.is_none_or(|x| x > 0) || self.pendente.tem(Escolha::Arena);
+        Some(Passo::proximo(
+            academia.bind().academia(),
+            campanha.bind().campanha(),
+            arena_aberta,
+        ))
+    }
+
+    /// Aonde o próximo passo leva: `licao`, `missao`, `arena` ou `treino`. Vazio até o
+    /// jogador, as lições e as missões chegarem.
+    #[func]
+    fn destino_do_passo(&self) -> StringName {
+        StringName::from(self.passo().map_or("", Passo::codigo))
+    }
+
+    /// Da lição ou da missão do próximo passo, ou zero.
+    #[func]
+    fn numero_do_passo(&self) -> i32 {
+        self.passo().map_or(0, Passo::numero)
+    }
+
+    #[func]
+    fn frase_do_passo(&self) -> GString {
+        let (Some(passo), Some(academia), Some(campanha)) =
+            (self.passo(), &self.academia, &self.campanha)
+        else {
+            return GString::new();
+        };
+        let (academia, campanha) = (academia.bind(), campanha.bind());
+        GString::from(
+            &passo.frase(academia.academia(), campanha.campanha(), &|chave| {
+                self.texto(chave)
+            }),
+        )
+    }
+
+    fn texto(&self, chave: &str) -> String {
+        self.base().tr(&StringName::from(chave)).to_string()
+    }
+
+    /// Rank e nível. Vazio se o servidor ainda não disse.
+    #[func]
+    fn nivel(&self) -> GString {
+        let jogador = self.jogador.as_ref();
+        let nivel = jogador.map(|x| x.texto_do_nivel(&|chave| self.texto(chave)));
+        GString::from(&nivel.unwrap_or_default())
+    }
+
+    /// De 0 a 1, ou -1 se o servidor ainda não disse.
+    #[func]
+    fn fracao_do_nivel(&self) -> f64 {
+        let jogador = self.jogador.as_ref();
+        jogador.and_then(Jogador::fracao_do_nivel).unwrap_or(-1.0)
+    }
+
+    #[func]
+    fn falta_para_o_nivel(&self) -> GString {
+        let jogador = self.jogador.as_ref();
+        let falta = jogador.map(|x| x.texto_do_que_falta(&|chave| self.texto(chave)));
+        GString::from(&falta.unwrap_or_default())
+    }
+
+    #[func]
+    fn moedas(&self) -> i32 {
+        self.jogador.as_ref().map_or(0, |jogador| jogador.moedas)
+    }
+
+    /// Os códigos da frota em uso no rank mais alto, com a nave-mãe primeiro. Vazio se
+    /// nenhuma está em uso.
+    #[func]
+    fn pecas_da_frota(&self) -> PackedStringArray {
+        let frota = self.jogador.as_ref().and_then(Jogador::frota_em_uso);
+        let no_cubo = frota.map(|frota| frota.no_cubo()).unwrap_or_default();
+        no_cubo
+            .iter()
+            .map(|(peca, _)| GString::from(*peca))
+            .collect()
+    }
+
+    /// Na ordem de `pecas_da_frota`, em quadrantes a partir do centro. A frente é -Z.
+    #[func]
+    fn lugares_da_frota(&self) -> PackedVector3Array {
+        let frota = self.jogador.as_ref().and_then(Jogador::frota_em_uso);
+        let no_cubo = frota.map(|frota| frota.no_cubo()).unwrap_or_default();
+        let lugares = no_cubo
+            .iter()
+            .map(|(_, [x, y, z])| Vector3::new(f32::from(*x), f32::from(*y), f32::from(*z)));
+        lugares.collect()
+    }
+
     /// Nulo até o jogador chegar, ou se o servidor não disser os limites da montagem.
     #[func]
     fn oficina(&self) -> Option<Gd<OficinaDaFrota>> {
@@ -443,7 +573,16 @@ impl ClienteDoJogo {
         self.guardar_formacao(mudou, true);
     }
 
+    /// Verdadeiro entre o toque em salvar ou ativar e a resposta do servidor.
+    #[func]
+    fn guardando(&self) -> bool {
+        self.guardando
+    }
+
     fn guardar_formacao(&mut self, salvar: bool, ativar: bool) {
+        if self.guardando {
+            return;
+        }
         let Some(oficina) = self.oficina.clone() else {
             return;
         };
@@ -452,6 +591,7 @@ impl ClienteDoJogo {
             let oficina = oficina.oficina();
             (oficina.vaga(), oficina.formacao().clone())
         };
+        self.guardando = true;
         let ordem = self.proxima_ordem();
         self.pedir(
             move |conexao| async move {
@@ -690,6 +830,8 @@ impl ClienteDoJogo {
         self.evolucao = None;
         self.lutas_restantes = None;
         self.luta_vista = None;
+        self.jogador = None;
+        self.guardando = false;
         self.primeira_luta = false;
         self.academia = None;
         self.campanha = None;
@@ -713,6 +855,7 @@ impl ClienteDoJogo {
         self.ordem_recebida = ordem;
         self.lutas_restantes = Some(jogador.lutas_restantes);
         self.primeira_luta = jogador.primeira_luta;
+        self.jogador = Some(jogador.clone());
         match &mut self.evolucao {
             Some(evolucao) => evolucao.bind_mut().atualizar(jogador.clone()),
             None => {
@@ -751,16 +894,45 @@ impl ClienteDoJogo {
         }
     }
 
+    fn guardar_academia(&mut self, nova: Academia) {
+        match &mut self.academia {
+            Some(academia) => academia.bind_mut().atualizar(nova),
+            None => self.academia = Some(AcademiaDoJogador::nova(nova)),
+        }
+    }
+
+    fn guardar_campanha(&mut self, nova: Campanha) {
+        match &mut self.campanha {
+            Some(campanha) => campanha.bind_mut().atualizar(nova),
+            None => self.campanha = Some(CampanhaDoJogador::nova(nova)),
+        }
+    }
+
+    fn receber_base(&mut self, ordem: u64, base: Result<(Academia, Campanha), Erro>) {
+        // Outra tela já pediu de novo uma das duas.
+        if ordem != self.ordem_da_academia || ordem != self.ordem_da_campanha {
+            return;
+        }
+        match base {
+            Ok((academia, campanha)) => {
+                self.guardar_academia(academia);
+                self.guardar_campanha(campanha);
+                self.signals().base_recebida().emit();
+            }
+            Err(erro) => {
+                let (codigo, mensagem) = explicar("Base", &erro);
+                self.signals().base_falhou().emit(&codigo, &mensagem);
+            }
+        }
+    }
+
     fn receber_academia(&mut self, ordem: u64, academia: Result<Academia, Erro>) {
         if ordem != self.ordem_da_academia {
             return;
         }
         match academia {
             Ok(nova) => {
-                match &mut self.academia {
-                    Some(academia) => academia.bind_mut().atualizar(nova),
-                    None => self.academia = Some(AcademiaDoJogador::nova(nova)),
-                }
+                self.guardar_academia(nova);
                 self.signals().academia_recebida().emit();
             }
             Err(erro) => {
@@ -776,10 +948,7 @@ impl ClienteDoJogo {
         }
         match campanha {
             Ok(nova) => {
-                match &mut self.campanha {
-                    Some(campanha) => campanha.bind_mut().atualizar(nova),
-                    None => self.campanha = Some(CampanhaDoJogador::nova(nova)),
-                }
+                self.guardar_campanha(nova);
                 self.signals().campanha_recebida().emit();
             }
             Err(erro) => {
@@ -805,6 +974,10 @@ impl ClienteDoJogo {
                 let da_licao = matches!(escolha, Some(Escolha::Licao { .. }));
                 if da_licao && luta.resultado == Resultado::Vitoria {
                     self.primeira_luta = false;
+                }
+                if luta.pagou() {
+                    // Experiência, moedas e, com elas, o nível.
+                    self.ver_jogador();
                 }
                 let leitor = LeitorDaLuta::novo(Leitor::novo(luta), chave, escolha);
                 self.signals().luta_recebida().emit(&leitor);

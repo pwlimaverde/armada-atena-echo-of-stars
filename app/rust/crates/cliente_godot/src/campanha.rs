@@ -75,6 +75,11 @@ impl CampanhaDoJogador {
         self.campanha.missao(missao).map_or(0, |x| x.farol)
     }
 
+    #[func]
+    fn quantidade_de_farois(&self) -> i32 {
+        i32::try_from(self.campanha.farois().len()).unwrap_or(i32::MAX)
+    }
+
     /// O nome do Farol, e se está aceso.
     #[func]
     fn texto_do_farol(&self, farol: i32) -> GString {

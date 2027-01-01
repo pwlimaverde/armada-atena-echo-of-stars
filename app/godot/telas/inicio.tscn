@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://telas/inicio.gd" id="1"]
+[ext_resource type="PackedScene" path="res://telas/base.tscn" id="2"]
 
 [node name="Inicio" type="Control"]
 layout_mode = 3
@@ -36,18 +37,6 @@ layout_mode = 2
 text = "INICIO_SUBTITULO"
 horizontal_alignment = 1
 autowrap_mode = 2
-
-[node name="Comandante" type="Label" parent="Margem/Coluna"]
-auto_translate_mode = 2
-visible = false
-layout_mode = 2
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="Espaco" type="Control" parent="Margem/Coluna"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-mouse_filter = 2
 
 [node name="Historia" type="VBoxContainer" parent="Margem/Coluna"]
 visible = false
@@ -117,46 +106,6 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "BATALHA_TENTAR_DE_NOVO"
 
-[node name="Botoes" type="HFlowContainer" parent="Margem/Coluna"]
+[node name="Base" parent="Margem/Coluna" instance=ExtResource("2")]
+visible = false
 layout_mode = 2
-alignment = 1
-
-[node name="Arena" type="Button" parent="Margem/Coluna/Botoes"]
-custom_minimum_size = Vector2(320, 96)
-layout_mode = 2
-text = "INICIO_ARENA"
-
-[node name="Lutar" type="Button" parent="Margem/Coluna/Botoes"]
-custom_minimum_size = Vector2(320, 96)
-layout_mode = 2
-text = "INICIO_LUTAR"
-
-[node name="Campanha" type="Button" parent="Margem/Coluna/Botoes"]
-custom_minimum_size = Vector2(320, 96)
-layout_mode = 2
-text = "INICIO_CAMPANHA"
-
-[node name="Frota" type="Button" parent="Margem/Coluna/Botoes"]
-custom_minimum_size = Vector2(320, 96)
-layout_mode = 2
-text = "INICIO_FROTA"
-
-[node name="Academia" type="Button" parent="Margem/Coluna/Botoes"]
-custom_minimum_size = Vector2(320, 96)
-layout_mode = 2
-text = "INICIO_ACADEMIA"
-
-[node name="Aparelho" type="Button" parent="Margem/Coluna/Botoes"]
-custom_minimum_size = Vector2(320, 96)
-layout_mode = 2
-text = "INICIO_APARELHO"
-
-[node name="Som" type="Button" parent="Margem/Coluna/Botoes"]
-custom_minimum_size = Vector2(320, 96)
-layout_mode = 2
-text = "AJUSTE_SOM_LIGADO"
-
-[node name="Claroes" type="Button" parent="Margem/Coluna/Botoes"]
-custom_minimum_size = Vector2(320, 96)
-layout_mode = 2
-text = "AJUSTE_CLAROES_NORMAIS"

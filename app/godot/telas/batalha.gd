@@ -65,6 +65,10 @@ func _process(_delta: float) -> void:
 	_tempo.text = tr("BATALHA_TEMPO") % floori(_campo.segundos())
 
 
+func com_barra() -> bool:
+	return false
+
+
 func pedir_luta() -> void:
 	_esperar(_servidor.lutar())
 

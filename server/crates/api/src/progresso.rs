@@ -33,6 +33,22 @@ pub(crate) async fn nivel_e_pontos(
     })
 }
 
+/// Experiência total em que o nível começa, e em que o próximo começa. `None` no
+/// último.
+pub(crate) fn faixa_de_xp(k: &Constantes, nivel: i16) -> Result<(i32, Option<i32>), Erro> {
+    let interno = |erro: std::num::TryFromIntError| Erro::Interno(erro.to_string());
+    let nivel = usize::try_from(nivel).map_err(interno)?;
+    let comeca = |indice: usize| {
+        let nivel = k.niveis.get(indice);
+        nivel.map(|nivel| i32::try_from(nivel.experiencia).map_err(interno))
+    };
+    let atual = nivel
+        .checked_sub(1)
+        .and_then(comeca)
+        .ok_or_else(|| Erro::Interno(format!("nível {nivel} não existe")))??;
+    Ok((atual, comeca(nivel).transpose()?))
+}
+
 pub(crate) struct Pagamento {
     pub premio: Premio,
     /// Pontuação depois da luta. Subir de nível a devolve à inicial.

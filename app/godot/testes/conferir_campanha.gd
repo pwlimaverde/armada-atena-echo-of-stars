@@ -29,7 +29,7 @@ func _etapas() -> Array[Callable]:
 
 
 func _abrir_a_campanha() -> void:
-	await _no_inicio("Campanha")
+	await _na_aba(Tela.Nome.CAMPANHA)
 	await _na_campanha()
 
 
@@ -128,13 +128,15 @@ func _sem_o_que_copiar() -> void:
 
 ## Com a missão 18 já aberta: se as lições copiassem a frota em uso, a 2, o Eco seria ela.
 func _passar_pela_academia() -> void:
-	await _no_inicio("Academia")
+	await _na_aba(Tela.Nome.TREINO)
+	if not _falhou:
+		_apertar(_principal.tela().get_node(CONTEUDO + "Academia"))
 	await _esperar(func() -> bool: return _principal.tela() is TelaDaAcademia and (_principal.tela() as TelaDaAcademia).botao(1) != null, "as lições")
 	_principal.voltar()
 
 
 func _trocar_a_frota_antes() -> void:
-	await _no_inicio("Frota")
+	await _na_aba(Tela.Nome.FROTA)
 	await _na_frota(1, 2)
 	await _esperar(func() -> bool: return _principal.tela() is TelaDeInicio, "a primeira tela")
 
@@ -212,10 +214,12 @@ func _naves_do_jogador() -> PackedStringArray:
 	return naves
 
 
-func _no_inicio(botao: String) -> void:
-	await _esperar(func() -> bool: return _principal.tela() is TelaDeInicio and not (_principal.tela() as TelaDeInicio).comandante().is_empty(), "o nome na tela")
+## Passa pela Base, que não pode copiar a frota para o Eco, e espera o próximo passo dela.
+func _na_aba(aba: Tela.Nome) -> void:
+	_principal.abrir_aba(Tela.Nome.INICIO)
+	await _esperar(func() -> bool: return _principal.tela() is TelaDeInicio and (_principal.tela() as TelaDeInicio).base().passo().is_visible_in_tree(), "o próximo passo")
 	if not _falhou:
-		_apertar(_principal.tela().get_node("Margem/Coluna/Botoes/" + botao))
+		_apertar(_principal.aba(aba))
 
 
 func _campanha() -> TelaDaCampanha:
@@ -274,7 +278,7 @@ func _na_frota(numero: int, rank: int) -> void:
 	_exigir(_servidor.oficina().rank() == rank, "a montagem abriu no rank %d" % _servidor.oficina().rank())
 	_apertar(tela.vaga(numero))
 	_apertar(tela.get_node("Margem/Coluna/Barra/Usar"))
-	await _esperar(func() -> bool: return tela.aviso() == tr("FROTA_ATIVADA"), "a frota %d em uso" % numero)
+	await _esperar(func() -> bool: return tela.aviso() == tr("FROTA_ATIVADA") % numero, "a frota %d em uso" % numero)
 	_principal.voltar()
 
 

@@ -1,12 +1,8 @@
 keys,pt_BR
 INICIO_TITULO,Armada Atena
 INICIO_SUBTITULO,Eco das Estrelas
-INICIO_LUTAR,Treinar
-INICIO_ARENA,Arena
 INICIO_FROTA,Montar a frota
 INICIO_COMANDANTE,Comandante %s
-INICIO_ACADEMIA,Academia
-INICIO_CAMPANHA,Campanha
 INICIO_PRIMEIRA_LUTA,Primeira luta
 ABERTURA_HISTORIA_1,"Nove Faróis mantinham abertas as rotas do espaço. Numa só noite, todos se apagaram."
 ABERTURA_HISTORIA_2,"Quem tentou reacendê-los encontrou o Eco: uma frota sem tripulação, que aprende com cada batalha que vence."
@@ -87,8 +83,8 @@ FROTA_SALVA,Salva
 FROTA_USAR,Usar na luta
 FROTA_EM_USO,Em uso
 FROTA_SALVANDO,Salvando…
-FROTA_GUARDADA,Frota salva no servidor.
-FROTA_ATIVADA,Pronto: esta frota ataca e defende.
+FROTA_GUARDADA,Frota %d salva no servidor.
+FROTA_ATIVADA,Pronto: a frota %d ataca e defende.
 FROTA_DICA,Escolha uma nave e toque em um quadrante. F é a frente do cubo e T é a parte de trás.
 FROTA_COLOCAR,%s: toque no quadrante onde ela vai entrar.
 FROTA_MOVER,"%s: toque no novo quadrante, ou em Tirar."
@@ -307,3 +303,32 @@ PROVAS_COPIAR,Copiar a que está na luta para a Frota %d
 PROVAS_TROCADA,"Com os lados trocados, vence a {frota}."
 PROVAS_TROCADA_EMPATE,"Com os lados trocados, dá empate."
 PROVAS_TROCAR,Ver com os lados trocados
+TREINO_ACADEMIA,Academia: seis lições
+ABA_BASE,Base
+ABA_FROTA,Frota
+ABA_CAMPANHA,Campanha
+ABA_TREINAR,Treinar
+ABA_PERFIL,Perfil
+ABA_ABERTA,• %s
+TOPO_MOEDAS,%d moedas
+NIVEL_DO_JOGADOR,"{rank}, nível {nivel}"
+NIVEL_FALTA,Faltam {xp} de experiência para o nível {nivel}.
+NIVEL_MAXIMO,Você está no último nível.
+BASE_CARREGANDO,Buscando o próximo passo…
+BASE_PASSO,Próximo passo
+BASE_FROTA,Sua frota em uso
+BASE_SEM_FROTA,Nenhuma frota em uso. Monte uma na aba Frota.
+BASE_FAROIS,Faróis
+BASE_ARENA,Arena
+PASSO_PRIMEIRA,"Vença a sua primeira luta. Ela abre a Arena e o treino."
+PASSO_LICAO,Lição {numero} da Academia: {titulo}
+PASSO_MISSAO,Missão {numero} da campanha: {titulo}
+PASSO_NIVEL,Falta nível para a próxima missão. Lute na Arena para ganhar experiência.
+PASSO_ARENA,Todas as missões estão vencidas. Continue na Arena.
+PASSO_TREINO,As lutas com prêmio de hoje acabaram. Treine contra o computador até amanhã.
+PASSO_IR_LICAO,Ir para a lição
+PASSO_IR_MISSAO,Ir para a missão
+PASSO_IR_ARENA,Ir para a Arena
+PASSO_IR_TREINO,Ir para o treino
+PERFIL_TITULO,Perfil
+PERFIL_AJUSTES,Ajustes

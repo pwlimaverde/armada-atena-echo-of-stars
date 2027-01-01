@@ -200,7 +200,7 @@ pedir Lutar -H 'authorization: Bearer <token>' \
 - **`cliente_nucleo`:** rede, sessão, repetição com a mesma `chave`, leitor de eventos e estado das telas. Não conhece o Godot e é testado com `cargo test`.
 - **`cliente_godot`:** expõe o núcleo ao Godot com funções e sinais. A rede roda em threads do tokio, e o resultado volta por canal: objeto do Godot só é tocado na thread principal.
 - **GDScript:** recebe sinais e anima. Não fala com o servidor nem guarda regra.
-- **Troca de telas:** toda tela herda de `Tela` e pede a troca por sinal; só `Principal` troca, guarda o caminho e atende ao voltar (Esc, botão do Android). A barra de navegação entra em `principal.tscn`, na G12.
+- **Troca de telas:** toda tela herda de `Tela` e pede a troca por sinal; só `Principal` troca, guarda o caminho e atende ao voltar (Esc, botão do Android). O topo e as cinco abas ficam em `principal.tscn`, e a aba recomeça o caminho de volta.
 - **Resposta na troca:** `Principal` desliga do `Servidor` a tela que sai. Sem isso, a resposta que chega no mesmo quadro tira o foco da tela nova.
 - **Dados no aparelho:** `user://` é a pasta `Armada Atena`, em `%APPDATA%` no Windows. Mudar o nome depois perde o que o jogador guardou.
 - **Endereço do servidor:** embutido na compilação. Um `override.cfg` ao lado do executável o troca, para testes ([como](../app/README.md#servidor-e-conta)).
@@ -296,3 +296,5 @@ Na G13, no CI: o cliente passou pela entrada publicada, com certificado do `cert
 | 31/12/2026 | Na G9, por delegação do Paulo: trazer uma conta por código passa por cima da que está no aparelho, e por isso o app pergunta antes, com "Manter a conta" já escolhido. O token antigo não fica guardado: para não perder a conta, o jogador a leva antes a outro aparelho |
 | 31/12/2026 | Na G10, por delegação do Paulo: `LutarProvas` devolve a luta pedida e a de lados trocados em uma resposta só; não tem `chave`, porque nada fica gravado; e a condição do mês fica de fora até existir no servidor |
 | 31/12/2026 | Na G11, por delegação do Paulo: `VerCampanhaPedido` ganha `so_academia`, que traz as lições sem copiar a frota do jogador para o Eco. A cópia acontece só ao abrir a campanha ou lutar a missão 18 |
+| 01/01/2027 | Na G12, por delegação do Paulo: `VerCampanhaPedido` ganha `sem_copiar`, para a Base achar o próximo passo sem copiar a frota para o Eco; e `Eu` ganha `xp_do_nivel` e `xp_do_proximo_nivel`, para a barra de experiência não guardar número do jogo |
+| 01/01/2027 | Na G12, por delegação do Paulo: com as 18 missões vencidas, o próximo passo é a Arena ou, sem lutas com prêmio, o treino, porque a parte 23 não cobre esse caso; e a barra de abas fica à esquerda com a tela deitada, para não tirar altura das telas |

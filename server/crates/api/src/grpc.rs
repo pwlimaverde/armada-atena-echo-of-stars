@@ -33,7 +33,7 @@ use crate::resumo::{CriterioDoTempo, Defletor, Momento};
 use crate::servidor::Opcoes;
 use crate::versao::Versao;
 use crate::vinculo::{self, CodigoDeVinculo};
-use crate::{banco, conta, eu, time};
+use crate::{banco, conta, eu, progresso, time};
 
 pub struct ServicoJogo {
     banco: PgPool,
@@ -184,6 +184,7 @@ impl ServicoJogo {
         let eu = eu::ver(&self.banco, &self.regras, jogador, SystemTime::now()).await?;
         let k = self.motor.constantes();
         let limites = formacoes::limites_por_rank(k, eu.nivel).map_err(Erro::from)?;
+        let (do_nivel, do_proximo) = progresso::faixa_de_xp(k, eu.nivel)?;
         let limites = limites.into_iter().map(|limite| v1::LimitesDoRank {
             rank: limite.rank.into(),
             naves: limite.naves.into(),
@@ -204,6 +205,8 @@ impl ServicoJogo {
             limites: limites.collect(),
             limites_dos_modulos: dos_modulos.collect(),
             pecas: pecas.collect(),
+            xp_do_nivel: do_nivel,
+            xp_do_proximo_nivel: do_proximo.unwrap_or_default(),
             ..eu.into()
         }))
     }
@@ -462,12 +465,18 @@ impl Jogo for ServicoJogo {
         let jogador = self
             .identificar(pedido.metadata(), pedido.extensions())
             .await?;
-        if pedido.into_inner().so_academia {
-            let progresso = campanha::ver_academia(self.recursos(), jogador).await?;
-            return Ok(Response::new(academia_vista(&self.conteudo, &progresso)));
-        }
-        let progresso = campanha::ver(self.recursos(), jogador).await?;
-        Ok(Response::new(campanha_vista(&self.conteudo, &progresso)))
+        let pedido = pedido.into_inner();
+        let progresso = if pedido.so_academia || pedido.sem_copiar {
+            campanha::ver_sem_copiar(self.recursos(), jogador).await?
+        } else {
+            campanha::ver(self.recursos(), jogador).await?
+        };
+        let vista = if pedido.so_academia {
+            academia_vista(&self.conteudo, &progresso)
+        } else {
+            campanha_vista(&self.conteudo, &progresso)
+        };
+        Ok(Response::new(vista))
     }
 
     async fn lutar_licao(
@@ -936,10 +945,12 @@ impl From<Eu> for v1::Eu {
             lutas_restantes: eu.lutas_restantes,
             tema: eu.tema,
             temas: eu.temas,
-            // Quem conhece os limites e os custos é [`ServicoJogo::eu`].
+            // Quem conhece os limites, os custos e os níveis é [`ServicoJogo::eu`].
             limites: Vec::new(),
             limites_dos_modulos: Vec::new(),
             pecas: Vec::new(),
+            xp_do_nivel: 0,
+            xp_do_proximo_nivel: 0,
         }
     }
 }

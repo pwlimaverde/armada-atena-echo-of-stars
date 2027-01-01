@@ -35,7 +35,6 @@ var _erro: String = ""
 var _quadros: int = 0
 var _quadros_ruins: int = 0
 var _conferiu_controles: bool = false
-var _entrou: bool = false
 var _soou_o_resultado: bool = false
 
 @onready var _principal: Principal = $Principal
@@ -175,14 +174,14 @@ func _tentar_de_novo() -> bool:
 func _criar_pela_tela(apelido: String) -> bool:
 	await get_tree().process_frame
 	var inicio: TelaDeInicio = _principal.tela()
-	var lutar: Button = inicio.get_node("Margem/Coluna/Botoes/Lutar")
-	if lutar.visible:
+	var treinar: Button = _principal.aba(Tela.Nome.TREINO)
+	if inicio.com_barra() or treinar.is_visible_in_tree():
 		_falhar("sem conta, a primeira tela já deixa lutar")
 		return false
 	if not _capturas.is_empty():
 		await _capturar("conta")
 	_escrever(apelido)
-	if not await _esperar(lutar.is_visible_in_tree, "a conta nova"):
+	if not await _esperar(treinar.is_visible_in_tree, "a conta nova"):
 		return false
 	return await _saudou(apelido)
 
@@ -195,9 +194,8 @@ func _escrever(apelido: String) -> void:
 
 ## O nome vem do servidor, que reconheceu o token guardado.
 func _saudou(apelido: String) -> bool:
-	var inicio: TelaDeInicio = _principal.tela()
 	var nome: String = tr("INICIO_COMANDANTE") % apelido
-	return await _esperar(func() -> bool: return inicio.comandante() == nome, "o nome %s na tela" % apelido)
+	return await _esperar(func() -> bool: return _principal.topo().comandante() == nome, "o nome %s na tela" % apelido)
 
 
 ## Repete a resposta e a falha da luta anterior enquanto a tela espera a nova.
@@ -220,18 +218,15 @@ func _entrar_na_luta() -> bool:
 	await get_tree().process_frame
 	if not _capturas.is_empty():
 		await _capturar("inicio")
-	var lutar: Button = _principal.tela().get_node("Margem/Coluna/Botoes/Lutar")
-	# Em uma janela do Windows, a marca do foco já faltou nas capturas, sem causa conhecida.
-	print("FOCO em %s, no botão: %s, com marca: %s" % [get_viewport().gui_get_focus_owner(), lutar.has_focus(), lutar.has_focus(true)])
-	if _capturas.is_empty() and not lutar.has_focus(true):
-		_falhar("o botão de lutar abriu sem foco")
-		return false
-	if _entrou:
-		# Na segunda vez, sem foco nenhum: confirmar tem de abrir a luta assim mesmo.
-		get_viewport().gui_release_focus()
-	_entrou = true
-	_apertar(&"ui_accept")
+	# O servidor mínimo não tem lições nem missões: aqui o caminho é a aba.
+	_apertar_botao(_principal.aba(Tela.Nome.TREINO))
 	if not await _esperar(func() -> bool: return _principal.tela() is TelaDeTreino, "a tela de treino"):
+		return false
+	var forca: Button = _principal.tela().get_node("Margem/Coluna/Rolagem/Conteudo/Parecido")
+	# Em uma janela do Windows, a marca do foco já faltou nas capturas, sem causa conhecida.
+	print("FOCO em %s, no botão: %s, com marca: %s" % [get_viewport().gui_get_focus_owner(), forca.has_focus(), forca.has_focus(true)])
+	if _capturas.is_empty() and not forca.has_focus(true):
+		_falhar("o treino abriu sem foco")
 		return false
 	# O foco já está em uma força.
 	_apertar(&"ui_accept")

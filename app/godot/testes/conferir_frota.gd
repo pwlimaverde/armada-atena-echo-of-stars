@@ -15,7 +15,7 @@ func _etapas() -> Array[Callable]:
 
 
 func _abrir_a_tela() -> void:
-	var abrir: Button = _principal.tela().get_node("Margem/Coluna/Botoes/Frota")
+	var abrir: Button = _principal.aba(Tela.Nome.FROTA)
 	await _esperar(abrir.is_visible_in_tree, "o botão da frota")
 	if _falhou:
 		return
@@ -104,7 +104,7 @@ func _salvar_a_primeira() -> void:
 	_apertar(_tela.vaga(1))
 	_no_lugar("si", "C1T")
 	_apertar(_botao("Barra/Salvar"))
-	await _esperar(func() -> bool: return _tela.aviso() == tr("FROTA_GUARDADA"), "a frota salva")
+	await _esperar(func() -> bool: return _tela.aviso() == tr("FROTA_GUARDADA") % 1, "a frota salva")
 	_exigir(_botao("Barra/Salvar").disabled, "a frota salva ainda pede para salvar")
 
 
@@ -120,7 +120,7 @@ func _montar_a_segunda() -> void:
 	_apertar(_modulo("Acoplar_al"))
 	_contar(2, 2)
 	_apertar(_botao("Barra/Usar"))
-	await _esperar(func() -> bool: return _tela.aviso() == tr("FROTA_ATIVADA"), "a frota em uso")
+	await _esperar(func() -> bool: return _tela.aviso() == tr("FROTA_ATIVADA") % 2, "a frota em uso")
 	_exigir(_botao("Barra/Usar").text == tr("FROTA_EM_USO"), "a frota 2 não aparece em uso")
 	await _capturar("frota_5_em_uso")
 	# O fim da tela, onde ficam os defletores e os módulos.
@@ -133,7 +133,7 @@ func _voltar_e_abrir() -> void:
 	await _esperar(func() -> bool: return _principal.tela() is TelaDeInicio, "a volta")
 	if _falhou:
 		return
-	_apertar(_principal.tela().get_node("Margem/Coluna/Botoes/Frota") as Button)
+	_apertar(_principal.aba(Tela.Nome.FROTA))
 	_tela = _principal.tela()
 	_no_lugar("fc", "C3M")
 	_no_lugar("sa", "I1T")

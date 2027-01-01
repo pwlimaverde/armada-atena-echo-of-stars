@@ -297,6 +297,11 @@ impl Luta {
         texto(chave).replace("{segundos}", &((self.passos + 5) / 10).to_string())
     }
 
+    /// Verdadeiro se a luta mudou a experiência ou as moedas do jogador.
+    pub fn pagou(&self) -> bool {
+        self.resumo.xp > 0 || self.resumo.moedas > 0
+    }
+
     pub fn texto_do_premio(&self, texto: Textos) -> String {
         premio_em_texto(self.resumo.xp, self.resumo.moedas, texto)
     }

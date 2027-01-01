@@ -175,11 +175,32 @@ impl Conexao {
         let campanha = self
             .repetir(|| {
                 let mut cliente = self.cliente.clone();
-                let pedido = self.montar(v1::VerCampanhaPedido { so_academia: true });
+                let pedido = self.montar(v1::VerCampanhaPedido {
+                    so_academia: true,
+                    ..Default::default()
+                });
                 async move { cliente.ver_campanha(pedido).await }
             })
             .await?;
         Academia::nova(campanha).ok_or_else(|| Erro::RespostaInvalida("sem lições".to_owned()))
+    }
+
+    /// Lições e missões, para a Base. Não copia a frota do jogador para o Eco.
+    pub async fn ver_base(&self) -> Result<(Academia, Campanha), Erro> {
+        let campanha = self
+            .repetir(|| {
+                let mut cliente = self.cliente.clone();
+                let pedido = self.montar(v1::VerCampanhaPedido {
+                    sem_copiar: true,
+                    ..Default::default()
+                });
+                async move { cliente.ver_campanha(pedido).await }
+            })
+            .await?;
+        let academia = Academia::nova(campanha.clone());
+        academia
+            .zip(Campanha::nova(campanha))
+            .ok_or_else(|| Erro::RespostaInvalida("sem lições ou sem missões".to_owned()))
     }
 
     /// Só para as telas da campanha: com a última missão aberta, a primeira chamada copia a
@@ -188,7 +209,10 @@ impl Conexao {
         let campanha = self
             .repetir(|| {
                 let mut cliente = self.cliente.clone();
-                let pedido = self.montar(v1::VerCampanhaPedido { so_academia: false });
+                let pedido = self.montar(v1::VerCampanhaPedido {
+                    so_academia: false,
+                    ..Default::default()
+                });
                 async move { cliente.ver_campanha(pedido).await }
             })
             .await?;

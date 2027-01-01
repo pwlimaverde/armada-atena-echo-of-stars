@@ -86,6 +86,10 @@ impl Campanha {
         &self.capitulos
     }
 
+    pub fn farois(&self) -> &[String] {
+        &self.farois
+    }
+
     pub fn missoes(&self) -> &[Missao] {
         &self.missoes
     }

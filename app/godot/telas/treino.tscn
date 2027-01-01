@@ -22,43 +22,62 @@ theme_type_variation = &"MargemDaTela"
 
 [node name="Coluna" type="VBoxContainer" parent="Margem"]
 layout_mode = 2
+
+[node name="Rolagem" type="ScrollContainer" parent="Margem/Coluna"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Conteudo" type="VBoxContainer" parent="Margem/Coluna/Rolagem"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
 alignment = 1
 
-[node name="Titulo" type="Label" parent="Margem/Coluna"]
+[node name="Titulo" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
 layout_mode = 2
 theme_type_variation = &"Titulo"
 text = "TREINO_TITULO"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="Sobre" type="Label" parent="Margem/Coluna"]
+[node name="Sobre" type="Label" parent="Margem/Coluna/Rolagem/Conteudo"]
 layout_mode = 2
 text = "TREINO_SOBRE"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="Facil" type="Button" parent="Margem/Coluna"]
+[node name="Facil" type="Button" parent="Margem/Coluna/Rolagem/Conteudo"]
 custom_minimum_size = Vector2(600, 96)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "TREINO_FACIL"
 autowrap_mode = 2
 
-[node name="Parecido" type="Button" parent="Margem/Coluna"]
+[node name="Parecido" type="Button" parent="Margem/Coluna/Rolagem/Conteudo"]
 custom_minimum_size = Vector2(600, 96)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "TREINO_PARECIDO"
 autowrap_mode = 2
 
-[node name="Dificil" type="Button" parent="Margem/Coluna"]
+[node name="Dificil" type="Button" parent="Margem/Coluna/Rolagem/Conteudo"]
 custom_minimum_size = Vector2(600, 96)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "TREINO_DIFICIL"
 autowrap_mode = 2
 
-[node name="Provas" type="Button" parent="Margem/Coluna"]
+[node name="Academia" type="Button" parent="Margem/Coluna/Rolagem/Conteudo"]
+custom_minimum_size = Vector2(600, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "TREINO_ACADEMIA"
+autowrap_mode = 2
+
+[node name="Provas" type="Button" parent="Margem/Coluna/Rolagem/Conteudo"]
 custom_minimum_size = Vector2(600, 96)
 layout_mode = 2
 size_flags_horizontal = 4

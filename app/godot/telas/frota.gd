@@ -18,7 +18,8 @@ var _tirar_modulo: Dictionary[String, Button] = {}
 var _quantos: Dictionary[String, Label] = {}
 var _vagas: Array[Button] = []
 var _ranks: Array[Button] = []
-var _ocupada: bool = false
+## O que dizer quando o servidor guardar o que esta tela mandou. Conferido no envio: até a
+## resposta, o jogador pode abrir outra vaga.
 var _aviso_ao_guardar: String = ""
 
 @onready var _servidor: ClienteDoJogo = Servidor
@@ -98,28 +99,42 @@ func _ajustar_a_tela() -> void:
 	_lista_de_modulos.columns = 2 if deitada else 1
 
 
-## Uma vez por tela: as peças liberadas não mudam aqui.
 func _montar() -> void:
 	_oficina = _servidor.oficina()
 	for setor: String in SETORES:
 		_criar_setor(setor)
-	for peca: String in _oficina.naves_liberadas():
-		_naves[peca] = _novo_botao($Margem/Coluna/Rolagem/Conteudo/Naves, Vector2(216, LADO_MINIMO), _ao_escolher.bind(peca))
-		_defletores[peca] = _novo_botao($Margem/Coluna/Rolagem/Conteudo/Defletores, Vector2(216, LADO_MINIMO), _ao_trocar_defletor.bind(peca))
-	_evoluir.move_to_front()
-	for modulo: String in _oficina.modulos_liberados():
-		_criar_modulo(modulo)
-	for numero: int in range(1, _oficina.quantidade_de_vagas() + 1):
+	_completar()
+	_mostrar_montagem(true)
+	_desenhar()
+	if _servidor.guardando():
+		_avisar(tr("FROTA_SALVANDO"))
+	else:
+		_orientar()
+
+
+## Cria o botão do que o servidor liberou depois que a tela abriu, no lugar dele na lista.
+func _completar() -> void:
+	var naves: PackedStringArray = _oficina.naves_liberadas()
+	for lugar: int in naves.size():
+		var peca: String = naves[lugar]
+		if peca not in _naves:
+			_naves[peca] = _novo_botao($Margem/Coluna/Rolagem/Conteudo/Naves, Vector2(216, LADO_MINIMO), _ao_escolher.bind(peca))
+			_defletores[peca] = _novo_botao($Margem/Coluna/Rolagem/Conteudo/Defletores, Vector2(216, LADO_MINIMO), _ao_trocar_defletor.bind(peca))
+		_naves[peca].get_parent().move_child(_naves[peca], lugar)
+		_defletores[peca].get_parent().move_child(_defletores[peca], lugar)
+	var modulos: PackedStringArray = _oficina.modulos_liberados()
+	for lugar: int in modulos.size():
+		if modulos[lugar] not in _quantos:
+			_criar_modulo(modulos[lugar])
+		_lista_de_modulos.move_child(_quantos[modulos[lugar]].get_parent(), lugar)
+	for numero: int in range(_vagas.size() + 1, _oficina.quantidade_de_vagas() + 1):
 		_vagas.append(_novo_botao($Margem/Coluna/Barra/Vagas, Vector2(LADO_MINIMO, LADO_MINIMO), _ao_abrir_vaga.bind(numero)))
-	for rank: int in _oficina.quantidade_de_ranks():
+	for rank: int in range(_ranks.size(), _oficina.quantidade_de_ranks()):
 		var botao: Button = _novo_botao($Margem/Coluna/Barra/Ranks, Vector2(LADO_MINIMO, LADO_MINIMO), _ao_abrir_rank.bind(rank))
 		botao.text = tr("RANK_%d" % rank)
 		_ranks.append(botao)
 	($Margem/Coluna/Barra/Ranks as Control).visible = _ranks.size() > 1
 	_deixar_rolar(_conteudo)
-	_mostrar_montagem(true)
-	_desenhar()
-	_orientar()
 
 
 func _criar_setor(setor: String) -> void:
@@ -215,9 +230,9 @@ func _desenhar_barra() -> void:
 	for rank: int in _ranks.size():
 		_ranks[rank].theme_type_variation = &"QuadranteEscolhido" if rank == _oficina.rank() else &"Quadrante"
 	_salvar.text = tr("FROTA_SALVAR" if _oficina.mudou() else "FROTA_SALVA")
-	_salvar.disabled = _ocupada or not _oficina.mudou()
+	_salvar.disabled = _servidor.guardando() or not _oficina.mudou()
 	_usar.text = tr("FROTA_EM_USO" if ativa else "FROTA_USAR")
-	_usar.disabled = _ocupada or ativa
+	_usar.disabled = _servidor.guardando() or ativa
 	var escolhida: String = _oficina.escolhida()
 	_tirar.disabled = escolhida.is_empty() or _oficina.quadrante_da(escolhida).is_empty()
 
@@ -282,8 +297,8 @@ func _ao_abrir_rank(rank: int) -> void:
 
 
 func _ao_salvar() -> void:
-	_guardar("FROTA_GUARDADA")
 	_servidor.salvar_formacao()
+	_esperar_a_resposta("FROTA_GUARDADA")
 
 
 func _ao_usar() -> void:
@@ -291,13 +306,13 @@ func _ao_usar() -> void:
 	if not falta.is_empty():
 		_avisar(falta)
 		return
-	_guardar("FROTA_ATIVADA")
 	_servidor.ativar_formacao()
+	_esperar_a_resposta("FROTA_ATIVADA")
 
 
-func _guardar(aviso_no_fim: String) -> void:
-	_ocupada = true
-	_aviso_ao_guardar = aviso_no_fim
+func _esperar_a_resposta(aviso_no_fim: String) -> void:
+	# Incompleta também se salva, mas o jogador precisa saber que ela não luta.
+	_aviso_ao_guardar = (tr(aviso_no_fim) % _oficina.vaga() + " " + _oficina.conferir_para_lutar()).strip_edges()
 	_desenhar()
 	_avisar(tr("FROTA_SALVANDO"))
 
@@ -309,16 +324,20 @@ func _ao_receber_jogador() -> void:
 	elif _oficina == null:
 		_montar()
 	else:
+		_completar()
 		_desenhar()
 
 
 func _ao_guardar() -> void:
-	if not _ocupada:
+	if _oficina == null:
 		return
-	_ocupada = false
+	_completar()
 	_desenhar()
-	# Incompleta também se salva, mas o jogador precisa saber que ela não luta.
-	_avisar((tr(_aviso_ao_guardar) + " " + _oficina.conferir_para_lutar()).strip_edges())
+	# Vazio se quem mandou salvar foi a tela de antes, que o jogador fechou no meio.
+	if _aviso_ao_guardar.is_empty():
+		_orientar()
+	else:
+		_avisar(_aviso_ao_guardar)
 
 
 func _ao_falhar_jogador(codigo: String, mensagem: String) -> void:
@@ -331,6 +350,5 @@ func _ao_falhar_jogador(codigo: String, mensagem: String) -> void:
 func _ao_falhar_formacao(codigo: String, mensagem: String) -> void:
 	if _oficina == null:
 		return
-	_ocupada = false
 	_desenhar()
 	_avisar(_texto_da_falha(codigo, mensagem))

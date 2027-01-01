@@ -29,6 +29,7 @@ func _ready() -> void:
 	_mostrar()
 	if _servidor.campanha().espera_a_copia():
 		# O jogador pode ter voltado agora da montagem, com a formação que faltava.
+		_avisar(tr("CAMPANHA_CARREGANDO"))
 		_servidor.ver_campanha()
 
 

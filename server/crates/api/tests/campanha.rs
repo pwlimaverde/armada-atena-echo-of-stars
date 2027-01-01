@@ -636,11 +636,50 @@ async fn academia_com_a_missao_18_aberta_nao_copia_a_frota(banco: PgPool) {
     let cenario = Cenario::veterano(&banco).await;
     cenario.ja_venceu_ate(17).await;
 
-    let academia = campanha::ver_academia(cenario.recursos(), cenario.jogador).await;
+    let academia = campanha::ver_sem_copiar(cenario.recursos(), cenario.jogador).await;
 
     assert_eq!(academia.unwrap().eco, None);
     assert_eq!(cenario.eco().await, None);
     assert!(cenario.ver().await.eco.is_some(), "a campanha copia");
+}
+
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn base_com_a_missao_18_aberta_ve_as_missoes_sem_copiar_a_frota(banco: PgPool) {
+    let cenario = Cenario::veterano(&banco).await;
+    cenario.ja_venceu_ate(17).await;
+    let token = "0".repeat(64);
+    sqlx::query!(
+        "INSERT INTO sessao (token_hash, jogador_id, plataforma)
+         VALUES (sha256(decode($1, 'hex')), $2, 'dev')",
+        token,
+        cenario.jogador
+    )
+    .execute(&banco)
+    .await
+    .unwrap();
+    let mut cliente = conectar(&banco, Opcoes::default()).await;
+    let mut ver = async |sem_copiar| {
+        let pedido = v1::VerCampanhaPedido {
+            sem_copiar,
+            ..Default::default()
+        };
+        let vista = cliente.ver_campanha(com_token(pedido, &token)).await;
+        vista.unwrap().into_inner()
+    };
+
+    let base = ver(true).await;
+
+    assert_eq!((base.licoes.len(), base.farois.len()), (6, 9));
+    assert_eq!((base.capitulos.len(), base.missoes.len()), (3, 18));
+    assert!(base.missoes[16].estrelas > 0);
+    assert!(base.missoes[17].aberta && base.missoes[17].frota.is_empty());
+    assert_eq!(cenario.eco().await, None);
+
+    // Depois da cópia, feita ao abrir a campanha, a Base também a mostra.
+    let campanha = ver(false).await;
+    assert!(!campanha.missoes[17].frota.is_empty());
+    assert!(cenario.eco().await.is_some());
+    assert_eq!(ver(true).await, campanha);
 }
 
 #[sqlx::test(migrator = "api::banco::MIGRADOR")]
@@ -693,7 +732,13 @@ async fn so_academia_traz_as_mesmas_licoes_sem_as_missoes(banco: PgPool) {
     let mut cliente = conectar(&banco, Opcoes::default()).await;
     let token = criar(&mut cliente, "Cometa").await;
     let mut ver = async |so_academia| {
-        let pedido = com_token(v1::VerCampanhaPedido { so_academia }, &token);
+        let pedido = com_token(
+            v1::VerCampanhaPedido {
+                so_academia,
+                ..Default::default()
+            },
+            &token,
+        );
         cliente.ver_campanha(pedido).await.unwrap().into_inner()
     };
 

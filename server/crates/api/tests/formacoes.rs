@@ -401,3 +401,25 @@ async fn eu_traz_os_limites_de_cada_rank_alcancado_e_de_cada_modulo(banco: PgPoo
     let eu = ver(&mut cliente, &token).await;
     assert_eq!(limites(&eu), [(0, 2, 5, 3), (1, 3, 8, 3), (2, 5, 10, 3)]);
 }
+
+#[sqlx::test(migrator = "api::banco::MIGRADOR")]
+async fn eu_traz_onde_o_nivel_comeca_e_onde_comeca_o_proximo(banco: PgPool) {
+    let mut cliente = conectar(&banco, Opcoes::default()).await;
+    let token = criar(&mut cliente, "Cometa").await;
+
+    for (xp, nivel, do_nivel, do_proximo) in [
+        (0, 1, 0, 40),
+        (39, 1, 0, 40),
+        (40, 2, 40, 100),
+        (1399, 8, 1050, 1400),
+        (1400, 9, 1400, 0),
+    ] {
+        mudar_xp(&banco, xp).await;
+        let eu = ver(&mut cliente, &token).await;
+        assert_eq!(
+            (eu.nivel, eu.xp_do_nivel, eu.xp_do_proximo_nivel),
+            (nivel, do_nivel, do_proximo),
+            "{xp}"
+        );
+    }
+}
