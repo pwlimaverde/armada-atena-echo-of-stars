@@ -79,6 +79,7 @@ issue_aberta() {
 avisar() {
   local aberta corpo
   aberta=$(issue_aberta)
+  # shellcheck disable=SC2153  # vem do vigia.yml
   if [ "$NO_AR" = sim ]; then
     [ -n "$aberta" ] || { echo "no ar; nada a avisar"; return 0; }
     gh issue close "$aberta" --reason completed \
