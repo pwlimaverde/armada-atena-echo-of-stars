@@ -97,6 +97,7 @@ auto_translate_mode = 2
 custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
 max_length = 24
+virtual_keyboard_show_on_focus = false
 alignment = 1
 
 [node name="Entrar" type="Button" parent="Margem/Coluna/Rolagem/Conteudo/Trazer/Linha"]

@@ -1,11 +1,12 @@
 // Junta os avisos do Godot e das bibliotecas em Rust que vão no jogo instalado.
-// Uso, com as dependências já baixadas: node juntar_licencas.js <LICENSE.txt e COPYRIGHT.txt do Godot...> > Licencas.txt
+// Uso, com as dependências já baixadas: node juntar_licencas.js <alvo do Rust> <LICENSE.txt e COPYRIGHT.txt do Godot...> > Licencas.txt
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
+const [alvo, ...avisosDoGodot] = process.argv.slice(2);
 const dados = JSON.parse(
-  execFileSync("cargo", ["metadata", "--locked", "--format-version", "1", "--filter-platform", "x86_64-pc-windows-msvc"], {
+  execFileSync("cargo", ["metadata", "--locked", "--format-version", "1", "--filter-platform", alvo], {
     cwd: path.join(__dirname, "../rust"),
     maxBuffer: 1 << 28,
   }),
@@ -25,7 +26,7 @@ while (fila.length > 0) {
   }
 }
 
-const partes = process.argv.slice(2).map((arquivo) => ["Godot Engine", fs.readFileSync(arquivo, "utf8")]);
+const partes = avisosDoGodot.map((arquivo) => ["Godot Engine", fs.readFileSync(arquivo, "utf8")]);
 
 // A biblioteca padrão também vai dentro da DLL. O aviso dela vem com o compilador, em HTML.
 const compilador = execFileSync("rustc", ["--print", "sysroot"], { cwd: path.join(__dirname, "../rust"), encoding: "utf8" }).trim();

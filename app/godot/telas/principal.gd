@@ -25,6 +25,8 @@ const LISTAS: Dictionary[Tela.Nome, Tela.Nome] = {
 	Tela.Nome.ACADEMIA: Tela.Nome.TREINO,
 }
 
+const FOLGA_DO_TECLADO: float = 24.0
+
 var _caminho: Array[Tela.Nome] = []
 var _tela: Tela
 
@@ -39,6 +41,10 @@ func _ready() -> void:
 	resized.connect(_ajustar_a_tela)
 	_ajustar_a_tela()
 	abrir(Tela.Nome.INICIO)
+
+
+func _process(_delta: float) -> void:
+	_moldura.position.y = -_coberto_pelo_teclado()
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -109,6 +115,16 @@ func _ajustar_a_tela() -> void:
 	_moldura.vertical = not deitada
 	_moldura.move_child(_barra, 0 if deitada else -1)
 	_barra.deitar(deitada)
+
+
+## No celular, o teclado cobre a parte de baixo: a tela sobe até o campo em que se escreve aparecer.
+func _coberto_pelo_teclado() -> float:
+	var campo: LineEdit = get_viewport().gui_get_focus_owner() as LineEdit
+	if campo == null:
+		return 0.0
+	var teclado: float = DisplayServer.virtual_keyboard_get_height() * size.y / get_window().size.y
+	var fim_do_campo: float = campo.get_global_rect().end.y - _moldura.position.y
+	return maxf(0.0, fim_do_campo + FOLGA_DO_TECLADO - (size.y - teclado)) if teclado > 0.0 else 0.0
 
 
 func _ajustar_a_barra() -> void:
