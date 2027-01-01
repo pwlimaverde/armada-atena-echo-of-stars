@@ -40,6 +40,7 @@ func _ready() -> void:
 	_barra.tocou.connect(abrir_aba)
 	resized.connect(_ajustar_a_tela)
 	_ajustar_a_tela()
+	set_process(DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD))
 	abrir(Tela.Nome.INICIO)
 
 

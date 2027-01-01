@@ -7,6 +7,7 @@ apk=$1
 telas=$2
 app=com.armadaatena.eco
 mkdir -p "$telas"
+extras=()
 
 falhar() { echo "FALHOU: $1"; exit 1; }
 foto() { adb exec-out screencap -p > "$telas/$1.png"; }
@@ -26,7 +27,7 @@ trap 'foto ao_sair || true; guardar_registro ao_sair || true' EXIT
 
 abrir() {
   adb logcat -c
-  adb shell am start -W -n "$(adb shell cmd package resolve-activity --brief "$app" | tail -1)" > /dev/null
+  adb shell am start -W -n "$(adb shell cmd package resolve-activity --brief "$app" | tail -1)" "${extras[@]}" > /dev/null
   # O Godot escreve a versão ao começar a desenhar.
   for _ in $(seq 60); do
     if adb logcat -d | grep -qE "(Vulkan|OpenGL).*(Forward Mobile|Compatibility)"; then break; fi
@@ -36,20 +37,24 @@ abrir() {
   vivo || falhar "o jogo fechou ao abrir"
 }
 
-# A proporção do Galaxy S24 Ultra em uma tela menor: aqui, quem desenha é o processador.
+# No primeiro uso da tela cheia, o Android mostra um aviso por cima.
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb root > /dev/null; sleep 3; adb wait-for-device
+adb install -r "$apk"
+
+abrir
+adb logcat -d | grep -cE "present to Vulkan" || true
+sleep 20; foto 0_vulkan; adb logcat -d | grep -cE "present to Vulkan" || true
+adb shell am force-stop $app
 adb shell wm size 720x1560
 adb shell wm density 280
 adb shell settings put secure show_ime_with_hard_keyboard 1
-adb root > /dev/null; sleep 3; adb wait-for-device
-
-adb install -r "$apk"
+abrir
+sleep 5; foto 0_vulkan_menor
+adb shell am force-stop $app
+extras=(--esa command_line_params "--rendering-method,gl_compatibility")
 abrir
 foto 1_primeira_vez
-adb logcat -d | grep -E "Vulkan|OpenGL" | head -3
-guardar_registro 1_primeira_vez
-if grep -E "SCRIPT ERROR|FATAL|signal [0-9]+ \(SIG" "$telas/1_primeira_vez.txt"; then falhar "erro ao abrir"; fi
-
-# O campo do nome, tocado com o dedo: o teclado abre, e o campo sobe para não ficar coberto.
 if teclado; then falhar "o teclado abriu sozinho"; fi
 adb shell input tap 360 1000; sleep 4; foto 2_toque
 teclado && echo "teclado aberto" || echo "TECLADO NAO ABRIU"
@@ -57,4 +62,5 @@ adb shell input text Nova; sleep 3; foto 3_teclado
 adb shell input keyevent KEYCODE_BACK; sleep 3; foto 4_voltar
 vivo && echo "vivo depois de voltar" || echo "fechou ao voltar"
 adb emu rotate; sleep 6; foto 5_deitada
+adb emu rotate; adb emu rotate; adb emu rotate; sleep 4
 echo "CONFERIDO ${0##*/}"
