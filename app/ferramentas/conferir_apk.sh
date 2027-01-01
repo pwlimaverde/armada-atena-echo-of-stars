@@ -53,6 +53,8 @@ adb root > /dev/null; sleep 3; adb wait-for-device
 adb shell wm size 720x1560
 adb shell wm density 280
 adb shell settings put secure show_ime_with_hard_keyboard 1
+# O Android refaz as telas abertas depois da troca de tamanho, e isso fecharia o jogo.
+sleep 30
 
 adb install -r "$apk"
 abrir
