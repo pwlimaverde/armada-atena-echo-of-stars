@@ -1,0 +1,261 @@
+# Gera o instalador do jogo para Windows e prova que ele instala e abre em outra máquina.
+# O endereço do servidor e a autoridade vão dentro do jogo, e o repositório é público:
+# o instalador só sai daqui cifrado, e nenhum passo mostra esses valores.
+# PR de fora não recebe secrets: o instalador dele usa um endereço de teste.
+# Como baixar e abrir: docs/instalador-windows.md
+name: Instalador para Windows
+
+on:
+  pull_request:
+    paths: &pastas ["app/**", "server/crates/contrato/**", "rust-toolchain.toml", ".github/workflows/instalador-windows.yml"]
+  push:
+    branches: [develop]
+    paths: *pastas
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instalador-windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # O PR de fora, e o do Dependabot, que também não recebe secrets.
+  SEM_SECRETS: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]') }}
+  MSYS2_ARG_CONV_EXCL: "*"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  gerar:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Sem cache: a pasta de compilação levaria o endereço, e o cache também é lido por PR de fora.
+      - run: rustup toolchain install
+      - name: Compilar com o endereço e a autoridade
+        working-directory: app/rust
+        env:
+          ENDERECO: ${{ secrets.ENDERECO_DO_SERVIDOR }}
+          AUTORIDADE: ${{ secrets.CERTIFICADO_DA_AUTORIDADE }}
+          SENHA: ${{ secrets.SENHA_DO_INSTALADOR }}
+        run: |
+          if [ "$SEM_SECRETS" = true ]; then
+            ENDERECO=https://jogo.exemplo.test:8443
+            # Gerada na hora: ninguém tem a chave.
+            AUTORIDADE=$(openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout "$RUNNER_TEMP/descartada.key" \
+              -subj "/CN=Autoridade de teste" -days 30)
+          fi
+          ENDERECO=$(printf %s "$ENDERECO" | tr -d '[:space:]')
+          if [ -z "$ENDERECO" ] || [ -z "$AUTORIDADE" ] || { [ -z "$SENHA" ] && [ "$SEM_SECRETS" != true ]; }; then
+            echo "falta um secret: ENDERECO_DO_SERVIDOR, CERTIFICADO_DA_AUTORIDADE ou SENHA_DO_INSTALADOR"; exit 1
+          fi
+          # O GitHub só esconde o valor inteiro. O nome sozinho também não pode aparecer.
+          nome=${ENDERECO#https://}; nome=${nome%%/*}
+          echo "::add-mask::$nome"
+          echo "::add-mask::${nome%%:*}"
+
+          ARMADA_ENDERECO_DO_SERVIDOR=$ENDERECO ARMADA_CERTIFICADO_DA_AUTORIDADE=$AUTORIDADE cargo build --release --locked -p cliente_godot
+
+          dll=target/release/cliente_godot.dll
+          grep -aqF -- "$ENDERECO" $dll || { echo "o endereço não entrou"; exit 1; }
+          grep -aqF -- "$(printf '%s\n' "$AUTORIDADE" | sed -n 3p | tr -d '\r')" $dll || { echo "a autoridade não entrou"; exit 1; }
+          mkdir -p ../godot/bin
+          cp $dll ../godot/bin/
+      - name: Instalar o Godot 4.7.2 e o modelo de exportação
+        run: |
+          baixar() {
+            curl --silent --show-error --fail --location --max-time 600 --retry 3 -o "$RUNNER_TEMP/$1" "$2"
+            echo "$3 *$RUNNER_TEMP/$1" | sha256sum --check
+          }
+          godot=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+          baixar godot.zip $godot/Godot_v4.7.2-stable_win64.exe.zip 731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953
+          baixar modelos.zip $godot/Godot_v4.7.2-stable_export_templates.tpz f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011
+          licencas=https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable
+          baixar LICENSE.txt $licencas/LICENSE.txt b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80
+          baixar COPYRIGHT.txt $licencas/COPYRIGHT.txt cb1980c88089573bcacd7221d777c689bb8bbd778799f24c27fca0fe5f774d6d
+          7z x -y "-o$RUNNER_TEMP/godot" "$RUNNER_TEMP/godot.zip" > /dev/null
+          7z e -y "-o$(cygpath -w "$APPDATA")\\Godot\\export_templates\\4.7.2.stable" "$RUNNER_TEMP/modelos.zip" \
+            templates/windows_release_x86_64.exe templates/version.txt > /dev/null
+      - name: Exportar o jogo
+        run: |
+          godot="$RUNNER_TEMP/godot/Godot_v4.7.2-stable_win64_console.exe"
+          pacote="$RUNNER_TEMP/pacote"
+          mkdir -p "$pacote" app/godot/.godot
+          # Como no CI: com a lista, a extensão já entra na primeira importação.
+          echo "res://cliente.gdextension" > app/godot/.godot/extension_list.cfg
+          timeout 300 "$godot" --headless --path app/godot --import > /dev/null 2>&1
+          timeout 600 "$godot" --headless --path app/godot --export-release Windows "$(cygpath -m "$pacote")/Armada Atena.exe" 2>&1 \
+            | tee "$RUNNER_TEMP/exportacao.txt"
+          if grep -E "ERROR|WARNING" "$RUNNER_TEMP/exportacao.txt"; then exit 1; fi
+          node app/ferramentas/juntar_licencas.js "$(cygpath -m "$RUNNER_TEMP/LICENSE.txt")" "$(cygpath -m "$RUNNER_TEMP/COPYRIGHT.txt")" \
+            > "$pacote/Licenças de terceiros.txt"
+          ls -l "$pacote"
+          test -s "$pacote/Armada Atena.exe"
+          test -s "$pacote/Armada Atena.pck"
+          cmp "$pacote/cliente_godot.dll" app/godot/bin/cliente_godot.dll
+          if grep -aqE "testes/conferir_[a-z]+\.gdc" "$pacote/Armada Atena.pck"; then echo "os testes entraram no pacote"; exit 1; fi
+      - name: Conferir que o jogo não pede o runtime do Visual C++
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dumpbin = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products * -find 'VC\Tools\MSVC\**\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+          foreach ($arquivo in 'Armada Atena.exe', 'cliente_godot.dll') {
+            $dependencias = & $dumpbin /nologo /dependents "$env:RUNNER_TEMP/pacote/$arquivo" | Select-String '^\s+\S+\.dll$'
+            if (-not $dependencias) { throw "não deu para ler $arquivo" }
+            $dependencias
+            if ($dependencias -match 'vcruntime|msvcp|ucrtbased|api-ms-win-crt') { throw "$arquivo pede o runtime" }
+          }
+      - name: Montar e cifrar o instalador
+        env:
+          SENHA: ${{ secrets.SENHA_DO_INSTALADOR }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          versao=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' app/godot/project.godot)
+          nome="Armada-Atena-$versao-${COMMIT:0:7}"
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Qp "/DVersao=$versao" "/DArquivo=$nome" \
+            "/DPacote=$(cygpath -w "$RUNNER_TEMP/pacote")" "/DSaida=$(cygpath -w "$RUNNER_TEMP/instalador")" app/instalador/windows.iss
+          tamanho=$(stat -c %s "$RUNNER_TEMP/instalador/$nome.exe")
+          echo "instalador: $((tamanho / 1000000)) MB"
+          # RQ03: até 150 MB.
+          test "$tamanho" -le 150000000
+          if [ "$SEM_SECRETS" = true ]; then SENHA=teste; fi
+          export SENHA
+          mkdir "$RUNNER_TEMP/cifrado"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:SENHA \
+            -in "$RUNNER_TEMP/instalador/$nome.exe" -out "$RUNNER_TEMP/cifrado/$nome.exe.cifrado"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: instalador-windows-cifrado
+          path: ${{ runner.temp }}/cifrado/*.cifrado
+          if-no-files-found: error
+          retention-days: 30
+
+  # Outra máquina, só com o instalador: sem o repositório e sem as ferramentas.
+  abrir:
+    needs: gerar
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: instalador-windows-cifrado
+          path: ${{ runner.temp }}/cifrado
+      - name: Decifrar
+        env:
+          SENHA: ${{ secrets.SENHA_DO_INSTALADOR }}
+        run: |
+          if [ "$SEM_SECRETS" = true ]; then SENHA=teste; fi
+          export SENHA
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:SENHA -in "$RUNNER_TEMP"/cifrado/*.cifrado -out "$RUNNER_TEMP/instalador.exe"
+      # O executor não tem placa de vídeo: o Mesa faz o papel do driver dela, por software.
+      - name: Pôr o driver de vídeo e tirar o Rust
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Baixar($url, $hash, $destino) {
+            curl.exe --silent --show-error --fail --location --max-time 120 --retry 2 -o $destino $url
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $destino).Hash -ne $hash) { throw "download recusado: $url" }
+          }
+          $temp = $env:RUNNER_TEMP
+          Baixar https://sdk.lunarg.com/sdk/download/1.4.370.0/windows/vulkan-runtime-components.zip `
+            c6da9e9a9cd77302e93fa4d1c5e1bbe7587abad80108d5dbebebe0d9ee9dd82f "$temp/vulkan.zip"
+          Baixar https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z `
+            13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c "$temp/mesa.7z"
+          7z e -y "-o$env:SystemRoot/System32" "$temp/vulkan.zip" "*/x64/vulkan-1.dll" | Out-Null
+          7z x -y "-o$temp/mesa" "$temp/mesa.7z" x64 | Out-Null
+          $driver = (Get-ChildItem "$temp/mesa" -Recurse -Filter 'lvp_icd*.json')[0].FullName
+          New-Item -Force HKLM:/SOFTWARE/Khronos/Vulkan/Drivers | Out-Null
+          New-ItemProperty -Force HKLM:/SOFTWARE/Khronos/Vulkan/Drivers -Name $driver -Value 0 -PropertyType DWord | Out-Null
+
+          Remove-Item -Recurse -Force "$HOME/.cargo", "$HOME/.rustup"
+          foreach ($programa in 'cargo', 'rustc', 'godot') {
+            if (Get-Command $programa -ErrorAction SilentlyContinue) { throw "$programa ainda está nesta máquina" }
+          }
+      - name: Instalar em silêncio, abrir e desinstalar
+        id: abrir
+        timeout-minutes: 10
+        shell: pwsh
+        env:
+          ENDERECO: ${{ secrets.ENDERECO_DO_SERVIDOR }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $temp = $env:RUNNER_TEMP
+          $telas = New-Item -ItemType Directory -Force "$temp/telas"
+          $dados = "$env:APPDATA/Armada Atena"
+          $pasta = "$env:LOCALAPPDATA/Programs/Armada Atena"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+
+          # Abre pelo atalho do menu Iniciar, como o jogador, e fecha pela janela. Devolve o registro do jogo.
+          function Abrir($nome, $segundos) {
+            Start-Process "$env:APPDATA/Microsoft/Windows/Start Menu/Programs/Armada Atena.lnk"
+            $prazo = (Get-Date).AddSeconds(60)
+            do {
+              Start-Sleep -Milliseconds 500
+              $jogo = Get-Process 'Armada Atena' -ErrorAction SilentlyContinue
+            } while ((-not $jogo -or $jogo.MainWindowHandle -eq 0) -and (Get-Date) -lt $prazo)
+            if (-not $jogo -or $jogo.MainWindowHandle -eq 0) { throw "${nome}: a janela não abriu" }
+            $null = $jogo.Handle # Sem isto, o código de saída se perde.
+            Start-Sleep $segundos
+            $jogo.Refresh()
+            if ($jogo.HasExited -or -not $jogo.Responding) { throw "${nome}: o jogo fechou ou travou" }
+            Write-Host "${nome}: janela '$($jogo.MainWindowTitle)'"
+            $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $foto = [System.Drawing.Bitmap]::new($area.Width, $area.Height)
+            [System.Drawing.Graphics]::FromImage($foto).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+            $foto.Save("$telas/$nome.png")
+            $null = $jogo.CloseMainWindow()
+            if (-not $jogo.WaitForExit(30000)) { $jogo.Kill(); throw "${nome}: o jogo não fechou" }
+            if ($jogo.ExitCode -ne 0) { throw "${nome}: saiu com $($jogo.ExitCode)" }
+            $registro = Get-Content -Raw "$dados/logs/godot.log"
+            # O registro vira artefato público: nem o nome do servidor pode estar nele.
+            if ($env:ENDERECO -and $registro.Contains(([uri]$env:ENDERECO.Trim()).Host)) { throw "${nome}: o registro mostra o servidor" }
+            $registro | Set-Content "$telas/$nome.txt"
+            Write-Host $registro
+            # Sem placa de som, o Godot avisa e segue mudo.
+            if ($registro -split "`n" | Select-String 'ERROR' | Select-String -NotMatch 'WASAPI') { throw "${nome}: erro no registro" }
+            $registro
+          }
+
+          $instalacao = Start-Process -Wait -PassThru "$temp/instalador.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+          if ($instalacao.ExitCode -ne 0) { throw "a instalação saiu com $($instalacao.ExitCode)" }
+          Get-ChildItem $pasta | Format-Table Name, Length
+
+          $registro = Abrir 'primeira_vez' 15
+          if ($registro -notmatch 'Vulkan .* Forward Mobile') { throw 'não desenhou com o renderizador do projeto' }
+
+          # Uma conta que não existe: o servidor do jogo a recusa e não grava nada.
+          # A recusa só chega se o endereço e a autoridade de dentro do instalador valem.
+          if ($env:SEM_SECRETS -ne 'true') {
+            'conta-que-nao-existe' | Set-Content -NoNewline "$dados/conta.token"
+            if ((Abrir 'servidor_do_jogo' 15) -notmatch 'token_invalido') { throw 'o jogo instalado não falou com o servidor' }
+            Remove-Item "$dados/conta.token"
+          }
+
+          # O override.cfg ao lado do executável troca o servidor, para testes. O nome tem IPv6, sem ninguém nele.
+          "`n::1 teste.exemplo.test`n127.0.0.1 teste.exemplo.test" | Add-Content "$env:SystemRoot/System32/drivers/etc/hosts"
+          $escuta = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 50099)
+          $escuta.Start()
+          "[armada]`nservidor/endereco=`"http://teste.exemplo.test:50099`"" | Set-Content "$pasta/override.cfg"
+          'conta-de-teste' | Set-Content -NoNewline "$dados/conta_de_teste.token"
+          $null = Abrir 'outro_servidor' 10
+          if (-not $escuta.Pending()) { throw 'o override.cfg não trocou o servidor' }
+          $escuta.Stop()
+          Remove-Item "$pasta/override.cfg"
+
+          $null = Start-Process -Wait -PassThru "$pasta/unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+          if (Test-Path "$pasta/Armada Atena.exe") { throw 'a desinstalação deixou o jogo' }
+          if (-not (Test-Path "$dados/conta_de_teste.token")) { throw 'a desinstalação apagou a conta' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.abrir.outcome != 'skipped'
+        with:
+          name: telas-do-instalador-windows
+          path: ${{ runner.temp }}/telas
+          if-no-files-found: warn
+          retention-days: 14

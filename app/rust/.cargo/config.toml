@@ -1,0 +1,3 @@
+# A DLL leva dentro o runtime do Visual C++: um PC limpo pode não ter o vcruntime140.dll.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -32,7 +32,7 @@ SOFTWARE.
 
 ## Bibliotecas do jogo
 
-Vão dentro do pacote do Windows e do Android. A lista completa sai do `app/rust/Cargo.lock`; a tela ou o arquivo de créditos é da D5.
+Vão dentro do pacote do Windows e do Android. No Windows, os avisos de todas ficam em `Licenças de terceiros.txt`, na pasta do jogo instalado: `app/ferramentas/juntar_licencas.js` o monta a partir do `app/rust/Cargo.lock`. Falta o do Android (D6).
 
 | Biblioteca | Licença | Obrigação |
 | --- | --- | --- |
