@@ -131,6 +131,11 @@ custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
 text = "INICIO_LUTAR"
 
+[node name="Campanha" type="Button" parent="Margem/Coluna/Botoes"]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+text = "INICIO_CAMPANHA"
+
 [node name="Frota" type="Button" parent="Margem/Coluna/Botoes"]
 custom_minimum_size = Vector2(320, 96)
 layout_mode = 2

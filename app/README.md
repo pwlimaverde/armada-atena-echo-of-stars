@@ -103,7 +103,16 @@ Evento novo no contrato pede três coisas: a `Acao` em `cliente_nucleo`, o sinal
 - **Até vencer a lição 1,** o botão da primeira tela é "Primeira luta". O app sabe disso por `VerEu`: conta de nível 1 sem experiência.
 - **Academia:** a lista vem do servidor, com o que está concluído e o que abre cada lição. Errar volta à mesma pergunta; acertar mostra a explicação e abre a seguinte.
 - **Ordem das respostas:** o servidor manda a certa primeiro. `cliente_nucleo::Academia` as embaralha uma vez por abertura do jogo, e o pedido leva o número do contrato.
-- **`VerCampanha` só nas telas da Academia e no resultado de uma lição vencida.** Com a missão 18 aberta, a primeira chamada copia a frota do jogador para o Eco. Não chame ao abrir o jogo.
+- **`VerCampanha` com `so_academia` na Academia.** Sem ele, com a missão 18 aberta, a primeira chamada copia a frota do jogador para o Eco: só a tela da campanha chama assim.
+
+## Campanha
+
+- **Lista:** capítulos, Faróis, missões e estrelas vêm do servidor. Missão fechada diz como abre: o nível, a missão anterior ou os dois.
+- **Missão:** mostra a história, a dica, a frota inimiga e a melhor marca. O servidor usa a formação em uso no rank do capítulo, e "Preparar a frota" já abre a montagem nesse rank.
+- **Resultado:** as estrelas da luta e o prêmio são os que o servidor disse. Vencida, o botão volta à campanha, que busca o que abriu.
+- **O Eco copia na chegada.** Só as telas da campanha chamam `VerCampanha` sem `so_academia`; o resultado não chama. Sem formação do Ouro em uso, a missão 18 avisa e só deixa preparar a frota.
+- **Tema:** todas as missões usam o Nebulosa até a L5.
+- **Servidor mínimo:** não tem campanha. Use o do jogo.
 
 ## Outro aparelho
 
@@ -162,6 +171,8 @@ Contra o servidor de verdade, o CI cria a conta pela abertura, abre o jogo de no
 `testes/conferir_treino.tscn` treina nas três forças, copia uma frota para a vaga vazia e a põe no campo de provas, dos dois lados. Roda depois de `conferir_frota`. No fim, o CI confere no banco que só os três treinos ficaram, sem prêmio.
 
 `testes/conferir_academia.tscn` tem três modos: `--abertura=<apelido>` espera 30 s de leitura, cria a conta e assiste à luta guiada, tudo em menos de 1 minuto no relógio; sem opção, erra e acerta as lições 2 a 6; e `--fechada` vai da recusa da Arena à Academia. No fim, o CI confere no banco que cada lição pagou uma vez.
+
+`testes/conferir_campanha.tscn` tem três modos: sem opção, da missão 1 fechando as outras ao Farol 1 aceso, com derrota, vitória, marca melhor e marca pior; `--sem-ouro`, a missão 18 sem o que copiar; e `--eco`, a cópia que não muda e as frotas de cada rank. `testes/campanha_de_teste.sql` prepara a conta, em banco de teste. No fim, o CI confere no banco as marcas, os prêmios e a cópia.
 
 `testes/conferir_codigo.tscn` tem dois modos: `--gerar` cria o código, e `--entrar=<código> --comandante=<apelido>` erra um, entra com o certo e espera o apelido. Dois aparelhos na mesma máquina são duas pastas `HOME`.
 

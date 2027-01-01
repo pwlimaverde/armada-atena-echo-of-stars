@@ -2,9 +2,9 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use cliente_nucleo::{
-    Academia, CodigoDeVinculo, Cofre, Conexao, Destino, Erro, ErroDeEvolucao, Escolha, Evolucao,
-    ForcaDoTreino, Jogador, Leitor, Luta, LutaPendente, Mudanca, Oficina, PedidoDeLuta, Plataforma,
-    Resultado, Token,
+    Academia, Campanha, CodigoDeVinculo, Cofre, Conexao, Destino, Erro, ErroDeEvolucao, Escolha,
+    Evolucao, ForcaDoTreino, Jogador, Leitor, Luta, LutaPendente, Mudanca, Oficina, PedidoDeLuta,
+    Plataforma, Resultado, Token,
 };
 use godot::classes::ProjectSettings;
 use godot::prelude::*;
@@ -12,6 +12,7 @@ use tokio::runtime::{Builder, Runtime};
 use uuid::Uuid;
 
 use crate::academia::AcademiaDoJogador;
+use crate::campanha::CampanhaDoJogador;
 use crate::evolucao::EvolucaoDasPecas;
 use crate::leitor::LeitorDaLuta;
 use crate::oficina::OficinaDaFrota;
@@ -43,6 +44,10 @@ enum Resposta {
     Academia {
         ordem: u64,
         academia: Result<Academia, Erro>,
+    },
+    Campanha {
+        ordem: u64,
+        campanha: Result<Campanha, Erro>,
     },
     /// O jogador como ficou depois de salvar ou ativar.
     Formacao {
@@ -79,6 +84,12 @@ pub struct ClienteDoJogo {
     academia: Option<Gd<AcademiaDoJogador>>,
     /// Do último pedido da Academia: só vale a resposta dele.
     ordem_da_academia: u64,
+    /// Fica entre uma tela e outra, com a missão escolhida.
+    campanha: Option<Gd<CampanhaDoJogador>>,
+    /// Como `ordem_da_academia`.
+    ordem_da_campanha: u64,
+    /// O da missão escolhida, se a oficina ainda não o tem: abre quando o jogador chegar.
+    rank_a_abrir: Option<i32>,
     /// A da tela de resultado.
     luta_vista: Option<Gd<LeitorDaLuta>>,
     /// Fica entre uma tela e outra, com o que ainda não foi salvo.
@@ -199,6 +210,7 @@ impl INode for ClienteDoJogo {
                     self.signals().jogador_falhou().emit(&codigo, &mensagem);
                 }
                 Resposta::Academia { ordem, academia } => self.receber_academia(ordem, academia),
+                Resposta::Campanha { ordem, campanha } => self.receber_campanha(ordem, campanha),
                 Resposta::Formacao {
                     ordem,
                     jogador: Ok(jogador),
@@ -280,6 +292,12 @@ impl ClienteDoJogo {
 
     #[signal]
     pub fn academia_falhou(codigo: GString, mensagem: GString);
+
+    #[signal]
+    pub fn campanha_recebida();
+
+    #[signal]
+    pub fn campanha_falhou(codigo: GString, mensagem: GString);
 
     /// O servidor salvou ou ativou, e a oficina já mostra o que ele guardou.
     #[signal]
@@ -384,6 +402,23 @@ impl ClienteDoJogo {
     #[func]
     fn academia(&self) -> Option<Gd<AcademiaDoJogador>> {
         self.academia.clone()
+    }
+
+    /// Busca os capítulos e as missões. Só para as telas da campanha: veja `Conexao::ver_campanha`.
+    #[func]
+    fn ver_campanha(&mut self) {
+        let ordem = self.proxima_ordem();
+        self.ordem_da_campanha = ordem;
+        self.pedir(
+            |conexao| async move { conexao.ver_campanha().await },
+            move |campanha| Resposta::Campanha { ordem, campanha },
+        );
+    }
+
+    /// Nulo até as missões chegarem.
+    #[func]
+    fn campanha(&self) -> Option<Gd<CampanhaDoJogador>> {
+        self.campanha.clone()
     }
 
     /// Nulo até o jogador chegar, ou se o servidor não disser os limites da montagem.
@@ -529,6 +564,22 @@ impl ClienteDoJogo {
         self.escolha = Escolha::Licao { licao, opcao };
     }
 
+    /// As próximas lutas são da missão escolhida na campanha, e a oficina abre a frota do rank dela.
+    #[func]
+    fn escolher_missao(&mut self) {
+        let Some(campanha) = &self.campanha else {
+            return;
+        };
+        let (missao, rank) = {
+            let campanha = campanha.bind();
+            let missao = campanha.campanha().escolhida();
+            (missao.numero, missao.rank)
+        };
+        self.escolha = Escolha::Missao { missao };
+        self.rank_a_abrir = Some(rank);
+        self.abrir_o_rank();
+    }
+
     /// Lutas com prêmio que restam hoje, ou -1 se o servidor ainda não disse.
     #[func]
     fn lutas_restantes(&self) -> i64 {
@@ -552,8 +603,8 @@ impl ClienteDoJogo {
         self.luta_vista.clone()
     }
 
-    /// Pede uma luta, como foi escolhida: Arena, treino, lição ou campo de provas. Depois de falha de
-    /// rede, chamar de novo busca a mesma luta. Devolve a `chave` do pedido.
+    /// Pede uma luta, como foi escolhida: Arena, treino, lição, missão ou campo de provas.
+    /// Depois de falha de rede, chamar de novo busca a mesma luta. Devolve a `chave` do pedido.
     #[func]
     fn lutar(&mut self) -> GString {
         let pedido = self.pendente.pedir(self.escolha);
@@ -641,8 +692,11 @@ impl ClienteDoJogo {
         self.luta_vista = None;
         self.primeira_luta = false;
         self.academia = None;
+        self.campanha = None;
+        self.rank_a_abrir = None;
         self.ordem_recebida = self.proxima_ordem();
         self.ordem_da_academia = self.ordem_recebida;
+        self.ordem_da_campanha = self.ordem_recebida;
         self.ordem_da_conta = self.ordem_recebida;
         Ok(())
     }
@@ -668,6 +722,18 @@ impl ClienteDoJogo {
         match &mut self.oficina {
             Some(oficina) => oficina.bind_mut().atualizar(jogador),
             None => self.oficina = Oficina::nova(jogador).map(OficinaDaFrota::nova),
+        }
+        self.abrir_o_rank();
+    }
+
+    /// Com o rank já aberto, fica a vaga em que o jogador estava.
+    fn abrir_o_rank(&mut self) {
+        let (Some(rank), Some(oficina)) = (self.rank_a_abrir, &mut self.oficina) else {
+            return;
+        };
+        let mut oficina = oficina.bind_mut();
+        if oficina.rank() == rank || oficina.abrir_rank(rank) {
+            self.rank_a_abrir = None;
         }
     }
 
@@ -704,6 +770,25 @@ impl ClienteDoJogo {
         }
     }
 
+    fn receber_campanha(&mut self, ordem: u64, campanha: Result<Campanha, Erro>) {
+        if ordem != self.ordem_da_campanha {
+            return;
+        }
+        match campanha {
+            Ok(nova) => {
+                match &mut self.campanha {
+                    Some(campanha) => campanha.bind_mut().atualizar(nova),
+                    None => self.campanha = Some(CampanhaDoJogador::nova(nova)),
+                }
+                self.signals().campanha_recebida().emit();
+            }
+            Err(erro) => {
+                let (codigo, mensagem) = explicar("campanha", &erro);
+                self.signals().campanha_falhou().emit(&codigo, &mensagem);
+            }
+        }
+    }
+
     fn receber_luta(&mut self, pedido: Option<PedidoDeLuta>, luta: Result<Luta, Erro>) {
         if let Some(pedido) = pedido {
             self.pendente.responder(pedido.chave, &luta);
@@ -711,19 +796,17 @@ impl ClienteDoJogo {
         let chave = pedido.map_or_else(GString::new, |pedido| {
             GString::from(pedido.chave.to_string().as_str())
         });
-        let licao = match pedido.map(|pedido| pedido.escolha) {
-            Some(Escolha::Licao { licao, .. }) => licao,
-            _ => 0,
-        };
+        let escolha = pedido.map(|pedido| pedido.escolha);
         match luta {
             Ok(luta) => {
                 if let Some(restam) = luta.resumo.lutas_restantes {
                     self.lutas_restantes = Some(restam);
                 }
-                if licao > 0 && luta.resultado == Resultado::Vitoria {
+                let da_licao = matches!(escolha, Some(Escolha::Licao { .. }));
+                if da_licao && luta.resultado == Resultado::Vitoria {
                     self.primeira_luta = false;
                 }
-                let leitor = LeitorDaLuta::novo(Leitor::novo(luta), chave, licao);
+                let leitor = LeitorDaLuta::novo(Leitor::novo(luta), chave, escolha);
                 self.signals().luta_recebida().emit(&leitor);
             }
             Err(erro) => {

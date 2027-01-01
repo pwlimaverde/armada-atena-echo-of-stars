@@ -462,6 +462,10 @@ impl Jogo for ServicoJogo {
         let jogador = self
             .identificar(pedido.metadata(), pedido.extensions())
             .await?;
+        if pedido.into_inner().so_academia {
+            let progresso = campanha::ver_academia(self.recursos(), jogador).await?;
+            return Ok(Response::new(academia_vista(&self.conteudo, &progresso)));
+        }
         let progresso = campanha::ver(self.recursos(), jogador).await?;
         Ok(Response::new(campanha_vista(&self.conteudo, &progresso)))
     }
@@ -741,12 +745,8 @@ fn ganho(premio: Premio) -> v1::Ganho {
 
 /// O conteúdo do jogo, com o que este jogador já fez e pode fazer.
 fn campanha_vista(conteudo: &Conteudo, progresso: &Progresso) -> v1::Campanha {
-    let licoes = conteudo.licoes.iter();
     let missoes = conteudo.missoes_e_capitulos();
     v1::Campanha {
-        prologo: conteudo.prologo.clone(),
-        farois: conteudo.farois.clone(),
-        licoes: licoes.map(|licao| licao_vista(licao, progresso)).collect(),
         capitulos: conteudo
             .capitulos
             .iter()
@@ -759,6 +759,18 @@ fn campanha_vista(conteudo: &Conteudo, progresso: &Progresso) -> v1::Campanha {
         missoes: missoes
             .map(|(missao, capitulo)| missao_vista(missao, capitulo, progresso))
             .collect(),
+        ..academia_vista(conteudo, progresso)
+    }
+}
+
+/// Sem capítulos nem missões.
+fn academia_vista(conteudo: &Conteudo, progresso: &Progresso) -> v1::Campanha {
+    let licoes = conteudo.licoes.iter();
+    v1::Campanha {
+        prologo: conteudo.prologo.clone(),
+        farois: conteudo.farois.clone(),
+        licoes: licoes.map(|licao| licao_vista(licao, progresso)).collect(),
+        ..Default::default()
     }
 }
 

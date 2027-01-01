@@ -6,6 +6,7 @@ INICIO_ARENA,Arena
 INICIO_FROTA,Montar a frota
 INICIO_COMANDANTE,Comandante %s
 INICIO_ACADEMIA,Academia
+INICIO_CAMPANHA,Campanha
 INICIO_PRIMEIRA_LUTA,Primeira luta
 ABERTURA_HISTORIA_1,"Nove Faróis mantinham abertas as rotas do espaço. Numa só noite, todos se apagaram."
 ABERTURA_HISTORIA_2,"Quem tentou reacendê-los encontrou o Eco: uma frota sem tripulação, que aprende com cada batalha que vence."
@@ -240,6 +241,30 @@ LICAO_OUTRA_RESPOSTA,Tentar outra resposta
 LICAO_PROXIMA,Próxima lição
 LICAO_ABRIU,A Arena e o treino estão abertos.
 LICAO_TODAS,Você concluiu a Academia.
+CAMPANHA_TITULO,Campanha
+CAMPANHA_SOBRE,Reacenda os 9 Faróis. O prêmio vem na primeira vitória; tentar de novo não custa nada.
+CAMPANHA_CARREGANDO,Buscando as missões…
+CAMPANHA_RESUMO,Faróis acesos: {acesos} de {farois}. Estrelas: {estrelas} de {todas}.
+CAMPANHA_CAPITULO,"Capítulo %d, %s"
+CAMPANHA_FROTA,Você luta com a sua frota do %s.
+CAMPANHA_FROTA_PRATA,Você luta com a sua frota da %s.
+CAMPANHA_FAROL_ACESO,"Farol {farol}, {nome}: aceso"
+CAMPANHA_FAROL_APAGADO,"Farol {farol}, {nome}: apagado"
+CAMPANHA_MISSAO_VENCIDA,{numero}. {titulo}: {estrelas} de 3 estrelas
+CAMPANHA_MISSAO_ABERTA,{numero}. {titulo}: lutar
+CAMPANHA_MISSAO_DEPOIS,{numero}. {titulo}: abre depois da missão {anterior}
+CAMPANHA_MISSAO_NIVEL,{numero}. {titulo}: abre no nível {nivel}
+CAMPANHA_MISSAO_NIVEL_E_DEPOIS,"{numero}. {titulo}: abre no nível {nivel}, depois da missão {anterior}"
+MISSAO_NUMERO,"Campanha, missão %d de %d"
+MISSAO_VENCIDA,Sua melhor marca: %d de 3 estrelas. Lutar de novo não dá outro prêmio.
+MISSAO_REGRA,"Estrelas: 1 por vencer, 2 se perder no máximo uma nave, 3 se não perder nenhuma."
+MISSAO_LUTAR,Lutar
+MISSAO_PREPARAR,Preparar a frota
+MISSAO_RIVAL,A frota inimiga
+MISSAO_ESPERA_A_COPIA,O Eco copia a sua frota do Ouro. Monte e use uma formação completa para ele aparecer.
+MISSAO_ESTRELAS,Estrelas nesta luta: %d de 3
+MISSAO_FAROL_ACENDEU,"Você acendeu o Farol {farol}, {nome}."
+RESULTADO_CAMPANHA,Voltar à campanha
 AJUSTE_SOM_LIGADO,Som: ligado
 AJUSTE_SOM_DESLIGADO,Som: desligado
 AJUSTE_CLAROES_NORMAIS,Clarões: normais

@@ -14,6 +14,8 @@ const CENAS: Dictionary[Tela.Nome, PackedScene] = {
 	Tela.Nome.CODIGO: preload("res://telas/codigo.tscn"),
 	Tela.Nome.TREINO: preload("res://telas/treino.tscn"),
 	Tela.Nome.PROVAS: preload("res://telas/provas.tscn"),
+	Tela.Nome.CAMPANHA: preload("res://telas/campanha.tscn"),
+	Tela.Nome.MISSAO: preload("res://telas/missao.tscn"),
 }
 
 var _caminho: Array[Tela.Nome] = []

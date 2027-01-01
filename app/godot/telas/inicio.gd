@@ -21,6 +21,7 @@ var _abrindo: bool = false
 @onready var _tentar: Button = $Margem/Coluna/Tentar
 @onready var _lutar: Button = $Margem/Coluna/Botoes/Lutar
 @onready var _arena: Button = $Margem/Coluna/Botoes/Arena
+@onready var _campanha: Button = $Margem/Coluna/Botoes/Campanha
 @onready var _frota: Button = $Margem/Coluna/Botoes/Frota
 @onready var _academia: Button = $Margem/Coluna/Botoes/Academia
 @onready var _aparelho: Button = $Margem/Coluna/Botoes/Aparelho
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_servidor.jogador_falhou.connect(_ao_falhar_jogador)
 	_lutar.pressed.connect(_abrir_a_luta)
 	_arena.pressed.connect(pediu_tela.emit.bind(Nome.DESAFIO))
+	_campanha.pressed.connect(pediu_tela.emit.bind(Nome.CAMPANHA))
 	_frota.pressed.connect(pediu_tela.emit.bind(Nome.FROTA))
 	_academia.pressed.connect(pediu_tela.emit.bind(Nome.ACADEMIA))
 	_aparelho.pressed.connect(pediu_tela.emit.bind(Nome.CODIGO))
@@ -76,6 +78,7 @@ func _mostrar_conta(tem: bool) -> void:
 	_conta.visible = not tem
 	_lutar.visible = tem
 	_arena.visible = tem
+	_campanha.visible = tem
 	_frota.visible = tem
 	_academia.visible = tem
 	_aparelho.visible = tem

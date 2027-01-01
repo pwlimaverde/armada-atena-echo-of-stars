@@ -430,7 +430,11 @@ message Placar {
   int32 lutas_restantes = 4;
 }
 
-message VerCampanhaPedido {}
+message VerCampanhaPedido {
+  // Para as telas da Academia: não copia a frota do jogador para a missão 18, e
+  // capítulos e missões vêm vazios. Sem ele, só ao abrir a campanha.
+  bool so_academia = 1;
+}
 
 message Campanha {
   // A história, em frases.

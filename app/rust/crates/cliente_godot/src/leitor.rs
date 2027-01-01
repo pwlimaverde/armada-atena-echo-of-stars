@@ -1,4 +1,4 @@
-use cliente_nucleo::{Acao, Celula, Disparo, Evento, Lado, Leitor, Luta, Peca, Resultado};
+use cliente_nucleo::{Acao, Celula, Disparo, Escolha, Evento, Lado, Leitor, Luta, Peca, Resultado};
 use godot::prelude::*;
 
 /// Uma luta já decidida pelo servidor, para a cena animar.
@@ -10,18 +10,18 @@ use godot::prelude::*;
 pub struct LeitorDaLuta {
     leitor: Leitor,
     chave: GString,
-    /// Zero fora da Academia.
-    licao: i32,
+    /// O que foi pedido. Falta se o pedido nem saiu do app.
+    escolha: Option<Escolha>,
     avisou_o_fim: bool,
     base: Base<RefCounted>,
 }
 
 impl LeitorDaLuta {
-    pub fn novo(leitor: Leitor, chave: GString, licao: i32) -> Gd<Self> {
+    pub fn novo(leitor: Leitor, chave: GString, escolha: Option<Escolha>) -> Gd<Self> {
         Gd::from_init_fn(|base| Self {
             leitor,
             chave,
-            licao,
+            escolha,
             avisou_o_fim: false,
             base,
         })
@@ -160,7 +160,25 @@ impl LeitorDaLuta {
     /// O número da lição, ou zero se a luta não é da Academia.
     #[func]
     fn licao(&self) -> i32 {
-        self.licao
+        match self.escolha {
+            Some(Escolha::Licao { licao, .. }) => licao,
+            _ => 0,
+        }
+    }
+
+    /// O número da missão, ou zero se a luta não é da campanha.
+    #[func]
+    fn missao(&self) -> i32 {
+        match self.escolha {
+            Some(Escolha::Missao { missao }) => missao,
+            _ => 0,
+        }
+    }
+
+    /// As desta luta, de 1 a 3, ditas pelo servidor. Zero fora da campanha e sem vitória.
+    #[func]
+    fn estrelas(&self) -> i32 {
+        self.leitor.luta().resumo.estrelas
     }
 
     /// `vitoria`, `derrota` ou `empate`, decidido pelo servidor.

@@ -8,7 +8,7 @@ signal pediu_voltar
 signal pediu_troca(nome: Nome)
 
 ## Tela nova entra aqui e em `Principal.CENAS`.
-enum Nome { INICIO, BATALHA, FROTA, EVOLUCAO, DESAFIO, RESULTADO, ACADEMIA, LICAO, CODIGO, TREINO, PROVAS }
+enum Nome { INICIO, BATALHA, FROTA, EVOLUCAO, DESAFIO, RESULTADO, ACADEMIA, LICAO, CODIGO, TREINO, PROVAS, CAMPANHA, MISSAO }
 
 ## 48 dp.
 const LADO_MINIMO: float = 96.0

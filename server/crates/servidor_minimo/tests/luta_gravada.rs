@@ -139,7 +139,7 @@ async fn os_outros_metodos_nao_existem_aqui() {
     let mut cliente = conectar().await;
 
     let status = cliente
-        .ver_campanha(v1::VerCampanhaPedido {})
+        .ver_campanha(v1::VerCampanhaPedido::default())
         .await
         .unwrap_err();
 

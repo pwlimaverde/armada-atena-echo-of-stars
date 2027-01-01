@@ -3,6 +3,7 @@
 //! Nada aqui calcula dano, vencedor ou prêmio: isso chega pronto do servidor.
 
 mod academia;
+mod campanha;
 mod conta;
 mod destino;
 mod erro;
@@ -17,6 +18,7 @@ mod resumo;
 mod vinculo;
 
 pub use academia::{Academia, Licao, Opcao};
+pub use campanha::{Campanha, Capitulo, Missao};
 pub use conta::{Cofre, Token};
 pub use destino::Destino;
 pub use erro::Erro;

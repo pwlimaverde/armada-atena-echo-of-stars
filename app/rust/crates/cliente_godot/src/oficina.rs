@@ -68,13 +68,13 @@ impl OficinaDaFrota {
 
     /// 0 Bronze, 1 Prata, 2 Ouro.
     #[func]
-    fn rank(&self) -> i32 {
+    pub fn rank(&self) -> i32 {
         self.oficina.vaga().rank
     }
 
     /// Abre a formação ativa do rank.
     #[func]
-    fn abrir_rank(&mut self, rank: i32) -> bool {
+    pub fn abrir_rank(&mut self, rank: i32) -> bool {
         self.oficina.abrir_rank(rank)
     }
 
