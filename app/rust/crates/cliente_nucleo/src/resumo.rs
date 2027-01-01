@@ -299,7 +299,7 @@ impl Luta {
 
     /// Verdadeiro se a luta mudou a experiência ou as moedas do jogador.
     pub fn pagou(&self) -> bool {
-        self.xp > 0 || self.moedas > 0
+        self.resumo.xp > 0 || self.resumo.moedas > 0
     }
 
     pub fn texto_do_premio(&self, texto: Textos) -> String {

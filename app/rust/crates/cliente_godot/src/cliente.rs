@@ -975,7 +975,7 @@ impl ClienteDoJogo {
                 if da_licao && luta.resultado == Resultado::Vitoria {
                     self.primeira_luta = false;
                 }
-                if luta.resumo.pagou() {
+                if luta.pagou() {
                     // Experiência, moedas e, com elas, o nível.
                     self.ver_jogador();
                 }
