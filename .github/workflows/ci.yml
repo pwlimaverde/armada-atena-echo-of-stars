@@ -345,6 +345,17 @@ jobs:
           grep -q "4 passed" "$RUNNER_TEMP/nucleo.txt"
           grep -q "2 passed" "$RUNNER_TEMP/nucleo.txt"
 
+          # O nome do servidor também tem IPv6, que não responde: descartado, e não recusado.
+          # O executor prefere o IPv4. Sem essa linha, vale a ordem comum, com o IPv6 primeiro.
+          sudo sed -i '/^precedence ::ffff:0:0/d' /etc/gai.conf
+          echo "::1 jogo.exemplo.test" | sudo tee -a /etc/hosts > /dev/null
+          sudo ip6tables -I INPUT -i lo -p tcp --dport 8443 -j DROP
+          (cd app/rust && timeout 300 cargo test --locked -p cliente_nucleo --test ipv6_sem_resposta -- --ignored) \
+            | tee "$RUNNER_TEMP/ipv6.txt"
+          grep -q "1 passed" "$RUNNER_TEMP/ipv6.txt"
+          sudo ip6tables -D INPUT -i lo -p tcp --dport 8443 -j DROP
+          sudo sed -i '/^::1 jogo.exemplo.test$/d' /etc/hosts
+
           # Cada vez é o jogo aberto de novo.
           abrir() {
             timeout 600 godot --headless --path app/godot --fixed-fps 60 res://testes/conferir_luta.tscn -- "$2" > "$RUNNER_TEMP/$1.txt" 2>&1

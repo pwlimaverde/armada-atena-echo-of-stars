@@ -45,7 +45,8 @@ servidor/endereco="http://127.0.0.1:8480"
 
 - **No celular,** não há `override.cfg` ao lado do app: o APK de teste preenche `servidor/endereco` em `project.godot` antes de exportar (D6). Não testado.
 - **Certificado:** em `https://`, o app só confia na autoridade de `ARMADA_CERTIFICADO_DA_AUTORIDADE`, o PEM embutido ao compilar. Sem ela, não conecta. Nenhuma autoridade pública vale.
-- **De onde vêm:** dos secrets `ENDERECO_DO_SERVIDOR` e `CERTIFICADO_DA_AUTORIDADE`. **Os artefatos dos PRs não os levam:** quem os usa é a exportação do jogo (D5). Compilar sem eles não dá erro, e o jogo procura a própria máquina: a D5 precisa conferir.
+- **De onde vêm:** dos secrets `ENDERECO_DO_SERVIDOR` e `CERTIFICADO_DA_AUTORIDADE`. **Os artefatos dos PRs não os levam:** quem os usa é o [instalador para Windows](../docs/instalador-windows.md), que sai cifrado. Compilar sem eles não dá erro, e o jogo procura a própria máquina; no instalador, o CI confere.
+- **IPv6:** se o do servidor não responde, o app tenta o IPv4 em 0,3 s, sem esperar o prazo. O CI confere.
 - **Conta:** o token fica em `user://` (no Windows, `%APPDATA%/Armada Atena`). Apagar o arquivo perde a conta. Se trocar de servidor de teste, apague `conta_de_teste.token` ou crie outra conta quando o jogo pedir.
 - **Treino fechado:** no servidor de verdade, a conta nova começa pela lição 1, que abre a Arena e o treino. O servidor mínimo não tem lições, e a conta vai direto para a primeira tela.
 
