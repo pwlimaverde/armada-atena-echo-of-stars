@@ -162,6 +162,41 @@ Para desligar, ponha `HTTPS_PUBLICO=nao` e publique de novo o mesmo digest.
 
 Ele restaura em um banco à parte, confere contas, lutas e saldos contra os movimentos de moedas e apaga o banco de teste. O jogo segue no ar, e o banco dele não muda. Termina com `RESTAURAÇÃO DE TESTE OK`.
 
+## Aviso de queda
+
+São duas consultas de fora, pela porta pública. Nenhuma tem custo nem roda na máquina do jogo.
+
+| Quem consulta | Intervalo | O que prova | Aviso |
+| --- | --- | --- | --- |
+| UptimeRobot, **falta o Paulo criar a conta** | 5 minutos | A máquina e a entrada aceitam conexão | E-mail |
+| [`vigia.yml`](../.github/workflows/vigia.yml), no GitHub Actions | 1 hora, e o GitHub pode atrasar várias | Entrada, certificado, servidor e banco | Issue |
+
+### UptimeRobot
+
+O plano gratuito aceita uso comercial, consulta portas a cada 5 minutos e avisa por e-mail, sem cartão ([preços](https://uptimerobot.com/pricing/) e [termos](https://uptimerobot.com/terms/), lidos em 01/01/2027).
+
+1. Crie a conta gratuita em <https://uptimerobot.com> e confirme o e-mail.
+2. Crie um monitor do tipo **Port**. No endereço, ponha o nome do servidor, sem `https://`; na porta, 8443; no intervalo, 5 minutos.
+3. Marque o aviso por e-mail e salve. O monitor deve ficar "Up".
+4. Não crie página pública de estado: ela pode mostrar o endereço. Ele também não vai para o repositório, issue nem PR.
+5. Para provar o aviso sem parar o jogo, crie outro monitor igual, com uma porta fechada, como 8444. Quando o e-mail chegar, apague-o.
+
+Ele só vê se a porta abre. Se o servidor ou o banco cair com a entrada de pé, quem percebe é o `vigia.yml`.
+
+### GitHub Actions
+
+- **O que confere:** pede `VerEu` com um token que não existe. Para recusar, o servidor consulta o banco. Assim, a resposta prova o mesmo que `/saude`, que é só local, e mais a entrada e o certificado.
+- **Quando avisa:** se cinco tentativas falharem e outras cinco, em outro executor, também.
+- **Como avisa:** abre a issue "Servidor do jogo fora do ar", atribuída ao Paulo, com o motivo e a região dos executores. É uma issue por queda, e a primeira consulta com resposta a fecha.
+
+| Para | Comando |
+| --- | --- |
+| Consultar agora | `gh workflow run vigia.yml` |
+| Provar o aviso, sem parar o jogo | `gh workflow run vigia.yml -f ensaio=true`; depois, consulte de novo para fechar a issue |
+| Parar e voltar | `gh workflow disable vigia.yml` e `gh workflow enable vigia.yml` |
+
+Só funciona com o arquivo na `develop`. Sem atividade no repositório por 60 dias, o GitHub desliga a agenda, e é preciso ligar de novo. Ao parar o jogo de propósito, pare antes os dois avisos.
+
 ## No PC, para testar
 
 Com o Docker Desktop, dentro de `publicacao/` (não testado no Windows). Crie um `.env` com três linhas:
