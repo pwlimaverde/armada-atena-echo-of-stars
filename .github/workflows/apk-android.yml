@@ -217,6 +217,8 @@ jobs:
           printf 'hw.keyboard=no\nhw.ramSize=6144\ndisk.dataPartition.size=6G\n' >> "$ANDROID_AVD_HOME/celular.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd celular -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
             -gpu swiftshader_indirect -cores 4 > "$RUNNER_TEMP/emulador.txt" 2>&1 &
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           timeout 600 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
           adb shell getprop ro.product.cpu.abilist
       - name: Instalar, abrir e tocar na tela
