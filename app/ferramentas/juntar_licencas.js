@@ -26,6 +26,20 @@ while (fila.length > 0) {
 }
 
 const partes = process.argv.slice(2).map((arquivo) => ["Godot Engine", fs.readFileSync(arquivo, "utf8")]);
+
+// A biblioteca padrão também vai dentro da DLL. O aviso dela vem com o compilador, em HTML.
+const compilador = execFileSync("rustc", ["--print", "sysroot"], { cwd: path.join(__dirname, "../rust"), encoding: "utf8" }).trim();
+const avisoDoRust = fs
+  .readFileSync(path.join(compilador, "share/doc/rust/COPYRIGHT-library.html"), "utf8")
+  .replace(/<(head|style)\b.*?<\/\1>/gs, "")
+  .replace(/<[^>]+>/g, "")
+  .replace(/&#(x?)([0-9a-f]+);/gi, (_, hexa, numero) => String.fromCodePoint(parseInt(numero, hexa ? 16 : 10)))
+  .replace(/&(lt|gt|quot|apos|nbsp|copy);/g, (_, nome) => ({ lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", copy: "©" })[nome])
+  .replace(/&amp;/g, "&")
+  .replace(/(\r?\n[ \t]*){3,}/g, "\n\n");
+if (!avisoDoRust.includes("Permission is hereby granted")) throw new Error("o aviso do Rust veio sem a licença");
+partes.push(["Biblioteca padrão do Rust", avisoDoRust]);
+
 const deFora = [...usados].map((id) => pacotes.get(id)).filter((pacote) => pacote.source);
 deFora.sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
 for (const { name, version, license, repository, authors, manifest_path } of deFora) {

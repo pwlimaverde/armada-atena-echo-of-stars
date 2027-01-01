@@ -12,9 +12,12 @@ Precisa do `gh` e do `openssl`, que no Windows vem com o Git (use o Git Bash). P
 gh run list --workflow instalador-windows.yml --branch develop --status success --limit 3
 gh run download <id> -n instalador-windows-cifrado -D <pasta>
 cd <pasta>
+sha256sum --check *.sha256
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass file:<arquivo da senha> \
   -in Armada-Atena-*.cifrado -out Armada-Atena-instalador.exe
 ```
+
+A conferência precisa dizer `OK` ou `SUCESSO`, e a soma precisa ser a do resumo da execução no GitHub. **Se não for, não abra o arquivo:** a cifra sozinha não acusa adulteração.
 
 `bad decrypt` quer dizer senha errada. O artefato dura 30 dias; depois, rode o workflow de novo, com `gh workflow run instalador-windows.yml`.
 
