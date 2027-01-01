@@ -127,7 +127,7 @@ func _nada_foi_gasto() -> void:
 func _abrir_as_provas() -> void:
 	if _falhou:
 		return
-	_apertar(_principal.tela().get_node("Margem/Coluna/Provas"))
+	_apertar(_principal.tela().get_node(CONTEUDO + "Provas"))
 	await _esperar(func() -> bool: return _principal.tela() is TelaDeProvas, "o campo de provas")
 
 
